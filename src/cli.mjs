@@ -1,10 +1,11 @@
+import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { doctor } from "./doctor.mjs"
 import { install, loadManifest, packageVersion, saveManifest, uninstall } from "./install.mjs"
 import { buildCatalog } from "./catalog.mjs"
 import { DEFAULT_IMAGE_MODEL, IMAGE_MODEL_EXAMPLES, PROVIDER_PRESETS } from "./presets.mjs"
-import { resolveScope } from "./paths.mjs"
+import { resolveScope, sourceRoot } from "./paths.mjs"
 import { color, fail, info, ok, warn } from "./fs-utils.mjs"
 import { readConfig } from "./config.mjs"
 import { addMcpServers, inspectMcpConfig, removeMcpServers } from "./mcp.mjs"
@@ -146,6 +147,7 @@ Commands:
   sessions      Session checkpoints (save, list, show, resume, remove)
   instincts     Learned instincts (add, list, reinforce, promote, export, import, evolve)
   agentshield   Audit OpenCode agent/config security surfaces
+  canvas        Local browser canvases: "ocm canvas plan|ui <open|await|end|stop|...>"
   tools         Detect installed external security and computer-use tools
   list          List the bundled agents, commands and skills
   models        Show provider presets and their default models
@@ -182,7 +184,8 @@ mcp options:
   ocm mcp add <id[,id...]> [--disabled] [--dry-run] [--force]
   ocm mcp remove <id[,id...]> [--dry-run] [--force]
   Presets: dsh-cua, open-computer-use, playwright, chrome-devtools, context7,
-           sequential-thinking, memory, pentest-anything, pentest-method
+           sequential-thinking, memory, ocm-memory, firecrawl, exa, n8n-mcp,
+           ffmpeg-media, pentest-anything, pentest-method
 
 rules options (optional ECC rules packs):
   ocm rules list [--json] [--scope global|project] [--dir <path>]
@@ -190,12 +193,12 @@ rules options (optional ECC rules packs):
   ocm rules remove <pack[,pack...]> [--dry-run]
   Packs: common, typescript, python, react, golang, rust, java, ... (see "ocm rules list")
 
-skills options (context budget for the 333 skills):
+skills options (context budget for the 335 skills):
   ocm skills list [--json] [--scope global|project] [--dir <path>]
   ocm skills profile <minimal|core|full> [--dry-run]
   ocm skills enable <id[,id...]> / disable <id[,id...]> [--dry-run]
-  Profiles: minimal (4 core skills advertised), core (10 OCM skills advertised,
-  ECC skills hidden by default but loadable via @skill-id), full (all 333 advertised)
+  Profiles: minimal (4 core skills advertised), core (12 OCM skills advertised,
+  ECC skills hidden by default but loadable via @skill-id), full (all 335 advertised)
 
 memory / sessions / instincts (default scope: project; use --scope global for cross-project):
   ocm memory save --title <text> (--content <text> | --file <path> | --stdin) [--kind note] [--tags a,b]
@@ -210,6 +213,11 @@ memory / sessions / instincts (default scope: project; use --scope global for cr
 
 agentshield:
   ocm agentshield [path] [--json]   Audit agents/commands/skills/plugins/AGENTS.md/opencode config
+
+canvas (local browser review/editing; also available as bins ocm-plan-canvas / ocm-ui-canvas):
+  ocm canvas plan <open|await|pending|typing|end|stop> <artifact> [options]
+  ocm canvas ui   <open|await|pending|typing|end|stop> <mockup.html> [options]
+  State lives under ~/.config/opencode/ocm/plan-canvas (override: ECC_PLAN_CANVAS_STATE_DIR).
 
 openai-compatible options:
   --provider-id <id>         Provider id used in providers.<id> (default: custom)
@@ -1050,6 +1058,30 @@ export async function runCli(argv) {
         if (opts.json) console.log(JSON.stringify(result, null, 2))
         else console.log(formatAuditReport(result))
         return 0
+      }
+      case "canvas": {
+        const mode = positionals[1]
+        if (mode !== "plan" && mode !== "ui") {
+          console.error(fail("Missing canvas mode. Use: ocm canvas <plan|ui> <open|await|end|stop|...> <file>"))
+          return 2
+        }
+        const script = path.join(sourceRoot(), "scripts", mode === "plan" ? "plan-canvas.js" : "ui-canvas.js")
+        const env = { ...process.env }
+        if (!env.ECC_PLAN_CANVAS_STATE_DIR) {
+          env.ECC_PLAN_CANVAS_STATE_DIR = path.join(process.env.USERPROFILE || process.env.HOME || "", ".config", "opencode", "ocm", "plan-canvas")
+        }
+        const scriptArgs = positionals.slice(2)
+        if (opts.help && !scriptArgs.includes("--help") && !scriptArgs.includes("-h")) scriptArgs.push("--help")
+        const child = spawnSync(process.execPath, [script, ...scriptArgs], {
+          stdio: "inherit",
+          cwd: process.cwd(),
+          env,
+        })
+        if (child.error) {
+          console.error(fail(child.error.message))
+          return 1
+        }
+        return child.status ?? 1
       }
       case "tools": {
         if (opts.help) {

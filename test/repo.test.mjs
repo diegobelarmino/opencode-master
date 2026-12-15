@@ -31,7 +31,7 @@ test("root opencode.jsonc is valid V2 config", () => {
 test("agents are native V2 markdown files with expected models and permissions (full ECC catalog)", () => {
   const dir = path.join(root, ".opencode", "agents")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 80)
+  assert.equal(files.length, 82)
   const coreAgents = [
     "orchestrator",
     "planner",
@@ -49,6 +49,8 @@ test("agents are native V2 markdown files with expected models and permissions (
     "computer-use",
     "image-designer",
     "cross-reviewer",
+    "automation-engineer",
+    "media-editor",
   ]
   const ids = new Set(files.map((f) => f.slice(0, -3)))
   for (const id of coreAgents) assert.ok(ids.has(id), `missing core agent ${id}`)
@@ -137,10 +139,12 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
     "pentest",
     "computer",
     "image",
+    "n8n",
+    "media",
   ]
   const dir = path.join(root, ".opencode", "commands")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 107)
+  assert.equal(files.length, 109)
   const ids = new Set(files.map((f) => f.slice(0, -3)))
   for (const id of [...coreCommands, "security-scan", "go-review", "evolve", "plan-canvas", "prp-plan", "multi-plan"]) {
     assert.ok(ids.has(id), `missing command ${id}`)
@@ -190,7 +194,7 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
 
 test("skills have frontmatter and description (full ECC catalog)", () => {
   const catalog = buildCatalog()
-  assert.equal(catalog.skills.length, 333)
+  assert.equal(catalog.skills.length, 335)
   const ids = new Set(catalog.skills.map((s) => s.id))
   for (const id of [
     "deepseek-playbook",
@@ -198,6 +202,8 @@ test("skills have frontmatter and description (full ECC catalog)", () => {
     "pentest-workflow",
     "computer-use",
     "image-generation",
+    "n8n-automation",
+    "media-editing",
     "accessibility",
     "benchmark-optimization-loop",
     "fal-ai-media",
@@ -278,7 +284,7 @@ test("plugins, package metadata and examples are consistent", () => {
 
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.6.0")
+  assert.equal(pkg.version, "0.7.0")
   assert.equal(pkg.bin.ocm, "./bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

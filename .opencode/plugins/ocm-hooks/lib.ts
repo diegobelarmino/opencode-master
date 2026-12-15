@@ -80,6 +80,36 @@ export const HOOK_CATALOG: Array<{ id: string; profile: HookProfile; description
     profile: "minimal",
     description: "Evaluates project-local Hookify rules (.opencode/hookify/*.md, .ocm/hookify/*.md, .claude/hookify.*.local.md).",
   },
+  {
+    id: "prompt:hookify",
+    profile: "minimal",
+    description: "Evaluates project-local Hookify rules with event prompt/all against user prompts.",
+  },
+  {
+    id: "post:edit:format",
+    profile: "standard",
+    description: "Auto-formats edited JS/TS files with the project's local Prettier/Biome when configured.",
+  },
+  {
+    id: "post:edit:typecheck",
+    profile: "strict",
+    description: "Strict profile: runs local tsc --noEmit after TS edits and reports diagnostics for the edited file.",
+  },
+  {
+    id: "context:context-monitor",
+    profile: "standard",
+    description: "Injects a context-size warning/checkpoint suggestion when the session context grows large.",
+  },
+  {
+    id: "session:session-start-checkpoint",
+    profile: "standard",
+    description: "Reminds the model about the latest saved session checkpoint at session start.",
+  },
+  {
+    id: "pre:session:compaction-checkpoint",
+    profile: "standard",
+    description: "Injects a checkpoint reminder when OpenCode compacts the session context.",
+  },
 ]
 
 const PROFILE_LEVEL: Record<HookProfile, number> = { minimal: 0, standard: 1, strict: 2 }
@@ -673,6 +703,201 @@ export function checkHookifyCall(
 
 function collapseMessage(message: string): string {
   return message.replace(/\s+/g, " ").trim().slice(0, 500)
+}
+
+export function extractPromptText(prompt: unknown, depth = 0): string {
+  if (depth > 6 || prompt === null || prompt === undefined) return ""
+  if (typeof prompt === "string") return prompt
+  if (Array.isArray(prompt)) return prompt.map((item) => extractPromptText(item, depth + 1)).filter(Boolean).join("\n")
+  if (typeof prompt === "object") {
+    const obj = prompt as Record<string, unknown>
+    const parts: string[] = []
+    for (const key of ["text", "content", "command", "prompt"]) {
+      if (typeof obj[key] === "string") parts.push(obj[key] as string)
+    }
+    if (Array.isArray(obj.parts)) parts.push(...obj.parts.map((item) => extractPromptText(item, depth + 1)))
+    if (Array.isArray(obj.content)) parts.push(...obj.content.map((item) => extractPromptText(item, depth + 1)))
+    return parts.filter(Boolean).join("\n")
+  }
+  return ""
+}
+
+export function checkHookifyPrompt(
+  promptText: string,
+  rules: HookifyRule[],
+  profile?: unknown,
+  disabled?: unknown,
+): { decision: HookDecision | null; warnings: string[] } {
+  const warnings: string[] = []
+  if (!rules.length || !promptText) return { decision: null, warnings }
+  if (!isHookActive("prompt:hookify", profile, disabled)) return { decision: null, warnings }
+  const context: Record<string, string> = { user_prompt: promptText }
+  for (const rule of rules) {
+    if (!(rule.event === "prompt" || rule.event === "all")) continue
+    let matched = false
+    if (rule.conditions.length > 0) {
+      matched = rule.conditions.every((condition) => conditionMatches(context[condition.field] ?? "", condition))
+    } else if (rule.regex) {
+      matched = rule.regex.test(promptText)
+    }
+    if (!matched) continue
+    if (rule.action === "block") {
+      return {
+        decision: block("prompt:hookify", normalizeProfile(profile), `blocked by project hookify rule "${rule.name}": ${collapseMessage(rule.message)}`),
+        warnings,
+      }
+    }
+    warnings.push(`hookify[${rule.name}]: ${collapseMessage(rule.message)}`)
+  }
+  return { decision: null, warnings }
+}
+
+export interface FormatterInvocation {
+  formatter: "prettier" | "biome"
+  command: string
+  args: string[]
+}
+
+export function resolveFormatterInvocation(
+  root: string,
+  filePath: string,
+  platform: string = process.platform,
+): FormatterInvocation | null {
+  if (!/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(filePath)) return null
+  const target = path.resolve(root, filePath)
+  const binExt = platform === "win32" ? ".cmd" : ""
+  const has = (name: string) => fs.existsSync(path.join(root, name))
+  const localBin = (name: string) => path.join(root, "node_modules", ".bin", `${name}${binExt}`)
+  const biomeConfig = ["biome.json", "biome.jsonc"].some((name) => has(name))
+  if (biomeConfig && fs.existsSync(localBin("biome"))) {
+    return { formatter: "biome", command: localBin("biome"), args: ["format", "--write", target] }
+  }
+  const prettierConfig =
+    has(".prettierrc") ||
+    has(".prettierrc.json") ||
+    has(".prettierrc.yml") ||
+    has(".prettierrc.yaml") ||
+    has(".prettierrc.js") ||
+    has(".prettierrc.cjs") ||
+    has("prettier.config.js") ||
+    has("prettier.config.cjs") ||
+    has("prettier.config.mjs")
+  if (prettierConfig && fs.existsSync(localBin("prettier"))) {
+    return { formatter: "prettier", command: localBin("prettier"), args: ["--write", target] }
+  }
+  return null
+}
+
+export interface TypecheckInvocation {
+  command: string
+  args: string[]
+  tsconfig: string
+}
+
+export function resolveTypecheckInvocation(
+  root: string,
+  filePath: string,
+  platform: string = process.platform,
+): TypecheckInvocation | null {
+  if (!/\.(?:ts|tsx|mts|cts)$/i.test(filePath)) return null
+  if (filePath.endsWith(".d.ts")) return null
+  const binExt = platform === "win32" ? ".cmd" : ""
+  const bin = path.join(root, "node_modules", ".bin", `tsc${binExt}`)
+  if (!fs.existsSync(bin)) return null
+  let dir = path.dirname(path.resolve(root, filePath))
+  const stop = path.resolve(root)
+  let tsconfig: string | null = null
+  while (true) {
+    const candidate = path.join(dir, "tsconfig.json")
+    if (fs.existsSync(candidate)) {
+      tsconfig = candidate
+      break
+    }
+    if (path.resolve(dir) === stop) break
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  if (!tsconfig) return null
+  return { command: bin, args: ["--noEmit", "--pretty", "false", "-p", tsconfig], tsconfig }
+}
+
+export function filterTypecheckErrors(output: string, filePath: string, maxLines = 6): string[] {
+  const normalized = path.resolve(filePath).replace(/\\/g, "/").toLowerCase()
+  const base = path.basename(filePath).toLowerCase()
+  const matches = []
+  for (const line of String(output || "").split(/\r?\n/)) {
+    const m = /^(.+?)\(\d+,\d+\): error TS\d+:/.exec(line)
+    if (!m) continue
+    const file = m[1].replace(/\\/g, "/").toLowerCase()
+    if (file === normalized || file.endsWith(`/${normalized}`) || file.endsWith(`/${base}`)) matches.push(line.trim())
+    if (matches.length >= maxLines) break
+  }
+  return matches
+}
+
+export interface ContextMonitorInput {
+  messageChars: number
+  messageCount: number
+  threshold?: number
+  interval?: number
+  lastWarned?: number | null
+  mode?: "advisory" | "enforce"
+}
+
+export function evaluateContextMonitor(input: ContextMonitorInput): { note: string | null; nextWarned: number | null } {
+  const threshold = input.threshold ?? 250_000
+  const interval = input.interval ?? 100_000
+  const chars = Math.max(0, Number(input.messageChars) || 0)
+  const last = input.lastWarned ?? null
+  if (chars < threshold) return { note: null, nextWarned: last }
+  if (last !== null && chars < last + interval) return { note: null, nextWarned: last }
+  const pct = Math.round((chars / threshold) * 100)
+  const prefix = input.mode === "enforce" ? "context-gate (enforce)" : "context-monitor"
+  const actions =
+    input.mode === "enforce"
+      ? "Bring the current unit of work to a clean stopping point, save a checkpoint with /save-session (or `ocm sessions save`), and resume in a fresh session."
+      : "Consider saving a checkpoint (/save-session or `ocm sessions save`) and compacting context when convenient."
+  const note = `${prefix}: session context is large (~${chars} chars / ${input.messageCount} messages, ${pct}% of advisory threshold). ${actions}`
+  return { note, nextWarned: chars }
+}
+
+export function findLatestSessionCheckpoint(root: string): { id: string; title: string } | null {
+  const dir = path.join(root, ".ocm", "sessions")
+  let entries: string[]
+  try {
+    entries = fs
+      .readdirSync(dir)
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => ({ name, mtime: fs.statSync(path.join(dir, name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime)
+      .map((entry) => entry.name)
+  } catch {
+    return null
+  }
+  if (entries.length === 0) return null
+  const name = entries[0]
+  try {
+    const text = fs.readFileSync(path.join(dir, name), "utf8")
+    const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+    const data: Record<string, string> = {}
+    for (const line of (fm?.[1] || "").split(/\r?\n/)) {
+      const m = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+      if (!m) continue
+      let value = m[2].trim()
+      if (value.startsWith('"') && value.endsWith('"')) {
+        try {
+          value = JSON.parse(value)
+        } catch {
+          value = value.slice(1, -1)
+        }
+      }
+      data[m[1]] = value
+    }
+    return { id: data.id || name.replace(/\.md$/, ""), title: data.title || name.replace(/\.md$/, "") }
+  } catch {
+    return null
+  }
 }
 
 export function checkToolCall(tool: string, input: unknown, profile?: unknown, disabled?: unknown): HookDecision | null {

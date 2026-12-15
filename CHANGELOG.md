@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.0 ? 2026-12-15
+
+- Phase 3 runtime port:
+  - **ocm-hooks expanded to 19 hooks:** `post:edit:format` (Prettier/Biome local),
+    `post:edit:typecheck` (strict, local tsc diagnostics), `context:context-monitor`
+    with `OCM_CONTEXT_GATE_MODE=enforce`, `session:session-start-checkpoint`,
+    `pre:session:compaction-checkpoint`, `prompt:hookify` (Hookify for user prompts).
+  - **Plan Canvas / UI Canvas** ported from ECC (`scripts/plan-canvas.js`,
+    `scripts/ui-canvas.js` + libraries) with OCM state dir
+    (~/.config/opencode/ocm/plan-canvas), CLI `ocm canvas plan|ui ...` and bins
+    `ocm-plan-canvas`/`ocm-ui-canvas`; canvas commands/skills updated.
+  - **OCM Memory MCP** (`bin/ocm-memory-mcp.mjs`) + preset `ocm-memory`
+    (`memory_save/search/list/read` over the local vault).
+  - Added MCP presets `firecrawl`, `exa` (plus concurrent `n8n-mcp` and
+    `ffmpeg-media`), now 14 curated presets.
+  - OCM/OpenCode notes added to orchestration/worktree/GAN/loop skills
+    (`dmux-workflows`, `team-agent-orchestration`, `gan-style-harness`,
+    `orch-pipeline`, `continuous-agent-loop`).
+  - Preserved concurrent additions: `media-editor`, `automation-engineer`,
+    commands `/media`/`/n8n` and skills `media-editing`/`n8n-automation`
+    (82 agents, 335 skills, 109 commands total).
+  - 67 tests; version 0.7.0.
+
 ## 0.6.0 — 2026-12-15
 
 - Phase 2 runtime port:

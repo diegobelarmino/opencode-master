@@ -4,6 +4,9 @@ description: "Patterns for continuous autonomous agent loops with quality gates,
 metadata:
   opencode/autoinvoke: false
 ---
+
+> **OCM / OpenCode note:** Use OpenCode background subagents/worktrees and OCM hooks/sessions for bounded loops; automatic self-continuing loops require explicit human approval and clear stop conditions.
+
 # Continuous Agent Loop
 
 This is the v1.8+ canonical loop skill name. It supersedes `autonomous-loops` while keeping compatibility for one release.

@@ -3,23 +3,24 @@
 Projeto completo de multiagentes para **OpenCode 2**, inspirado no
 [ECC](https://github.com/affaan-m/ECC) e afinado para **DeepSeek V4.1** —
 incluindo **Computer Use** (DeepSeek V4.1-Flash-1214), **geração de imagens
-orientada ao projeto** (Gemini 3 / qualquer API de imagem conectada), **kit de
+orientada ao projeto** (Gemini 3 / qualquer API de imagem conectada), **edição
+de mídia** (ffmpeg/ImageMagick), **automação n8n** (API + MCP), **kit de
 segurança/pentest** e **MCPs curados** — funcionando com qualquer provedor/LLM
 do OpenCode (DeepSeek oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama,
 Anthropic, OpenAI...).
 
 > **Catálogo ECC completo portado e melhorado:** todos os **72 agentes**, **328
 > skills** e **99 comandos** canônicos do ECC estão no OCM em formato nativo do
-> OpenCode 2, além de agentes/skills/comandos/plugins extras do OCM — **80
-> agentes, 333 skills e 107 comandos** no total. Onde o ID já existia (8 agentes,
+> OpenCode 2, além de agentes/skills/comandos/plugins extras do OCM — **82
+> agentes, 335 skills e 109 comandos** no total. Onde o ID já existia (8 agentes,
 > 5 skills, 5 comandos), a versão OCM aprimorada é mantida. Também foram
-> trazidos **hooks de guardrail + hookify** (`ocm-hooks`), **22 rules packs
-> opcionais**, **perfis de contexto para as 333 skills**, **vault local de
+> trazidos **19 hooks de guardrail + hookify** (`ocm-hooks`), **22 rules packs
+> opcionais**, **perfis de contexto para as 335 skills**, **vault local de
 > memória/sessões/instintos** (`ocm memory`, `ocm sessions`, `ocm instincts`),
 > **AgentShield adaptado ao OpenCode** (`ocm agentshield`) e os comandos
 > `multi-*`/`astra-review` reescritos para orquestração nativa + `cross-reviewer`.
 > Veja [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para detalhes e para o que
-> ainda falta (canvas/orquestração de worktrees/GAN, MCPs externos etc.).
+> ainda falta (observa??o autom?tica de instintos, alguns hooks de ciclo de vida/observabilidade, introspec??o do DB de sess?es do OpenCode etc.).
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo e verifica o resultado
@@ -35,13 +36,14 @@ plan → delegate → implement/test → review + security → verify → report
 
 | Componente | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| Agentes | 80 | `orchestrator` + 79 especialistas: 16 agentes OCM (inclui `pentester`, `computer-use`, `image-designer`, `cross-reviewer`) + 64 agentes ECC portados (revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer` etc.) |
-| Comandos | 107 | Os 13 comandos OCM abaixo + 94 comandos ECC portados (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
-| Skills | 333 | 10 skills OCM + 323 skills ECC portadas com arquivos de apoio (perfil `core` esconde as 323 ECC do auto-anúncio por padrão, mantendo-as carregáveis via `@skill-id`) |
-| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (13 guardas/avisos + hookify) |
-| Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm agentshield`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm doctor`, `ocm tools` |
+| Agentes | 82 | `orchestrator` + 81 especialistas: 18 agentes OCM (inclui `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`) + 64 agentes ECC portados (revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer` etc.) |
+| Comandos | 109 | Os 15 comandos OCM abaixo + 94 comandos ECC portados (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
+| Skills | 335 | 12 skills OCM + 323 skills ECC portadas com arquivos de apoio (perfil `core` esconde as 323 ECC do auto-anúncio por padrão, mantendo-as carregáveis via `@skill-id`) |
+| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (19 guardas/avisos + hookify) |
+| Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm doctor`, `ocm tools` |
+| Canvas/MCP extra | 3 | Plan Canvas e UI Canvas locais (`ocm canvas plan\|ui`); presets MCP `ocm-memory`, `firecrawl`, `exa` |
 | Rules packs | 22 | `common`, `typescript`, `python`, `react`, `golang`, `rust`, `java`, ... opcionais via `ocm rules add` |
-| MCPs curados | 9 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
+| MCPs curados | 14 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `pentest-anything`, `pentest-method` |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
 
 Tudo é **nativo do OpenCode 2**: agentes em Markdown com frontmatter V2
@@ -153,8 +155,8 @@ O agente padrão (`default_agent`) é o `orchestrator`. Ele **não edita arquivo
 diretamente**: toda mudança vai para um especialista de escrita, e depois passa
 por verificação (`test-runner`) e revisão (`code-reviewer` / `security-reviewer`).
 
-> As tabelas abaixo destacam o **núcleo OCM**. O catálogo completo (79 agentes,
-> 107 comandos, 333 skills) fica disponível via `ocm list` e em
+> As tabelas abaixo destacam o **núcleo OCM**. O catálogo completo (82 agentes,
+> 109 comandos, 335 skills) fica disponível via `ocm list` e em
 > `.opencode/agents/`, `.opencode/commands/` e `.opencode/skills/`.
 
 ### Agentes do núcleo OCM
@@ -177,6 +179,8 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `computer-use` | subagent | flash (1214) | operador de desktop; regras de segurança | Operar apps via `dsh-cua` MCP ou `ocm_desktop_*` |
 | `image-designer` | subagent | flash | edição + shell | Analisar o projeto, gerar imagem com `generate_image`, inspecionar com visão, otimizar e integrar no código |
 | `cross-reviewer` | subagent | pro | leitura, sem shell/edição | Segunda opinião independente em contexto novo (aponte o `model` para outro provedor para revisão cross-provider) |
+| `automation-engineer` | subagent | flash | edição + shell | Integrações via n8n: workflows, webhooks, API `/api/v1`, validação com `n8n-mcp` e boas práticas de idempotência/segurança |
+| `media-editor` | subagent | flash | edição + shell | Editar/processar imagens, vídeo e áudio com ffmpeg, ImageMagick, sharp/Pillow e `ffmpeg-media`, preservando originais e verificando com visão |
 
 ### Comandos
 
@@ -195,6 +199,8 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `/pentest` | `pentester` | Avaliação de segurança autorizada (local → recon → achados → remediação) |
 | `/computer` | `computer-use` | Tarefa em app de desktop com loop observar → agir → verificar |
 | `/image` | `image-designer` | Analisa o projeto, gera a imagem, otimiza, coloca no caminho certo e integra no código |
+| `/n8n` | `automation-engineer` | Desenha, valida, implementa ou depura workflow n8n / integração de API |
+| `/media` | `media-editor` | Edita, converte, otimiza ou processa imagens, vídeo e áudio localmente |
 
 ### Skills
 
@@ -210,6 +216,8 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `pentest-workflow` | Ciclo de avaliação de segurança autorizado, escopo, ferramentas, relatório |
 | `computer-use` | Loop observar → agir → verificar com `dsh-cua` ou `ocm_desktop`, regras de segurança |
 | `image-generation` | Análise do projeto, escolha de modelo/prompt, inspeção com visão, otimização, destino e integração da imagem |
+| `n8n-automation` | Integrações com n8n: REST API `/api/v1`, webhooks, JSON de workflow, `n8n-mcp`, segredos, retries, idempotência e troubleshooting |
+| `media-editing` | Edição local de mídia existente: ffmpeg, ImageMagick, sharp/Pillow, `ffmpeg-media`, receitas de vídeo/imagem/áudio, QA visual e segurança |
 
 ## Computer Use (DeepSeek V4.1-Flash-1214)
 
@@ -314,18 +322,18 @@ ocm rules remove typescript
 
 O `ocm uninstall` remove os blocos de rules junto com os demais blocos do OCM.
 
-### Perfis de contexto das 333 skills
+### Perfis de contexto das 335 skills
 
-Por padrão o OCM instala com perfil **`core`**: as 10 skills OCM ficam
+Por padrão o OCM instala com perfil **`core`**: as 12 skills OCM ficam
 auto-anunciadas e as 323 skills ECC portadas ficam ocultas do catálogo
 automático (continuam instaladas e carregáveis via `@skill-id` ou pela tool
 `skill`), evitando milhares de tokens por requisição.
 
 ```bash
 ocm skills list                      # visíveis/ocultas por origem
-ocm skills profile core              # padrão: 10 OCM visíveis, 323 ECC ocultas
+ocm skills profile core              # padrão: 12 OCM visíveis, 323 ECC ocultas
 ocm skills profile minimal           # só 4 essenciais visíveis
-ocm skills profile full              # todas as 333 visíveis
+ocm skills profile full              # todas as 335 visíveis
 ocm skills enable accessibility      # tornar uma skill visível
 ocm skills disable tdd-workflow      # ocultar uma skill específica
 ocm install --skills-profile full    # escolher o perfil já na instalação
@@ -459,9 +467,27 @@ ocm mcp add dsh-cua,playwright        # adiciona e faz backup do estado anterior
 ocm mcp add memory --disabled         # adiciona desabilitado
 ocm mcp remove playwright             # restaura/remove só o que o OCM gerencia
 ocm install --mcp pentest-method      # instala OCM + MCP juntos
+
+# Automação e mídia (novos):
+ocm mcp add n8n-mcp                   # workflows n8n: docs/validação + gestão via N8N_API_URL/N8N_API_KEY
+ocm mcp add ffmpeg-media              # edição local de vídeo/áudio via MCP (ffmpeg/ffprobe + Python 3.9+)
 ```
 
 Catálogo completo e observações em [`docs/MCP.md`](docs/MCP.md).
+
+### Automação n8n e edição de mídia
+
+- **`/n8n` / `automation-engineer`:** integra sistemas via webhooks, API pública
+  do n8n (`/api/v1`, `X-N8N-API-KEY`, `Idempotency-Key`, execuções) e o MCP
+  opcional `n8n-mcp`. Sem credenciais o `n8n-mcp` ainda serve documentação de
+  nós, templates e validação de workflow; com `N8N_API_URL` + `N8N_API_KEY` no
+  ambiente do servidor OpenCode habilita ferramentas de gestão. Nunca ativar,
+  alterar ou apagar workflows de produção sem aprovação.
+- **`/media` / `media-editor`:** edita/processa mídia existente com `ffmpeg`,
+  `ffprobe`, ImageMagick (`magick`), `sharp`/Pillow e opcionalmente o MCP
+  `ffmpeg-media` (`ffmpeg-skill`). Preserva originais, valida metadata e faz QA
+  visual com `read`/contact sheet. Para gerar arte nova com IA, use `/image`.
+- **Configs de exemplo:** `examples/opencode.mcp-automation-media.jsonc`.
 
 ## Variáveis de ambiente
 
@@ -470,8 +496,14 @@ Catálogo completo e observações em [`docs/MCP.md`](docs/MCP.md).
 | `OCM_SECURITY_ALLOWLIST` | Hosts permitidos para ferramentas de rede (`host,*.dominio.com`) |
 | `OCM_DESKTOP_CONTROL=1` | Habilita ferramentas de controle do `ocm_desktop_*` |
 | `DSH_CUA_CONSENT` | Consentimento do MCP `dsh-cua`: `elicit` (padrão) ou `allow` |
+| `N8N_API_URL` / `N8N_API_KEY` | Instância e chave da API pública do n8n (usadas pelo `n8n-mcp` e integrações) |
+| `N8N_MCP_ACCESS_TOKEN` | Token opcional do MCP nativo do n8n (recursos extras do `n8n-mcp`) |
+| `FFMPEG_SKILL_ROOTS` | Diretórios permitidos para o MCP `ffmpeg-media` ler/gravar mídia |
 | `OCM_HOOK_PROFILE` | Perfil dos hooks `ocm-hooks`: `minimal`, `standard` (padrão) ou `strict` |
 | `OCM_DISABLED_HOOKS` | IDs de hooks a desativar, separados por vírgula (ex.: `pre:git:force-guard`) |
+| `OCM_CONTEXT_WARN_CHARS` | Limite de caracteres do contexto para o aviso do `context-monitor` (padr?o 250000) |
+| `OCM_CONTEXT_WARN_INTERVAL` | Intervalo de crescimento para reemitir o aviso de contexto (padr?o 100000) |
+| `OCM_CONTEXT_GATE_MODE` | `enforce` transforma o aviso em ordem de checkpoint/parada limpa |
 | `OCM_POWERSHELL` | Executável PowerShell alternativo no Windows |
 | `NO_COLOR` | Desliga cores na CLI |
 
@@ -518,9 +550,9 @@ Opções úteis do `install`: `--scope global|project` (padrão `global`),
 ```text
 opencode-master/
 ├─ .opencode/
-│  ├─ agents/              # 79 agentes em Markdown (15 OCM + 64 ECC portados)
-│  ├─ commands/            # 107 comandos (13 OCM + 94 ECC portados)
-│  ├─ skills/              # 333 skills (10 OCM + 323 ECC portadas com arquivos de apoio)
+│  ├─ agents/              # 82 agentes em Markdown (18 OCM + 64 ECC portados)
+│  ├─ commands/            # 109 comandos (15 OCM + 94 ECC portados)
+│  ├─ skills/              # 335 skills (12 OCM + 323 ECC portadas com arquivos de apoio)
 │  └─ plugins/
 │     ├─ ocm/              # plugin base: ocm_git_summary + lembrete OCM
 │     ├─ ocm-security/     # 6 ferramentas de segurança/pentest

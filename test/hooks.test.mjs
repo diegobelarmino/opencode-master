@@ -7,14 +7,19 @@ import {
   HOOK_CATALOG,
   checkEditInput,
   checkHookifyCall,
+  checkHookifyPrompt,
   checkReadBeforeEdit,
   checkShellCommand,
   checkToolCall,
   collectEditWarnings,
   collectPostEditWarnings,
+  evaluateContextMonitor,
   extractCommand,
   extractPaths,
+  extractPromptText,
   extractWritableContent,
+  filterTypecheckErrors,
+  findLatestSessionCheckpoint,
   findSecretKinds,
   formatBlockMessage,
   isHookActive,
@@ -24,13 +29,15 @@ import {
   normalizeProfile,
   parseDisabled,
   parseHookifyRule,
+  resolveFormatterInvocation,
+  resolveTypecheckInvocation,
 } from "../.opencode/plugins/ocm-hooks/lib.ts"
 
 const GH_TOKEN = "ghp_aB3dE5fG7hI9jK1lM2nO4pQ6rS8tU0vW1xY2z"
 const FAKE_GH = "ghp_" + "A".repeat(36)
 
 test("hook catalog, profiles and disable lists work", () => {
-  assert.equal(HOOK_CATALOG.length, 13)
+  assert.equal(HOOK_CATALOG.length, 19)
   assert.equal(normalizeProfile(undefined), "standard")
   assert.equal(normalizeProfile("STRICT"), "strict")
   assert.equal(normalizeProfile("nope"), "standard")
@@ -301,6 +308,101 @@ test("hookify rules parse, match conditions and block/warn", () => {
     assert.equal(rules.length, 2)
     assert.ok(checkHookifyCall("write", { filePath: "a.ts", content: "debugger;" }, rules, "minimal").decision)
     assert.equal(checkHookifyCall("write", { filePath: "a.ts", content: "debugger;" }, rules, "minimal", "project:hookify").decision, null)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("hookify prompt rules and prompt text extraction", () => {
+  assert.equal(extractPromptText("hello"), "hello")
+  assert.equal(extractPromptText({ parts: [{ type: "text", text: "hello" }, { type: "text", text: "world" }] }), "hello\nworld")
+  assert.equal(extractPromptText([{ content: "a" }, { text: "b" }]), "a\nb")
+  const rule = parseHookifyRule(
+    `---\nname: block-prod-deploy\nenabled: true\nevent: prompt\naction: block\nconditions:\n  - field: user_prompt\n    operator: contains\n    pattern: deploy prod\n---\nProduction deploys need manual approval.\n`,
+    "p.md",
+  )
+  assert.ok(rule)
+  const blocked = checkHookifyPrompt("please deploy prod now", [rule], "standard")
+  assert.ok(blocked.decision)
+  assert.equal(blocked.decision.hookId, "prompt:hookify")
+  assert.equal(checkHookifyPrompt("fix a test", [rule], "standard").decision, null)
+  const warnRule = parseHookifyRule(
+    `---\nname: warn-todo\nenabled: true\nevent: all\naction: warn\npattern: TODO\n---\nDo not leave TODOs.\n`,
+    "w.md",
+  )
+  const warned = checkHookifyPrompt("add TODO later", [warnRule], "standard")
+  assert.equal(warned.decision, null)
+  assert.equal(warned.warnings.length, 1)
+})
+
+test("post-edit formatter and typecheck detection", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ocm-fmt-"))
+  try {
+    fs.mkdirSync(path.join(dir, "node_modules", ".bin"), { recursive: true })
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true })
+    fs.writeFileSync(path.join(dir, ".prettierrc"), "{}\n")
+    fs.writeFileSync(path.join(dir, "node_modules", ".bin", "prettier"), "#!/bin/sh\n")
+    const prettier = resolveFormatterInvocation(dir, "src/a.ts", "linux")
+    assert.ok(prettier)
+    assert.equal(prettier.formatter, "prettier")
+    assert.match(prettier.command.replace(/\\/g, "/"), /node_modules\/\.bin\/prettier$/)
+    assert.deepEqual(prettier.args, ["--write", path.join(dir, "src", "a.ts")])
+    assert.equal(resolveFormatterInvocation(dir, "README.md", "linux"), null, "unsupported extension")
+
+    fs.mkdirSync(path.join(dir, "node_modules", ".bin"), { recursive: true })
+    fs.writeFileSync(path.join(dir, "biome.json"), "{}")
+    fs.writeFileSync(path.join(dir, "node_modules", ".bin", "biome"), "#!/bin/sh\n")
+    assert.equal(resolveFormatterInvocation(dir, "src/a.ts", "linux").formatter, "biome")
+
+    fs.writeFileSync(path.join(dir, "tsconfig.json"), "{}")
+    fs.writeFileSync(path.join(dir, "node_modules", ".bin", "tsc"), "#!/bin/sh\n")
+    const tc = resolveTypecheckInvocation(dir, "src/a.ts", "linux")
+    assert.ok(tc)
+    assert.match(tc.command.replace(/\\/g, "/"), /node_modules\/\.bin\/tsc$/)
+    assert.ok(tc.args.includes("--noEmit"))
+    assert.equal(tc.tsconfig, path.join(dir, "tsconfig.json"))
+    assert.equal(resolveTypecheckInvocation(dir, "src/a.js", "linux"), null)
+
+    const output = [
+      `${path.join(dir, "src", "a.ts")}(2,5): error TS2322: bad type`,
+      `${path.join(dir, "src", "other.ts")}(1,1): error TS1005: other file`,
+      "some noise",
+    ].join("\n")
+    const errors = filterTypecheckErrors(output, path.join(dir, "src", "a.ts"))
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /TS2322/)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("context monitor thresholds and enforcement message", () => {
+  const none = evaluateContextMonitor({ messageChars: 500, messageCount: 3, threshold: 1000, interval: 500 })
+  assert.equal(none.note, null)
+  const first = evaluateContextMonitor({ messageChars: 1200, messageCount: 9, threshold: 1000, interval: 500 })
+  assert.ok(first.note)
+  assert.match(first.note, /context-monitor/)
+  assert.equal(first.nextWarned, 1200)
+  const quiet = evaluateContextMonitor({ messageChars: 1500, messageCount: 10, threshold: 1000, interval: 500, lastWarned: 1200 })
+  assert.equal(quiet.note, null)
+  assert.equal(quiet.nextWarned, 1200)
+  const again = evaluateContextMonitor({ messageChars: 1800, messageCount: 12, threshold: 1000, interval: 500, lastWarned: 1200 })
+  assert.ok(again.note)
+  assert.equal(again.nextWarned, 1800)
+  const enforce = evaluateContextMonitor({ messageChars: 1000, messageCount: 5, threshold: 1000, mode: "enforce" })
+  assert.match(enforce.note, /context-gate \(enforce\)/)
+  assert.match(enforce.note, /save-session/)
+})
+
+test("latest session checkpoint lookup", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ocm-sess-"))
+  try {
+    assert.equal(findLatestSessionCheckpoint(dir), null)
+    const sessions = path.join(dir, ".ocm", "sessions")
+    fs.mkdirSync(sessions, { recursive: true })
+    fs.writeFileSync(path.join(sessions, "ses-1.md"), `---\nid: "ses-1"\ntitle: "First checkpoint"\ncreatedAt: "2026-01-01T00:00:00.000Z"\n---\nbody\n`)
+    const found = findLatestSessionCheckpoint(dir)
+    assert.deepEqual(found, { id: "ses-1", title: "First checkpoint" })
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

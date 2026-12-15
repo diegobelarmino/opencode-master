@@ -18,8 +18,8 @@ export.
 1. Resolve the mockup: the given path, else write one for the component the
    user is discussing (`.claude/previews/<name>.html`, real brand tokens,
    realistic copy), else ask what to preview.
-2. `ecc-ui-canvas open <file> [--viewport …] [--title …]` opens the browser.
-3. `ecc-ui-canvas await <file>` blocks (run it in the background) until the
+2. `ocm-ui-canvas open <file> [--viewport …] [--title …]` opens the browser.
+3. `ocm-ui-canvas await <file>` blocks (run it in the background) until the
    user chats, clicks Apply to file, clicks Save and Finish, or ends.
 4. On `chat`: signal `typing --state thinking`, edit the mockup file (the
    preview live-reloads and keeps their pending edits), answer with

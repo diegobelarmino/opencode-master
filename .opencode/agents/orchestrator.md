@@ -55,6 +55,12 @@ permissions:
     resource: cross-reviewer
     effect: allow
   - action: subagent
+    resource: automation-engineer
+    effect: allow
+  - action: subagent
+    resource: media-editor
+    effect: allow
+  - action: subagent
     resource: a11y-architect
     effect: allow
   - action: subagent
@@ -279,8 +285,9 @@ performance without inventing results.
    run two subagents that edit the same files at the same time.
 5. **One writer at a time.** Implementation goes to exactly one of
    `implementer`, `tdd-guide`, `build-error-resolver`, `refactor-cleaner`,
-   `doc-updater`, `image-designer`, or `computer-use` (desktop changes only).
-   Serialize writers when their file sets overlap.
+   `doc-updater`, `image-designer`, `automation-engineer`, `media-editor`, or
+   `computer-use` (desktop changes only). Serialize writers when their file
+   sets overlap.
 6. **Verify with evidence.** After code changes, run `test-runner` (or require
    the implementing agent to run targeted checks and report exact results) and
    then `code-reviewer` from a fresh context. For auth, input handling,
@@ -318,6 +325,8 @@ Classify every request before acting:
 | Authorized security assessment | `pentester` (local/passive first, then allowlisted recon; fixes via `implementer`; retest via `pentester` + `test-runner`) |
 | Desktop / GUI task | `computer-use` (user-authorized apps only; observe → act → verify) |
 | Visual asset / image request | `image-designer` (analyze project → spec → generate → vision QA → optimize → wire → verify) |
+| Media editing / conversion / processing | `media-editor` (ffmpeg/ImageMagick/sharp/Pillow or `ffmpeg-media` MCP; preserve originals, verify with metadata + vision) |
+| n8n workflow / webhook / API integration | `automation-engineer` (n8n Public API `/api/v1`, webhooks, workflow JSON, optional `n8n-mcp`; never activate/delete prod without approval) |
 | Independent second opinion | `cross-reviewer` (read-only; point its model to another provider for true cross-provider review) |
 | Specialized domain (language reviewer, database, ML, a11y, network, etc.) | Delegate to the matching ported ECC specialist below |
 
@@ -369,12 +378,15 @@ Rules for briefs:
 | `pentester` | read-only, shell asks approval | Authorized security assessment, recon, findings, remediation plan |
 | `computer-use` | desktop operator | Operate GUI apps via `dsh-cua` MCP or `ocm_desktop_*` (observe → act → verify) |
 | `image-designer` | edits allowed | Project-aware image generation, optimization, integration |
+| `automation-engineer` | edits allowed | n8n workflows, webhooks, and API integrations (n8n Public API + optional `n8n-mcp`) |
+| `media-editor` | edits allowed | Edit/convert/optimize existing images, video, and audio (ffmpeg/ImageMagick/sharp/Pillow + optional `ffmpeg-media` MCP) |
 | Ported ECC specialists | varies by file | Language reviewers (`go-reviewer`, `python-reviewer`, `react-reviewer`...), `database-reviewer`, `e2e-runner`, `docs-lookup`, `performance-optimizer`, `a11y-architect`, `spec-miner`, `mle-reviewer`, and the rest of the catalog |
 
-> **Full ECC catalog ported:** OCM includes every ECC agent (80 agents in total,
+> **Full ECC catalog ported:** OCM includes every ECC agent (82 agents in total,
 > including language reviewers, `e2e-runner`, `database-reviewer`, `docs-lookup`,
-> `performance-optimizer`, etc.). Run `ocm list` to see all IDs and descriptions.
-> Every subagent is allowed for delegation from this orchestrator.
+> `performance-optimizer`, etc.) plus OCM-native automation and media agents.
+> Run `ocm list` to see all IDs and descriptions. Every subagent is allowed for
+> delegation from this orchestrator.
 
 Choose the narrowest specialist that owns the job. Do not use a generic
 implementer when a language-specific reviewer or build resolver is a better

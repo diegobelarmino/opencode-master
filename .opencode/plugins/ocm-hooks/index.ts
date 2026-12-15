@@ -13,22 +13,31 @@
  * see HOOK_CATALOG in lib.ts), e.g.:
  *   OCM_DISABLED_HOOKS=pre:shell:secret-command-guard,pre:git:force-guard
  */
+import { spawnSync } from "node:child_process"
+import fs from "node:fs"
 import path from "node:path"
 import { Plugin } from "@opencode/plugin"
 import {
   checkEditInput,
   checkHookifyCall,
+  checkHookifyPrompt,
   checkReadBeforeEdit,
   checkShellCommand,
   collectEditWarnings,
   collectPostEditWarnings,
+  evaluateContextMonitor,
   extractCommand,
   extractPaths,
+  extractPromptText,
+  filterTypecheckErrors,
+  findLatestSessionCheckpoint,
   formatBlockMessage,
   isEditTool,
   isHookActive,
   isShellTool,
   loadHookifyRules,
+  resolveFormatterInvocation,
+  resolveTypecheckInvocation,
 } from "./lib.ts"
 
 export default Plugin.define({
@@ -41,6 +50,12 @@ export default Plugin.define({
     const pending = new Map<string, string[]>()
     const readPaths = new Map<string, Set<string>>()
     const editCounts = new Map<string, number>()
+    const startupChecked = new Set<string>()
+    const contextWarned = new Map<string, number | null>()
+    const envInt = (name: string, fallback: number) => {
+      const parsed = Number.parseInt(process.env[name] || "", 10)
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+    }
 
     const addNotes = (sessionID: string, notes: string[]) => {
       if (notes.length === 0) return
@@ -109,11 +124,104 @@ export default Plugin.define({
         return
       }
       addNotes(sessionID, collectPostEditWarnings(tool, input, profile, disabled))
+
+      if (isEditTool(tool)) {
+        for (const rawPath of extractPaths(input)) {
+          const resolved = path.resolve(root, rawPath)
+          if (!fs.existsSync(resolved)) continue
+          if (isHookActive("post:edit:format", profile, disabled)) {
+            const invocation = resolveFormatterInvocation(root, resolved, process.platform)
+            if (invocation) {
+              spawnSync(invocation.command, invocation.args, {
+                cwd: root,
+                timeout: 10_000,
+                windowsHide: true,
+                shell: process.platform === "win32" && /\.cmd$/i.test(invocation.command),
+              })
+            }
+          }
+          if (isHookActive("post:edit:typecheck", profile, disabled)) {
+            const invocation = resolveTypecheckInvocation(root, resolved, process.platform)
+            if (invocation) {
+              const res = spawnSync(invocation.command, invocation.args, {
+                cwd: root,
+                timeout: 20_000,
+                windowsHide: true,
+                encoding: "utf8",
+                maxBuffer: 2 * 1024 * 1024,
+                shell: process.platform === "win32" && /\.cmd$/i.test(invocation.command),
+              })
+              const output = `${res.stdout || ""}\n${res.stderr || ""}`
+              const errors = filterTypecheckErrors(output, resolved)
+              if (errors.length > 0) {
+                addNotes(sessionID, [
+                  `typecheck: ${errors.length} error(s) in ${rawPath}: ${errors.slice(0, 2).join(" | ")}`,
+                ])
+              }
+            }
+          }
+        }
+      }
+    })
+
+    await ctx.session.hook("prompt", (event) => {
+      const ev = event as unknown as { sessionID?: string; prompt?: unknown }
+      const sessionID = String(ev.sessionID || "")
+      const text = extractPromptText(ev.prompt)
+      if (!text) return
+      const result = checkHookifyPrompt(text, loadHookifyRules(root), profile, disabled)
+      if (result.decision) throw new Error(formatBlockMessage(result.decision))
+      addNotes(sessionID, result.warnings)
+    })
+
+    await ctx.session.hook("compaction", (event) => {
+      if (!isHookActive("pre:session:compaction-checkpoint", profile, disabled)) return
+      const ev = event as unknown as { system?: Array<{ type: "text"; text: string }> }
+      if (!Array.isArray(ev.system)) return
+      ev.system.push({
+        type: "text",
+        text: "OCM compaction checkpoint: preserve the goal, decisions, files changed, checks run, pending tasks and next steps. After compaction, save/update a session checkpoint (/save-session or `ocm sessions save`) so work can be resumed cleanly.",
+      })
     })
 
     await ctx.session.hook("context", (event) => {
-      const ev = event as unknown as { sessionID?: string; system?: Array<{ type: "text"; text: string }> }
+      const ev = event as unknown as {
+        sessionID?: string
+        system?: Array<{ type: "text"; text: string }>
+        messages?: unknown[]
+      }
       const sessionID = String(ev.sessionID || "")
+      if (!startupChecked.has(sessionID)) {
+        startupChecked.add(sessionID)
+        if (isHookActive("session:session-start-checkpoint", profile, disabled)) {
+          const latest = findLatestSessionCheckpoint(root)
+          if (latest) {
+            addNotes(sessionID, [
+              `session-start: previous session checkpoint "${latest.title}" (${latest.id}) found — run \`ocm sessions resume latest\` or /resume-session to continue.`,
+            ])
+          }
+        }
+      }
+      if (isHookActive("context:context-monitor", profile, disabled) && Array.isArray(ev.messages)) {
+        let messageChars = 0
+        try {
+          messageChars = JSON.stringify(ev.messages).length
+        } catch {
+          messageChars = 0
+        }
+        const monitor = evaluateContextMonitor({
+          messageChars,
+          messageCount: ev.messages.length,
+          threshold: envInt("OCM_CONTEXT_WARN_CHARS", 250_000),
+          interval: envInt("OCM_CONTEXT_WARN_INTERVAL", 100_000),
+          lastWarned: contextWarned.get(sessionID) ?? null,
+          mode: process.env.OCM_CONTEXT_GATE_MODE === "enforce" ? "enforce" : "advisory",
+        })
+        if (monitor.nextWarned !== (contextWarned.get(sessionID) ?? null)) {
+          contextWarned.set(sessionID, monitor.nextWarned)
+        }
+        if (monitor.note) addNotes(sessionID, [monitor.note])
+      }
       const notes = pending.get(sessionID)
       if (!notes || notes.length === 0 || !Array.isArray(ev.system)) return
       const unique = [...new Set(notes)].slice(0, 12)

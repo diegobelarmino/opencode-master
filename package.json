@@ -1,7 +1,7 @@
 {
   "name": "opencode-master",
-  "version": "0.6.0",
-  "description": "OCM — complete multi-agent system for OpenCode 2 with the full ECC catalog ported and improved: 80 agents, 333 skills, 107 commands, hooks+hookify guardrails, memory/sessions/instincts vaults, AgentShield audit, rules packs, skills profiles, computer-use, project-aware image generation, security/pentest toolkit, MCP presets, tuned for DeepSeek and other LLMs.",
+  "version": "0.7.0",
+  "description": "OCM — complete multi-agent system for OpenCode 2 with the full ECC catalog ported and improved: 82 agents, 335 skills, 109 commands, 19 hooks+hookify guardrails, memory/sessions/instincts vaults + memory MCP, plan/ui canvases, AgentShield audit, rules packs, skills profiles, computer-use, project-aware image generation, media editing (ffmpeg/ImageMagick), n8n automation integration, security/pentest toolkit, curated MCP presets, tuned for DeepSeek and other LLMs.",
   "type": "module",
   "license": "MIT",
   "author": "Diego Belarmino",
@@ -31,7 +31,10 @@
     "gemini"
   ],
   "bin": {
-    "ocm": "./bin/ocm.mjs"
+    "ocm": "./bin/ocm.mjs",
+    "ocm-memory-mcp": "./bin/ocm-memory-mcp.mjs",
+    "ocm-plan-canvas": "./scripts/plan-canvas.js",
+    "ocm-ui-canvas": "./scripts/ui-canvas.js"
   },
   "exports": {
     ".": "./.opencode/plugins/ocm/index.ts",
@@ -44,6 +47,7 @@
     ".opencode/commands",
     ".opencode/skills",
     ".opencode/plugins",
+    "scripts",
     "examples",
     "docs",
     "rules",

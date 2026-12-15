@@ -48,9 +48,18 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
     "memory",
     "pentest-anything",
     "pentest-method",
+    "ocm-memory",
+    "firecrawl",
+    "exa",
+    "n8n-mcp",
+    "ffmpeg-media",
   ]) {
     assert.ok(ids.includes(id), `missing MCP preset ${id}`)
   }
+  const ocmMemory = resolveMcpCatalogEntry("ocm-memory")
+  assert.ok(ocmMemory.server.command.join(" ").includes("ocm-memory-mcp.mjs"))
+  assert.equal(resolveMcpCatalogEntry("firecrawl").server.environment.FIRECRAWL_API_KEY, "{env:FIRECRAWL_API_KEY}")
+  assert.equal(resolveMcpCatalogEntry("exa").server.environment.EXA_API_KEY, "{env:EXA_API_KEY}")
   const list = mcpCatalogList()
   assert.equal(list.length, ids.length)
   for (const row of list) {
@@ -73,6 +82,15 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
 
   const playwright = resolveMcpCatalogEntry("playwright")
   assert.ok(playwright.server.command.join(" ").includes("@playwright/mcp@"))
+
+  const n8n = resolveMcpCatalogEntry("n8n-mcp")
+  assert.equal(n8n.server.type, "local")
+  assert.equal(n8n.server.environment.MCP_MODE, "stdio")
+  assert.ok(n8n.server.command.join(" ").includes("n8n-mcp@2.107.0"))
+
+  const ffmpeg = resolveMcpCatalogEntry("ffmpeg-media")
+  assert.equal(ffmpeg.server.type, "local")
+  assert.ok(ffmpeg.server.command.join(" ").includes("ffmpeg-skill@4.40.16 mcp"))
   assert.throws(() => resolveMcpCatalogEntry("nope"), /Unknown MCP preset/)
 })
 

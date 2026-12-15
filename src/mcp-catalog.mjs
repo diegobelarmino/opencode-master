@@ -1,3 +1,8 @@
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const PACKAGE_ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)))
+
 function npx(pkg, args = []) {
   return ["npx", "-y", pkg, ...args]
 }
@@ -87,6 +92,80 @@ export const MCP_CATALOG = {
     server: () => ({
       type: "local",
       command: npx("@modelcontextprotocol/server-memory@2.2.3"),
+    }),
+  },
+  "ocm-memory": {
+    label: "OCM Memory Vault MCP",
+    category: "memory",
+    description:
+      "Exposes the local OCM memory vault to OpenCode agents via MCP (memory_save, memory_search, memory_list, memory_read) — same store as `ocm memory`.",
+    requires: [],
+    notes:
+      "Uses this OCM installation's absolute path and the active project directory (.ocm/memory/); set OCM_MEMORY_SCOPE=global to use the global vault. Re-run `ocm mcp add ocm-memory --force` if you move the OCM install.",
+    server: () => ({
+      type: "local",
+      command: [process.execPath, path.join(PACKAGE_ROOT, "bin", "ocm-memory-mcp.mjs")],
+      environment: { OCM_MEMORY_SCOPE: "project" },
+    }),
+  },
+  firecrawl: {
+    label: "Firecrawl MCP (web scraping/search)",
+    category: "research",
+    description: "Crawl, scrape, extract, and search the web for deep research workflows (used by the deep-research skill).",
+    requires: ["npx"],
+    notes: "Requires FIRECRAWL_API_KEY in the environment (referenced via {env:FIRECRAWL_API_KEY}).",
+    server: () => ({
+      type: "local",
+      command: npx("firecrawl-mcp@3.43.1"),
+      environment: { FIRECRAWL_API_KEY: "{env:FIRECRAWL_API_KEY}" },
+      timeout: { startup: 120000, catalog: 60000, execution: 300000 },
+    }),
+  },
+  exa: {
+    label: "Exa MCP (neural web search)",
+    category: "research",
+    description: "Neural web/code/company research search via Exa (used by deep-research and research workflows).",
+    requires: ["npx"],
+    notes: "Requires EXA_API_KEY in the environment (referenced via {env:EXA_API_KEY}).",
+    server: () => ({
+      type: "local",
+      command: npx("exa-mcp-server@3.5.2"),
+      environment: { EXA_API_KEY: "{env:EXA_API_KEY}" },
+      timeout: { startup: 120000, catalog: 60000, execution: 300000 },
+    }),
+  },
+  "n8n-mcp": {
+    label: "n8n MCP (workflow automation + API)",
+    category: "automation",
+    description:
+      "Build, validate, test, and manage n8n workflows through MCP: node docs/schemas, templates, workflow validation, and (with API credentials) workflow management and execution debugging.",
+    requires: ["npx"],
+    notes:
+      "Pinned n8n-mcp@2.107.0 (requires Node.js 22.23.4+ or 24.22.1+; Docker alternative available). " +
+      "Node docs/validation work offline. For management tools export N8N_API_URL and N8N_API_KEY in the OpenCode server environment (or add them to the server's environment map); optional N8N_MCP_ACCESS_TOKEN enables native instance-level MCP features. Never commit keys.",
+    server: () => ({
+      type: "local",
+      command: npx("n8n-mcp@2.107.0"),
+      environment: {
+        MCP_MODE: "stdio",
+        LOG_LEVEL: "error",
+        DISABLE_CONSOLE_OUTPUT: "true",
+      },
+      timeout: { startup: 120000, catalog: 120000, execution: 300000 },
+    }),
+  },
+  "ffmpeg-media": {
+    label: "FFmpeg Media MCP (video/audio editing)",
+    category: "media",
+    description:
+      "Local FFmpeg operations as MCP tools: cut, concatenate, convert formats, image-to-video, remove silence, and restricted raw FFmpeg for video/audio pipelines. Requires ffmpeg/ffprobe and Python 3.9+.",
+    requires: ["npx", "ffmpeg"],
+    notes:
+      "Pinned ffmpeg-skill@4.40.16. Set FFMPEG_SKILL_ROOTS to restrict directories the server may read/write (e.g. the project media folder). Pair with the media-editing skill; keep originals untouched and verify outputs with ffprobe/vision.",
+    server: () => ({
+      type: "local",
+      command: npx("ffmpeg-skill@4.40.16", ["mcp"]),
+      timeout: { startup: 120000, catalog: 60000, execution: 600000 },
     }),
   },
   "pentest-anything": {

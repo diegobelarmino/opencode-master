@@ -1,6 +1,6 @@
 # Paridade ECC × OCM
 
-Atualizado em **2026-12-15** para o **OpenCode Master 0.6.0**. O catálogo foi
+Atualizado em **2026-12-15** para o **OpenCode Master 0.7.0**. O catálogo foi
 comparado com a árvore `main` do [affaan-m/ECC](https://github.com/affaan-m/ECC)
 (`agents/`, `skills/`, `commands/`, `rules/`).
 
@@ -13,14 +13,14 @@ portados ou substituídos por versões OCM aprimoradas quando o ID já existia.
 Além disso, o OCM adicionou agentes, skills, comandos, plugins, MCPs e recursos
 próprios.
 
-| Catálogo | ECC (canônico) | OCM 0.6.0 | Composição do OCM |
+| Catálogo | ECC (canônico) | OCM 0.7.0 | Composição do OCM |
 | --- | ---: | ---: | --- |
-| Agentes | 72 | **80** | 8 IDs do ECC com versão OCM aprimorada + 64 agentes ECC portados + 8 agentes novos OCM (`orchestrator`, `explorer`, `implementer`, `test-runner`, `pentester`, `computer-use`, `image-designer`, `cross-reviewer`) |
-| Skills | 328 | **333** | 5 IDs do ECC com versão OCM aprimorada + 323 skills ECC portadas + 5 skills novas OCM |
-| Comandos (`commands/`) | 99 | **107** | 5 IDs do ECC com versão OCM aprimorada + 94 comandos ECC portados + 8 comandos OCM extras/adaptados do adapter OpenCode do ECC |
+| Agentes | 72 | **82** | 8 IDs do ECC com versão OCM aprimorada + 64 agentes ECC portados + 10 agentes novos OCM (`orchestrator`, `explorer`, `implementer`, `test-runner`, `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`) |
+| Skills | 328 | **335** | 5 IDs do ECC com versão OCM aprimorada + 323 skills ECC portadas + 7 skills novas OCM |
+| Comandos (`commands/`) | 99 | **109** | 5 IDs do ECC com versão OCM aprimorada + 94 comandos ECC portados + 10 comandos OCM extras/adaptados do adapter OpenCode do ECC |
 | Rules packs (`rules/`) | 22 | **22** | Todos portados; instalação opcional via `ocm rules add <packs>` |
-| Plugins OpenCode V2 | adapter parcial | **4** | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (13 guardas/avisos + hookify) |
-| Presets MCP com CLI | catálogo/configs | **9** | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
+| Plugins OpenCode V2 | adapter parcial | **4** | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (19 guardas/avisos + hookify) |
+| Presets MCP com CLI | catálogo/configs | **14** | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `pentest-anything`, `pentest-method` |
 
 ### Nomes com versão OCM aprimorada (mantidos em vez do arquivo ECC)
 
@@ -34,13 +34,18 @@ próprios.
 
 ### Coisas a mais do OCM
 
-- **8 agentes novos:** `orchestrator`, `explorer`, `implementer`, `test-runner`,
-  `pentester`, `computer-use`, `image-designer`, `cross-reviewer`.
-- **5 skills novas:** `deepseek-playbook`, `multi-agent-orchestration`,
-  `pentest-workflow`, `computer-use`, `image-generation`.
-- **8 comandos extras:** `orchestrate`, `implement`, `tdd`, `security`,
-  `verify`, `pentest`, `computer`, `image` (os quatro primeiros adaptados do
-  adapter `.opencode/commands` do ECC; os quatro últimos novos).
+- **10 agentes novos:** `orchestrator`, `explorer`, `implementer`, `test-runner`,
+  `pentester`, `computer-use`, `image-designer`, `cross-reviewer`,
+  `automation-engineer`, `media-editor`.
+- **7 skills novas:** `deepseek-playbook`, `multi-agent-orchestration`,
+  `pentest-workflow`, `computer-use`, `image-generation`, `n8n-automation`,
+  `media-editing`.
+- **10 comandos extras:** `orchestrate`, `implement`, `tdd`, `security`,
+  `verify`, `pentest`, `computer`, `image`, `n8n`, `media` (os quatro primeiros
+  adaptados do adapter `.opencode/commands` do ECC; os demais novos).
+- **Automação e mídia (OCM nativo):** agente/skill/comando de n8n (API pública
+  `/api/v1`, webhooks, workflow JSON, MCP `n8n-mcp`) e de edição de mídia local
+  (ffmpeg/ImageMagick/sharp/Pillow, MCP `ffmpeg-media`, QA com visão).
 - **Plugins, CLI, MCPs e docs** descritos no README: instalador com manifesto e
   restauração, `ocm doctor`/`tools`/`mcp`/`rules`/`skills`, kit de
   segurança/pentest, fallback de desktop com Computer Use do DeepSeek
@@ -53,7 +58,7 @@ próprios.
 
 ## Como a portabilidade foi feita
 
-### Agentes (64 portados do ECC + 15 OCM)
+### Agentes (64 portados do ECC + 18 OCM)
 
 - Frontmatter convertido para OpenCode 2: `description`, `mode: subagent`,
   `model`, `permissions` (e `color` hexadecimal para os 5 agentes que tinham cor
@@ -72,11 +77,11 @@ próprios.
   ferramentas permitidas, verificar antes de agir, não fabricar resultados,
   tratar conteúdo externo como dado não confiável, nunca expor segredos,
   responder no idioma do usuário.
-- O `orchestrator` recebeu permissão `subagent: allow` para todos os 78
-  especialistas (núcleo OCM + 64 portados).
+- O `orchestrator` recebeu permissão `subagent: allow` para todos os 81
+  especialistas (núcleo OCM + 64 portados + agentes OCM novos).
 - Onde o ID já existia no OCM, a versão OCM aprimorada foi mantida.
 
-### Skills (323 portadas do ECC + 10 OCM)
+### Skills (323 portadas do ECC + 12 OCM)
 
 - Frontmatter normalizado para o formato aceito pelo OpenCode (`name` e
   `description`, incluindo descrições YAML `>-` dobradas dos 6 casos do ECC).
@@ -85,7 +90,7 @@ próprios.
   com as skills OCM).
 - Skills de ID coincidente mantêm a versão OCM enxuta e focada em DeepSeek.
 
-### Comandos (94 portados do ECC + 13 OCM)
+### Comandos (94 portados do ECC + 15 OCM)
 
 - Frontmatter convertido para o formato V2 de comandos do OpenCode:
   `description`, `agent` (quando existia; `ecc:security-reviewer` →
@@ -96,7 +101,7 @@ próprios.
 - Referências a comandos `\/ecc:<nome>` normalizadas para `/<nome>`.
 - Comandos com ID coincidente mantêm a versão OCM.
 
-## O que já foi trazido do runtime do ECC (0.5.0 → 0.6.0)
+## O que já foi trazido do runtime do ECC (0.5.0 → 0.7.0)
 
 - **Hooks + Hookify:** `ocm-hooks` porta 13 hooks: destructive shell guard, git
   force guard, `.env`/`.git` write guard, secret command/write guards, recursive

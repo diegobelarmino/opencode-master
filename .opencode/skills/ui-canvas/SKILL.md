@@ -39,7 +39,7 @@ file. The canvas serves local files only.
 
 ## How It Works
 
-Invoke the CLI as `ecc-ui-canvas` (bin from the `ecc-universal` package, on
+Invoke the CLI as `ocm-ui-canvas` (bin from the `ecc-universal` package, on
 PATH after a global or plugin install; `node "$CLAUDE_PLUGIN_ROOT/scripts/ui-canvas.js"`
 also works). It runs the same detached loopback server as `plan-canvas`
 (`127.0.0.1:4517`), keyed by artifact path; there are no session ids.
@@ -65,8 +65,8 @@ component needs to behave (tabs, toggles, open/close, animation). Rules:
 ### 2. Open and listen
 
 ```bash
-ecc-ui-canvas open .claude/previews/pricing-card.html --viewport desktop --title "Pricing card"
-ecc-ui-canvas await .claude/previews/pricing-card.html   # run in the background; leave it running
+ocm-ui-canvas open .claude/previews/pricing-card.html --viewport desktop --title "Pricing card"
+ocm-ui-canvas await .claude/previews/pricing-card.html   # run in the background; leave it running
 ```
 
 `--viewport` takes `mobile` (393×852), `desktop` (fills the window), `custom`,
@@ -94,10 +94,10 @@ listening" so the human knows you are connected.
   and keep listening with one command:
 
   ```bash
-  ecc-ui-canvas await <file> --reply "Background is now var(--gray-800) from the brand tokens."
+  ocm-ui-canvas await <file> --reply "Background is now var(--gray-800) from the brand tokens."
   ```
 
-  Speed matters here. Run `ecc-ui-canvas typing <file> --state thinking`
+  Speed matters here. Run `ocm-ui-canvas typing <file> --state thinking`
   the moment you start, edit the file, then reply. Under two seconds from
   request to repaint is the target for a one-property change.
 
@@ -116,7 +116,7 @@ listening" so the human knows you are connected.
   snapshot. The canvas keeps showing submitted edits until it recognizes the
   exact exported snapshot or you explicitly acknowledge the incorporated batch.
   After incorporating a batch, acknowledge its feedback ID with
-  `ecc-ui-canvas await <file> --ack fb-123 --reply "Applied the requested changes."`.
+  `ocm-ui-canvas await <file> --ack fb-123 --reply "Applied the requested changes."`.
   Multiple IDs may be comma-separated. Do not acknowledge a queued batch while
   answering an earlier chat. Exact copies of exported snapshots are recognized
   automatically; an unrelated file save is not acknowledgment. If a submitted
@@ -146,7 +146,7 @@ re-applied after one of your reloads; ask about it rather than guessing.
 
 ### 4. End
 
-`ecc-ui-canvas end <file>` closes a session you opened and no longer need.
+`ocm-ui-canvas end <file>` closes a session you opened and no longer need.
 `{"status":"ended","endedBy":"user"}` means the human closed it without
 saving: stop polling and do not reopen unless asked (`open --reopen`).
 
@@ -190,7 +190,7 @@ never the other way, so media queries are honest.
   code. Do not commit them unless the repo keeps previews; delete the
   `.apply-*` pairs once the mockup is updated.
 - The server is loopback-only, idles out after 30 minutes
-  (`ECC_PLAN_CANVAS_IDLE_MS`), and keeps state in `~/.claude/plan-canvas/`
+  (`ECC_PLAN_CANVAS_IDLE_MS`), and keeps state in `~/.config/opencode/ocm/plan-canvas/`
   (`ECC_PLAN_CANVAS_STATE_DIR`). `ECC_CANVAS_AGENT` overrides the detected
   harness name shown in the browser.
 
@@ -201,12 +201,12 @@ never the other way, so media queries are honest.
 ```bash
 # user: "Make the pricing card friendlier, then show me before you commit."
 # → write .claude/previews/pricing-card.html using tokens from src/styles/tokens.css
-ecc-ui-canvas open .claude/previews/pricing-card.html --title "Pricing card"
-ecc-ui-canvas await .claude/previews/pricing-card.html
+ocm-ui-canvas open .claude/previews/pricing-card.html --title "Pricing card"
+ocm-ui-canvas await .claude/previews/pricing-card.html
 # → {"status":"feedback","items":[{"kind":"chat","text":"change this to dark gray in the brand colors","anchor":{"selector":"#pricing-card",…},"pendingEdits":[…]}]}
-ecc-ui-canvas typing .claude/previews/pricing-card.html --state thinking
+ocm-ui-canvas typing .claude/previews/pricing-card.html --state thinking
 # → edit the file: background: var(--gray-800)
-ecc-ui-canvas await .claude/previews/pricing-card.html --reply "Card background is now --gray-800."
+ocm-ui-canvas await .claude/previews/pricing-card.html --reply "Card background is now --gray-800."
 # → {"status":"feedback","sessionEnded":true,"items":[{"kind":"finish","editCount":5,"exportPath":"…/pricing-card.edited.html",…}]}
 # → read the export, port the look into src/components/PricingCard.tsx, commit
 ```
@@ -214,8 +214,8 @@ ecc-ui-canvas await .claude/previews/pricing-card.html --reply "Card background 
 **Mobile check of an existing component**
 
 ```bash
-ecc-ui-canvas open .claude/previews/sidebar.html --viewport mobile
-ecc-ui-canvas await .claude/previews/sidebar.html
+ocm-ui-canvas open .claude/previews/sidebar.html --viewport mobile
+ocm-ui-canvas await .claude/previews/sidebar.html
 ```
 
 ## Anti-Patterns

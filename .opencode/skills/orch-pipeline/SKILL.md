@@ -4,6 +4,9 @@ description: "Shared orchestration engine behind the orch-* skill family — the
 metadata:
   opencode/autoinvoke: false
 ---
+
+> **OCM / OpenCode note:** The OCM orchestrator and `cross-reviewer` implement the research ? plan ? TDD ? review ? commit gates natively through OpenCode subagents; `ocm sessions save`/`resume` can persist checkpoints between human gates.
+
 # Orchestrator Pipeline (shared engine)
 
 The `orch-*` skills are thin wrappers. They do not re-implement any work — they

@@ -4,6 +4,9 @@ description: "Run team-based orchestration for agent squads: work items with own
 metadata:
   opencode/autoinvoke: false
 ---
+
+> **OCM / OpenCode note:** In OpenCode 2, use native worktrees, `subagent` sessions, and permission-isolated OCM agents for parallel squads; the orchestrator keeps one writer per worktree and merges through review/test gates.
+
 # Team Agent Orchestration
 
 Use this skill when agents are being managed like a team rather than a single assistant. The purpose is to make team-based orchestration reliable: clear work items, explicit ownership, agent Kanban state, branch isolation, control pane visibility, and merge gates.

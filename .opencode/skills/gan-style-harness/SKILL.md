@@ -4,6 +4,9 @@ description: "GAN-inspired Generator-Evaluator agent harness for building high-q
 metadata:
   opencode/autoinvoke: false
 ---
+
+> **OCM / OpenCode note:** OCM ships the ECC `gan-planner`, `gan-generator`, and `gan-evaluator` agents plus this skill. In OpenCode, drive the generator/evaluator loop through the orchestrator and `subagent` tool; keep evaluation criteria and iteration limits explicit.
+
 # GAN-Style Harness Skill
 
 > Inspired by [Anthropic's Harness Design for Long-Running Application Development](https://www.anthropic.com/engineering/harness-design-long-running-apps) (March 24, 2026)

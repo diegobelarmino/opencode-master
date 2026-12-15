@@ -24,6 +24,11 @@ ocm install --mcp pentest-method      # instala o OCM e adiciona MCPs de uma vez
 | `context7` | docs | remoto `https://mcp.context7.com/mcp` | Documentação atualizada de bibliotecas |
 | `sequential-thinking` | reasoning | `npx -y @modelcontextprotocol/server-sequential-thinking@2.2.1` | Raciocínio estruturado |
 | `memory` | memory | `npx -y @modelcontextprotocol/server-memory@2.2.3` | Grafo de conhecimento local entre sessões |
+| `ocm-memory` | memory | `node bin/ocm-memory-mcp.mjs` | Expõe o vault local do OCM (`memory_save/search/list/read`); `OCM_MEMORY_SCOPE=project` por padrão |
+| `firecrawl` | research | `npx -y firecrawl-mcp@3.43.1` | Web scraping/crawl/search; requer `FIRECRAWL_API_KEY` no ambiente |
+| `exa` | research | `npx -y exa-mcp-server@3.5.2` | Busca neural web/código/empresas; requer `EXA_API_KEY` no ambiente |
+| `n8n-mcp` | automation | `npx -y n8n-mcp@2.107.0` | Workflows n8n: docs/validação de nós, templates e (com `N8N_API_URL`/`N8N_API_KEY` no ambiente) gestão e debug de execuções. Requer Node 22.23.4+/24.22.1+ |
+| `ffmpeg-media` | media | `npx -y ffmpeg-skill@4.40.16 mcp` | MCP local de FFmpeg (cut/concat/convert/image-to-video/remove-silence); requer `ffmpeg`/`ffprobe` + Python 3.9+; `FFMPEG_SKILL_ROOTS` restringe diretórios |
 | `pentest-anything` | security | `npx -y pentest-anything@2.6.0 mcp` | Semgrep/Trivy/SQLMap/Nuclei com escopo no código; `PTA_ALLOW_AGENT_SCOPE=0` |
 | `pentest-method` | security | `npx -y @cyanheads/pentest-mcp-server@0.4.0` | Metodologia offline de pentest e análise de respostas |
 
@@ -43,5 +48,13 @@ Versões fixadas para reprodutibilidade; para atualizar, edite o catálogo em
   `<servidor>_<tool>`; você pode negar ferramentas por `permissions` no
   `opencode.jsonc` (ex.: `{ "action": "pentest_anything_*", "resource": "*", "effect": "deny" }`).
 - Depois de `ocm mcp add`, recarregue/reinicie o OpenCode e confira `/mcps`.
-- Exemplos de config em `examples/opencode.mcp-computer-use.jsonc` e
-  `examples/opencode.mcp-security.jsonc`.
+- `n8n-mcp`: sem credenciais expõe documentação/validação/templates; exporte
+  `N8N_API_URL` e `N8N_API_KEY` no ambiente do servidor OpenCode para habilitar
+  as ferramentas de gestão; `N8N_MCP_ACCESS_TOKEN` (opcional, n8n 2.34+) ativa
+  recursos do MCP nativo. Nunca coloque chaves no repositório.
+- `ffmpeg-media`: configure `FFMPEG_SKILL_ROOTS` (ex.: pasta de mídia do
+  projeto) para limitar leitura/escrita; preserve originais e valide com
+  `ffprobe`/visão (skill `media-editing`).
+- Exemplos de config em `examples/opencode.mcp-computer-use.jsonc`,
+  `examples/opencode.mcp-security.jsonc` e
+  `examples/opencode.mcp-automation-media.jsonc`.

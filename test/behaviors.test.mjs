@@ -113,9 +113,9 @@ test("skills profiles control auto-advertised skills and keep manifest hashes va
   let list = cli(["skills", "list", "--scope", "project", "--dir", project, "--json"])
   assert.equal(list.status, 0, list.stderr)
   let rows = JSON.parse(list.stdout)
-  assert.equal(rows.length, 333)
+  assert.equal(rows.length, 335)
   assert.equal(rows.filter((r) => r.hidden).length, 323)
-  assert.equal(rows.filter((r) => !r.hidden).length, 10)
+  assert.equal(rows.filter((r) => !r.hidden).length, 12)
 
   const minimal = cli(["skills", "profile", "minimal", "--scope", "project", "--dir", project])
   assert.equal(minimal.status, 0, minimal.stderr)

@@ -21,6 +21,14 @@ any OpenCode provider/model.
   `google/gemini-3-pro-image` from `experimental.image_generate.model`, or any
   connected image model), inspects with vision (`read`), optimizes and wires
   references into the code. Use `/image <pedido>`.
+- **Automation engineer:** `automation-engineer` — n8n workflows, webhooks,
+  scheduled jobs, and API integrations via the n8n Public API (`/api/v1`,
+  `X-N8N-API-KEY`) and optional `n8n-mcp` MCP. Never activates/updates/deletes
+  production workflows without explicit approval. Use `/n8n <pedido>`.
+- **Media editor:** `media-editor` — edits/converts/optimizes existing images,
+  video, and audio with `ffmpeg`, ImageMagick (`magick`), `sharp`/Pillow, and
+  optional `ffmpeg-media` MCP; preserves originals and verifies metadata + vision.
+  Use `/media <pedido>`.
 - **Briefs are self-contained:** subagents start with fresh context. Include
   goal, verified scope paths, constraints, acceptance checks, and expected
   report format.
@@ -39,7 +47,8 @@ any OpenCode provider/model.
   `OCM_DESKTOP_CONTROL=1`.
 - Curated MCP servers: `ocm mcp list` — includes `dsh-cua` (official DeepSeek
   Computer Use MCP), `playwright`, `chrome-devtools`, `context7`,
-  `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method`.
+  `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`,
+  `ffmpeg-media`, `pentest-anything`, `pentest-method`.
 - Image generation: `generate_image` uses `experimental.image_generate.model`
   (Gemini 3 Pro Image default). Other models: `google/gemini-3.1-flash-image`,
   `google/gemini-3.1-flash-lite-image`, `openai/gpt-image-2`,
@@ -66,7 +75,7 @@ any OpenCode provider/model.
 
 `/orchestrate` · `/plan` · `/implement` · `/tdd` · `/code-review` · `/security`
 · `/verify` · `/build-fix` · `/refactor-clean` · `/update-docs` · `/pentest`
-· `/computer` · `/image`
+· `/computer` · `/image` · `/n8n` · `/media`
 
 ## Skills
 
@@ -82,12 +91,16 @@ any OpenCode provider/model.
 - `computer-use` — desktop observe → act → verify with dsh-cua or ocm_desktop.
 - `image-generation` — project analysis, image model choice, prompt engineering,
   vision inspection, optimization, placement and code integration.
+- `n8n-automation` — n8n REST API, webhooks, workflow JSON, `n8n-mcp`, secrets,
+  retries, idempotency, security and troubleshooting.
+- `media-editing` — local image/video/audio editing with ffmpeg, ImageMagick,
+  sharp/Pillow, `ffmpeg-media`, recipes, QA and safe media handling.
 
 ## Catálogo completo (ECC portado)
 
 Todo o catálogo canônico do ECC foi portado e melhorado para OpenCode 2:
-**79 agentes** (15 OCM incluindo o orquestrador + 64 agentes ECC adicionais),
-**333 skills** (10 OCM + 323 skills ECC) e **107 comandos** (os comandos OCM +
+**82 agentes** (18 OCM incluindo o orquestrador + 64 agentes ECC adicionais),
+**335 skills** (12 OCM + 323 skills ECC) e **109 comandos** (15 comandos OCM +
 94 comandos ECC). Rode `ocm list` para ver todos os IDs e descrições. Os 8
 agentes, 5 skills e 5 comandos com o mesmo ID do ECC usam as versões OCM
 aprimoradas. Todos os subagentes portados estão liberados no orquestrador.
@@ -105,7 +118,7 @@ de runtimes externos opcionais — veja `docs/ECC-PARITY.md`.
 - **Rules packs opcionais:** `ocm rules list|add|remove <packs>` adiciona blocos
   gerenciados no `AGENTS.md` (ex.: `common`, `typescript`).
 - **Perfil de skills:** `ocm skills list|profile|enable|disable` controla quais
-  skills são auto-anunciadas (padrão `core`: 10 skills OCM visíveis; as 323
+  skills são auto-anunciadas (padrão `core`: 12 skills OCM visíveis; as 323
   skills ECC ficam ocultas mas continuam carregáveis via `@skill-id`).
 
 ## Git and safety

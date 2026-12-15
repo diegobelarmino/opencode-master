@@ -16,7 +16,7 @@ ECC-native around the `/plan` confirmation gate, with zero dependencies.
 
 ## When to Use
 
-- You just wrote a plan artifact (`.claude/plans/*.plan.md` from `/plan`) and
+- You just wrote a plan artifact (`.ocm/plans/*.plan.md` from `/plan`) and
   need the CONFIRM/approve decision — the canvas verdict replaces a typed
   "yes/proceed".
 - The user should *point at* what to change: reviewing designs, comparisons,
@@ -28,7 +28,7 @@ remote URLs. The canvas serves local artifact files only.
 
 ## How It Works
 
-Invoke the CLI as `ecc-plan-canvas` — the bin shipped by the `ecc-universal`
+Invoke the CLI as `ocm-plan-canvas` — the bin shipped by the `ecc-universal`
 package (on PATH after a global/plugin install; `node "$CLAUDE_PLUGIN_ROOT/scripts/plan-canvas.js"`
 also works for plugin installs). Run it from the project you are reviewing in;
 it works from any working directory. It manages a detached loopback server
@@ -39,15 +39,15 @@ The workflow is a plain CLI-plus-JSON loop, so it is model- and harness-agnostic
 any agent that can run a shell command and read stdout drives it the same way
 (Claude Code, Codex, Cursor, Gemini, OpenCode, Copilot). Trigger it however your
 harness surfaces skills — e.g. `/plan-canvas` in Claude Code, `$plan-canvas` in
-Codex — or just run the `ecc-plan-canvas` commands directly.
+Codex — or just run the `ocm-plan-canvas` commands directly.
 
 ```bash
 # 1. Open the artifact in the user's browser (returns immediately)
-ecc-plan-canvas open .claude/plans/feature.plan.md
+ocm-plan-canvas open .ocm/plans/feature.plan.md
 
 # 2. Block until the human responds. Leave running; re-run if interrupted:
 #    queued feedback is never lost.
-ecc-plan-canvas await .claude/plans/feature.plan.md
+ocm-plan-canvas await .ocm/plans/feature.plan.md
 ```
 
 ### Stay listening, or the human talks to an empty chair
@@ -64,7 +64,7 @@ works too, but only until the harness time-limits it.
 
 Two backstops exist, and neither is an excuse to skip the above:
 
-- `ecc-plan-canvas pending` lists feedback queued with no listener. Check it
+- `ocm-plan-canvas pending` lists feedback queued with no listener. Check it
   whenever you are unsure whether you missed something.
 - The `stop:plan-canvas-pending` hook blocks your turn from ending while canvas
   feedback is undelivered, and hands you the messages. If you are reading
@@ -94,7 +94,7 @@ Two backstops exist, and neither is an excuse to skip the above:
 **3. Always respond in the canvas**, then keep listening. One command does both:
 
 ```bash
-ecc-plan-canvas await <file> --reply "Split Phase 2 as requested. Take a look."
+ocm-plan-canvas await <file> --reply "Split Phase 2 as requested. Take a look."
 ```
 
 Every human message gets a reply in the canvas, even a one-liner like
@@ -106,9 +106,9 @@ While you work, keep the chat honest with the activity indicator:
 
 ```bash
 # animated "agent is thinking..." bubble; refresh it during long work
-ecc-plan-canvas typing <file> --state thinking
+ocm-plan-canvas typing <file> --state thinking
 # switch to "agent is typing..." just before a reply lands
-ecc-plan-canvas typing <file> --state typing
+ocm-plan-canvas typing <file> --state typing
 ```
 
 `await` sets `thinking` for you the moment it hands you a batch, and `--reply`
@@ -116,7 +116,7 @@ clears it. Both states self-expire, so a crashed agent decays to an honest
 "queued" instead of leaving the human watching dots forever. Refresh `thinking`
 if a revision takes more than a minute.
 
-**4. End** when review concludes: `ecc-plan-canvas end <file>`.
+**4. End** when review concludes: `ocm-plan-canvas end <file>`.
 
 ## Diagrams (Mermaid)
 
@@ -155,18 +155,18 @@ mirror at `ECC_PLAN_CANVAS_MERMAID_URL` for air-gapped use.
   referenced by relative path.
 - The server is loopback-only and exits after 30 idle minutes
   (`ECC_PLAN_CANVAS_IDLE_MS`); `stop` shuts it down explicitly. State lives
-  in `~/.claude/plan-canvas/` (`ECC_PLAN_CANVAS_STATE_DIR`).
+  in `~/.config/opencode/ocm/plan-canvas/` (`ECC_PLAN_CANVAS_STATE_DIR`).
 
 ## Examples
 
 **Plan approval flow** — `/plan` writes
-`.claude/plans/notifications.plan.md` and must WAIT for confirmation:
+`.ocm/plans/notifications.plan.md` and must WAIT for confirmation:
 
 ```bash
-ecc-plan-canvas open .claude/plans/notifications.plan.md
-ecc-plan-canvas await .claude/plans/notifications.plan.md
+ocm-plan-canvas open .ocm/plans/notifications.plan.md
+ocm-plan-canvas await .ocm/plans/notifications.plan.md
 # → {"status":"feedback","items":[{"kind":"verdict","verdict":"approve"}]}
-ecc-plan-canvas end .claude/plans/notifications.plan.md
+ocm-plan-canvas end .ocm/plans/notifications.plan.md
 # plan is confirmed — begin implementation
 ```
 
@@ -174,7 +174,7 @@ ecc-plan-canvas end .claude/plans/notifications.plan.md
 
 ```bash
 # await returned annotations → edit the .plan.md (canvas live-reloads)
-ecc-plan-canvas await <file> --reply "Reworked the risk table."
+ocm-plan-canvas await <file> --reply "Reworked the risk table."
 # → blocks again until the next response
 ```
 

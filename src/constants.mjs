@@ -17,6 +17,8 @@ export const AGENT_IDS = [
   "computer-use",
   "image-designer",
   "cross-reviewer",
+  "automation-engineer",
+  "media-editor",
 ]
 export const DEEP_AGENTS = new Set([
   "planner",
@@ -32,7 +34,9 @@ export const CORE_SKILLS = [
   "context-budget",
   "deepseek-playbook",
   "image-generation",
+  "media-editing",
   "multi-agent-orchestration",
+  "n8n-automation",
   "pentest-workflow",
   "security-review",
   "tdd-workflow",
@@ -54,12 +58,16 @@ OpenCode provider/model.
   It cannot edit files directly; code changes go to a writing specialist:
   \`implementer\`, \`tdd-guide\`, \`build-error-resolver\`, \`refactor-cleaner\`, or \`doc-updater\`.
 - Read-only specialists: \`explorer\`, \`planner\`, \`architect\`, \`code-reviewer\`,
-  \`security-reviewer\`, \`test-runner\`, \`pentester\` (authorized security testing).
+  \`security-reviewer\`, \`test-runner\`, \`cross-reviewer\`, \`pentester\` (authorized security testing).
 - Desktop operator: \`computer-use\` (DeepSeek V4.1-Flash-1214 Computer Use via
   \`dsh-cua\` MCP, or built-in \`ocm_desktop_*\` tools).
 - Image designer: \`image-designer\` (analyzes the project, generates images with
   \`generate_image\` — default \`google/gemini-3-pro-image\` or any connected image
   model — inspects with vision, optimizes, places and wires references).
+- Automation engineer: \`automation-engineer\` (n8n workflows, webhooks, API
+  integrations via the n8n Public API and optional \`n8n-mcp\` MCP).
+- Media editor: \`media-editor\` (edits/processes existing images, video, and
+  audio with ffmpeg, ImageMagick, sharp/Pillow, and optional \`ffmpeg-media\`).
 - Briefs must be self-contained (fresh context). Include goal, verified paths,
   constraints, acceptance checks, and report format.
 - Verify with evidence: after code changes run \`test-runner\` and \`code-reviewer\`;
@@ -74,12 +82,13 @@ secrets or \`.env\` values; reply in the user's language.
 
 Commands: \`/orchestrate\` \`/plan\` \`/implement\` \`/tdd\` \`/code-review\` \`/security\`
 \`/verify\` \`/build-fix\` \`/refactor-clean\` \`/update-docs\` \`/pentest\` \`/computer\`
-\`/image\`.
+\`/image\` \`/n8n\` \`/media\`.
 
 Skills: \`deepseek-playbook\`, \`multi-agent-orchestration\`, \`tdd-workflow\`,
 \`verification-loop\`, \`coding-standards\`, \`security-review\`, \`context-budget\`,
-\`pentest-workflow\`, \`computer-use\`, \`image-generation\`, plus the full ECC
-catalog ported to OpenCode 2 (79 agents, 333 skills, 107 commands in total —
+\`pentest-workflow\`, \`computer-use\`, \`image-generation\`, \`n8n-automation\`,
+\`media-editing\`, plus the full ECC catalog ported to OpenCode 2 (82 agents, 335
+skills, 109 commands in total —
 run \`ocm list\`; the OCM core commands and skills above remain the primary
 workflow surface). All ported subagents are available to the orchestrator.
 

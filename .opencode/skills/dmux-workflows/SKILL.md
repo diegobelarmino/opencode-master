@@ -4,6 +4,9 @@ description: "Multi-agent orchestration using dmux (tmux pane manager for AI age
 metadata:
   opencode/autoinvoke: false
 ---
+
+> **OCM / OpenCode note:** In OpenCode 2, prefer native worktrees (`worktree_create`, `worktree_list`, `worktree_remove` in Code Mode / `opencode worktree` UI) plus background `subagent` calls instead of tmux/dmux when available. dmux remains an optional external tool; the patterns below still apply conceptually.
+
 # dmux Workflows
 
 Orchestrate parallel AI agent sessions using dmux, a tmux pane manager for agent harnesses.

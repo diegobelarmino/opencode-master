@@ -1,9 +1,13 @@
 import { doctor } from "./doctor.mjs"
-import { install, loadManifest, packageVersion, uninstall } from "./install.mjs"
+import { install, loadManifest, packageVersion, saveManifest, uninstall } from "./install.mjs"
 import { buildCatalog } from "./catalog.mjs"
 import { PROVIDER_PRESETS } from "./presets.mjs"
 import { resolveScope } from "./paths.mjs"
 import { color, fail, info, ok, warn } from "./fs-utils.mjs"
+import { readConfig } from "./config.mjs"
+import { addMcpServers, inspectMcpConfig, removeMcpServers } from "./mcp.mjs"
+import { MCP_CATALOG, mcpCatalogList } from "./mcp-catalog.mjs"
+import { detectAllTools } from "./tools.mjs"
 
 const BOOLEAN_FLAGS = new Set([
   "dry-run",
@@ -11,6 +15,7 @@ const BOOLEAN_FLAGS = new Set([
   "inherit-model",
   "no-config",
   "with-agents-md",
+  "disabled",
   "json",
   "help",
   "version",
@@ -31,6 +36,7 @@ const VALUE_FLAGS = new Set([
   "context-limit",
   "output-limit",
   "reasoning-field",
+  "mcp",
 ])
 
 function camel(name) {
@@ -85,9 +91,11 @@ Usage:
   ocm <command> [options]
 
 Commands:
-  install       Install OCM agents, commands, skills, plugin and config
+  install       Install OCM agents, commands, skills, plugins and config
   uninstall     Remove files/config entries managed by OCM
-  doctor        Check the installation, config and provider environment
+  doctor        Check the installation, config, MCP and provider environment
+  mcp           Manage curated MCP servers (list, add, remove)
+  tools         Detect installed external security and computer-use tools
   list          List the bundled agents, commands and skills
   models        Show provider presets and their default models
   help          Show this help
@@ -102,11 +110,19 @@ install options:
   --provider <preset>        opencode-go (default), deepseek, opencode-free,
                              openai-compatible, ollama, anthropic, openai
   --model <provider/model>   Standard model for most agents
-  --deep-model <ref>         Model for planner and architect
+  --deep-model <ref>         Model for planner, architect and pentester
   --inherit-model            Remove pinned models so agents inherit the session model
   --no-config                Do not touch opencode.jsonc
   --with-agents-md           Also manage AGENTS.md in global scope
+  --mcp <ids>                Comma-separated MCP presets to add (see "ocm mcp list")
   --force                    Overwrite files not created by OCM
+
+mcp options:
+  ocm mcp list [--json] [--scope global|project] [--dir <path>]
+  ocm mcp add <id[,id...]> [--disabled] [--dry-run] [--force]
+  ocm mcp remove <id[,id...]> [--dry-run] [--force]
+  Presets: dsh-cua, open-computer-use, playwright, chrome-devtools, context7,
+           sequential-thinking, memory, pentest-anything, pentest-method
 
 openai-compatible options:
   --provider-id <id>         Provider id used in providers.<id> (default: custom)
@@ -127,6 +143,10 @@ Examples:
     --base-url https://gateway.example.com/v1 --api-key-env GATEWAY_API_KEY \\
     --model gateway/deepseek-v4.1 --model-id deepseek-v4.1
   ocm install --provider ollama --model ollama/qwen3-coder
+  ocm install --mcp dsh-cua,playwright,pentest-method
+  ocm mcp add dsh-cua
+  ocm mcp list
+  ocm tools
   ocm doctor
   ocm uninstall --dry-run`
 
@@ -140,7 +160,7 @@ function printInstall(result) {
   if (result.inheritModel) console.log(`Models:    ${color.yellow("inherit session model (not pinned)")}`)
   console.log("")
 
-  const counts = { create: 0, update: 0, unchanged: 0, conflict: 0, appended: 0, created: 0, updated: 0 }
+  const counts = { create: 0, update: 0, unchanged: 0, conflict: 0 }
   for (const action of actions) {
     let label = action.rel
     if (action.rel === "config") label = `config (${action.target})`
@@ -151,9 +171,9 @@ function printInstall(result) {
     } else if (action.type === "unchanged") {
       counts.unchanged++
       console.log(`  ${color.dim("unchanged")} ${label}`)
-    } else if (action.type === "create" || action.type === "created") {
+    } else if (action.type === "create" || action.type === "created" || action.type === "add") {
       counts.create++
-      console.log(`  ${ok("create")} ${label}`)
+      console.log(`  ${ok(action.type === "add" ? "add" : "create")} ${label}`)
     } else {
       counts.update++
       console.log(`  ${ok(action.type)} ${label}`)
@@ -274,6 +294,137 @@ function printModels(json) {
   console.log("")
 }
 
+function printMcpList(scopeInfo, manifest, json) {
+  const state = readConfig(scopeInfo.configFile)
+  const servers = state.data?.mcp?.servers && typeof state.data.mcp.servers === "object" ? state.data.mcp.servers : {}
+  const managed = new Set(Object.keys(manifest?.previousConfig || {}).filter((k) => k.startsWith("mcp.servers.")).map((k) => k.slice("mcp.servers.".length)))
+  const rows = mcpCatalogList().map((entry) => {
+    const configured = Object.prototype.hasOwnProperty.call(servers, entry.id)
+    const server = configured ? servers[entry.id] : null
+    let status = "not installed"
+    if (configured) status = server?.disabled ? "installed (disabled)" : "installed"
+    else if (managed.has(entry.id)) status = "managed (missing from config)"
+    return { ...entry, status, configured, managed: managed.has(entry.id) }
+  })
+  if (json) {
+    console.log(JSON.stringify(rows, null, 2))
+    return
+  }
+  console.log(color.bold(`\nMCP catalog — ${scopeInfo.scope} (${scopeInfo.configFile})\n`))
+  for (const row of rows) {
+    const badge = row.configured ? ok(row.status) : color.dim(row.status)
+    const req = row.requires?.length ? color.dim(` [needs: ${row.requires.join(", ")}]`) : ""
+    console.log(`  ${color.cyan(row.id.padEnd(20))} ${color.dim(row.category.padEnd(9))} ${badge}${req}`)
+    console.log(`    ${row.description}`)
+    if (row.notes) console.log(color.dim(`    note: ${row.notes}`))
+  }
+  console.log("")
+}
+
+function printMcpActions(title, actions, dryRun) {
+  console.log(color.bold(`\n${title}`))
+  for (const action of actions) {
+    const label = action.rel
+    const note = action.message ? color.dim(` — ${action.message}`) : ""
+    if (action.type === "conflict" || action.type === "modified" || action.type === "not-managed") {
+      console.log(`  ${warn(action.type)} ${label}${note}`)
+    } else if (action.type === "unchanged" || action.type === "missing") {
+      console.log(`  ${color.dim(action.type)} ${label}`)
+    } else if (action.type === "remove") {
+      console.log(`  ${ok("remove")} ${label}`)
+    } else {
+      console.log(`  ${ok(action.type)} ${label}`)
+    }
+  }
+  if (dryRun) console.log(color.yellow("\nDry run — no files were written."))
+  console.log("")
+}
+
+function runMcpCli(positionals, opts) {
+  const sub = positionals[1] || "list"
+  const scopeInfo = resolveScope(opts.scope, opts.dir)
+  const manifest = loadManifest(scopeInfo.manifestFile)
+
+  if (sub === "list" || sub === "ls" || sub === "status") {
+    printMcpList(scopeInfo, manifest, Boolean(opts.json))
+    return 0
+  }
+  if (opts.help) {
+    console.log(HELP)
+    return 0
+  }
+  if (sub === "add" || sub === "remove" || sub === "rm") {
+    const ids = positionals
+      .slice(2)
+      .flatMap((arg) => arg.split(/[,\s]+/))
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (ids.length === 0) {
+      console.error(fail(`Missing MCP preset id(s). Example: ocm mcp ${sub} dsh-cua`))
+      return 2
+    }
+    for (const id of ids) {
+      if (!MCP_CATALOG[id]) {
+        console.error(fail(`Unknown MCP preset "${id}". Available: ${Object.keys(MCP_CATALOG).join(", ")}`))
+        return 2
+      }
+    }
+    if (!manifest) {
+      console.error(fail(`OCM is not installed in ${scopeInfo.scope} scope. Run \`ocm install\` first.`))
+      return 1
+    }
+    if (sub === "add") {
+      const result = addMcpServers(scopeInfo, manifest, ids, {
+        dryRun: Boolean(opts.dryRun),
+        force: Boolean(opts.force),
+        disabled: Boolean(opts.disabled),
+      })
+      if (!opts.dryRun) saveManifest(scopeInfo.manifestFile, manifest)
+      printMcpActions(`OCM mcp add — ${scopeInfo.scope}`, result.actions, Boolean(opts.dryRun))
+      if (!opts.dryRun) {
+        console.log("Restart or reload OpenCode, then check the servers with `/mcps` in OpenCode.")
+        const touched = ids.filter((id) => ["dsh-cua", "pentest-anything"].includes(id))
+        if (touched.includes("dsh-cua")) {
+          console.log("  • dsh-cua needs the DeepSeek Harness `dsh` command installed (DeepSeek Harness desktop app → Manage dsh Command).")
+        }
+        if (touched.includes("pentest-anything")) {
+          console.log("  • pentest-anything active scans need a human to register scope: npx -y pentest-anything@2.6.0 scope add")
+        }
+      }
+      return 0
+    }
+    const result = removeMcpServers(scopeInfo, manifest, ids, {
+      dryRun: Boolean(opts.dryRun),
+      force: Boolean(opts.force),
+    })
+    if (!opts.dryRun) saveManifest(scopeInfo.manifestFile, manifest)
+    printMcpActions(`OCM mcp remove — ${scopeInfo.scope}`, result.actions, Boolean(opts.dryRun))
+    return 0
+  }
+  console.error(fail(`Unknown mcp subcommand "${sub}". Use: ocm mcp list | add <ids> | remove <ids>`))
+  return 2
+}
+
+function printTools(json) {
+  const tools = detectAllTools()
+  if (json) {
+    console.log(JSON.stringify(tools, null, 2))
+    return
+  }
+  const categories = ["core", "computer", "security"]
+  console.log(color.bold("\nExternal tools detected\n"))
+  for (const category of categories) {
+    console.log(color.bold(category))
+    for (const tool of tools.filter((t) => t.category === category)) {
+      const badge = tool.available ? ok("available") : color.dim("not found")
+      const version = tool.version ? color.dim(` — ${tool.version}`) : ""
+      console.log(`  ${tool.name.padEnd(20)} ${badge}${version}`)
+      if (!tool.available) console.log(color.dim(`    ${tool.purpose} — ${tool.hint}`))
+    }
+    console.log("")
+  }
+}
+
 export async function runCli(argv) {
   let parsed
   try {
@@ -326,6 +477,17 @@ export async function runCli(argv) {
         else printDoctor(result)
         return result.ok ? 0 : 1
       }
+      case "mcp": {
+        return runMcpCli(positionals, opts)
+      }
+      case "tools": {
+        if (opts.help) {
+          console.log(HELP)
+          return 0
+        }
+        printTools(Boolean(opts.json))
+        return 0
+      }
       case "list":
       case "ls": {
         printList(buildCatalog(), Boolean(opts.json))
@@ -346,4 +508,4 @@ export async function runCli(argv) {
   }
 }
 
-export { loadManifest, resolveScope }
+export { loadManifest, resolveScope, inspectMcpConfig }

@@ -29,7 +29,7 @@ test("root opencode.jsonc is valid V2 config", () => {
 test("agents are native V2 markdown files with expected models and permissions", () => {
   const dir = path.join(root, ".opencode", "agents")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 12)
+  assert.equal(files.length, 14)
   const expected = [
     "orchestrator",
     "planner",
@@ -43,6 +43,8 @@ test("agents are native V2 markdown files with expected models and permissions",
     "test-runner",
     "refactor-cleaner",
     "doc-updater",
+    "pentester",
+    "computer-use",
   ].sort()
   assert.deepEqual(
     files.map((f) => f.slice(0, -3)),
@@ -68,7 +70,7 @@ test("agents are native V2 markdown files with expected models and permissions",
     } else {
       assert.match(fm, /^mode: subagent$/m)
     }
-    if (["planner", "architect"].includes(id)) {
+    if (["planner", "architect", "pentester"].includes(id)) {
       assert.match(fm, /^model: opencode-go\/deepseek-v4-pro$/m)
     } else {
       assert.match(fm, /^model: opencode-go\/deepseek-v4\.1-flash$/m)
@@ -76,11 +78,15 @@ test("agents are native V2 markdown files with expected models and permissions",
     for (const forbidden of ["tools:", "permission:", "prompt:", "temperature:", "maxSteps:"]) {
       assert.ok(!new RegExp(`^${forbidden}`, "m").test(fm), `${file}: legacy V1 field ${forbidden}`)
     }
-    if (["planner", "architect", "explorer", "code-reviewer", "security-reviewer", "test-runner"].includes(id)) {
+    if (["planner", "architect", "explorer", "code-reviewer", "security-reviewer", "test-runner", "pentester"].includes(id)) {
       assert.match(fm, /action: edit\n\s+resource: "\*"\n\s+effect: deny/, `${id} must be read-only`)
     }
     assert.ok(!/^subtask:/m.test(fm))
   }
+  // computer-use must stay on the Computer Use checkpoint model (flash)
+  assert.match(frontmatter(read(".opencode/agents/computer-use.md")), /^model: opencode-go\/deepseek-v4\.1-flash$/m)
+  // pentester shell commands require approval
+  assert.match(frontmatter(read(".opencode/agents/pentester.md")), /action: shell\n\s+resource: "\*"\n\s+effect: ask/)
 })
 
 test("commands use V2 fields and reference real agents", () => {
@@ -92,7 +98,9 @@ test("commands use V2 fields and reference real agents", () => {
   )
   const dir = path.join(root, ".opencode", "commands")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 10)
+  assert.equal(files.length, 12)
+  assert.ok(files.includes("pentest.md"))
+  assert.ok(files.includes("computer.md"))
   for (const file of files) {
     const fm = frontmatter(read(path.join(".opencode", "commands", file)))
     assert.match(fm, /^description: .+/m, `${file}: missing description`)
@@ -106,23 +114,58 @@ test("commands use V2 fields and reference real agents", () => {
 
 test("skills have frontmatter and description", () => {
   const catalog = buildCatalog()
-  assert.equal(catalog.skills.length, 7)
+  assert.equal(catalog.skills.length, 9)
   for (const skill of catalog.skills) {
     assert.ok(skill.name.length > 0)
     assert.ok(skill.description.length > 30, `${skill.id} needs a descriptive description`)
   }
   assert.ok(catalog.skills.some((s) => s.id === "deepseek-playbook"))
   assert.ok(catalog.skills.some((s) => s.id === "multi-agent-orchestration"))
+  assert.ok(catalog.skills.some((s) => s.id === "pentest-workflow"))
+  assert.ok(catalog.skills.some((s) => s.id === "computer-use"))
 })
 
-test("plugin, package metadata and examples are consistent", () => {
+test("plugins, package metadata and examples are consistent", () => {
   const plugin = read(".opencode/plugins/ocm/index.ts")
   assert.match(plugin, /Plugin\.define\(\{/)
   assert.match(plugin, /id: "ocm\.opencode-master"/)
   assert.match(plugin, /name: "ocm_git_summary"/)
 
+  const security = read(".opencode/plugins/ocm-security/index.ts")
+  assert.match(security, /id: "ocm\.security"/)
+  for (const tool of [
+    "ocm_security_audit",
+    "ocm_security_secrets",
+    "ocm_security_deps",
+    "ocm_security_headers",
+    "ocm_pentest_recon",
+    "ocm_security_tools",
+  ]) {
+    assert.ok(security.includes(`name: "${tool}"`), `missing security tool ${tool}`)
+  }
+  assert.ok(fs.existsSync(path.join(root, ".opencode/plugins/ocm-security/lib.ts")))
+
+  const desktop = read(".opencode/plugins/ocm-desktop/index.ts")
+  assert.match(desktop, /id: "ocm\.desktop"/)
+  for (const tool of [
+    "ocm_desktop_info",
+    "ocm_desktop_windows",
+    "ocm_desktop_screenshot",
+    "ocm_desktop_open",
+    "ocm_desktop_click",
+    "ocm_desktop_type",
+    "ocm_desktop_key",
+    "ocm_desktop_focus",
+    "ocm_desktop_clipboard_get",
+    "ocm_desktop_clipboard_set",
+  ]) {
+    assert.ok(desktop.includes(`name: "${tool}"`), `missing desktop tool ${tool}`)
+  }
+  assert.ok(fs.existsSync(path.join(root, ".opencode/plugins/ocm-desktop/lib.ts")))
+
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
+  assert.equal(pkg.version, "0.2.0")
   assert.equal(pkg.bin.ocm, "./bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

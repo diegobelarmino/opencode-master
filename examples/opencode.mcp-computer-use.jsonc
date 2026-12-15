@@ -1,0 +1,42 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Computer-use + browser stack example.
+  // Add with: ocm mcp add dsh-cua,playwright,chrome-devtools
+  // The official DeepSeek Harness MCP (dsh-cua) is preferred for DeepSeek
+  // V4.1-Flash-1214 Computer Use; it requires the `dsh` command from the
+  // DeepSeek Harness desktop app. open-computer-use is a fallback.
+  "mcp": {
+    "servers": {
+      "dsh-cua": {
+        "type": "local",
+        "command": ["cmd", "/c", "dsh", "--profile", "cua-mcp"],
+        "environment": {
+          "DSH_CUA_CONSENT": "elicit"
+        },
+        "timeout": {
+          "startup": 120000,
+          "catalog": 120000,
+          "execution": 600000
+        }
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp@0.0.87"],
+        "timeout": {
+          "startup": 120000,
+          "catalog": 60000,
+          "execution": 300000
+        }
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": ["npx", "-y", "chrome-devtools-mcp@1.16.0"],
+        "timeout": {
+          "startup": 120000,
+          "catalog": 60000,
+          "execution": 300000
+        }
+      }
+    }
+  }
+}

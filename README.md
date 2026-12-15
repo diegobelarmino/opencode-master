@@ -1,9 +1,10 @@
 # OpenCode Master (OCM)
 
-Multiagentes para **OpenCode 2**, inspirados no [ECC](https://github.com/affaan-m/ECC)
-e afinados para **DeepSeek V4.1** — funcionando com qualquer provedor/LLM do
-OpenCode (DeepSeek oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama,
-Anthropic, OpenAI...).
+Projeto completo de multiagentes para **OpenCode 2**, inspirado no
+[ECC](https://github.com/affaan-m/ECC) e afinado para **DeepSeek V4.1** —
+incluindo **Computer Use** (DeepSeek V4.1-Flash-1214), **kit de segurança/pentest**
+e **MCPs curados** — funcionando com qualquer provedor/LLM do OpenCode (DeepSeek
+oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama, Anthropic, OpenAI...).
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo e verifica o resultado
@@ -11,27 +12,36 @@ Anthropic, OpenAI...).
 
 ```text
 plan → delegate → implement/test → review + security → verify → report
+                                   ├─ computer-use (desktop/browser)
+                                   └─ pentester (authorized security testing)
 ```
 
 ## O que vem incluído
 
 | Componente | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| Agentes | 12 | `orchestrator` (primário) + 11 especialistas em `.opencode/agents/` |
-| Comandos | 10 | `/orchestrate` `/plan` `/implement` `/tdd` `/code-review` `/security` `/verify` `/build-fix` `/refactor-clean` `/update-docs` |
-| Skills | 7 | `deepseek-playbook`, `multi-agent-orchestration`, `tdd-workflow`, `verification-loop`, `coding-standards`, `security-review`, `context-budget` |
-| Plugin | 1 | `ocm.opencode-master` (OpenCode 2) com a ferramenta `ocm_git_summary` |
-| CLI | 1 | `ocm` — instalador, doctor, uninstall, list, models |
+| Agentes | 14 | `orchestrator` + 13 especialistas (inclui `pentester` e `computer-use`) |
+| Comandos | 12 | `/orchestrate` `/plan` `/implement` `/tdd` `/code-review` `/security` `/verify` `/build-fix` `/refactor-clean` `/update-docs` `/pentest` `/computer` |
+| Skills | 9 | `deepseek-playbook`, `multi-agent-orchestration`, `tdd-workflow`, `verification-loop`, `coding-standards`, `security-review`, `context-budget`, `pentest-workflow`, `computer-use` |
+| Plugins V2 | 3 | `ocm.opencode-master` (git summary), `ocm.security` (6 ferramentas), `ocm.desktop` (12 ferramentas) |
+| MCPs curados | 9 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
+| CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
 
 Tudo é **nativo do OpenCode 2**: agentes em Markdown com frontmatter V2
 (`mode`, `model`, `permissions`), comandos V2, skills em `.opencode/skills/` e
-plugin V2 (`Plugin.define`).
+plugins V2 (`Plugin.define`).
 
 ## Requisitos
 
 - [OpenCode](https://opencode.ai) 2.x (validado com **2.4.4**)
 - Node.js **18.17+**
 - Git (opcional, para o repositório e para o comando `ocm_git_summary`)
+
+Opcionais (detectados por `ocm tools` e `ocm doctor`):
+
+- **DeepSeek Harness** (`dsh`) para o MCP oficial `dsh-cua` de Computer Use
+- CLIs de segurança (`semgrep`, `gitleaks`, `trivy`, `nmap`, `nuclei`, `ffuf`,
+  `sqlmap`, `nikto`, `osv-scanner`...) e `docker`/`gh`/`python`/`uvx`
 
 ## Instalação
 
@@ -45,6 +55,9 @@ npx opencode-master install
 
 # Local no projeto atual (.opencode/ + opencode.jsonc + bloco no AGENTS.md)
 npx opencode-master install --scope project
+
+# Já adicionando MCPs curados
+npx opencode-master install --mcp dsh-cua,playwright,pentest-method
 ```
 
 ### 2. A partir do código
@@ -62,16 +75,14 @@ O instalador é **não destrutivo**:
 - Faz merge seguro no `opencode.jsonc` preservando comentários e outras chaves
   (`mcp`, `permissions`, etc.) via `jsonc-parser`; guarda os valores anteriores
   para restaurar no `uninstall`.
-- Não sobrescreve arquivos que já existem e não pertencem ao OCM (use `--force`
-  se quiser sobrescrever).
-- No escopo `project`, adiciona um bloco gerenciado no `AGENTS.md` do projeto
-  (preservando o conteúdo existente).
+- Não sobrescreve arquivos que já existem e não pertencem ao OCM (use `--force`).
+- No escopo `project`, adiciona um bloco gerenciado no `AGENTS.md`.
 - `--dry-run` mostra o plano sem escrever nada.
 
 ### 3. Provedor e modelo
 
 O padrão é **`opencode-go/deepseek-v4.1-flash`** para a maioria dos agentes e
-**`opencode-go/deepseek-v4-pro`** para `planner` e `architect`.
+**`opencode-go/deepseek-v4-pro`** para `planner`, `architect` e `pentester`.
 
 ```bash
 # Padrão (OpenCode Go — use /models no OpenCode se necessário)
@@ -91,28 +102,21 @@ npx opencode-master install --provider ollama --model ollama/qwen3-coder
 
 # Qualquer outro LLM, sem fixar modelo nos agentes (herdam o da sessão)
 npx opencode-master install --inherit-model
-
-# Sobrescrever modelos mantendo o preset
-npx opencode-master install --provider anthropic \
-  --model anthropic/claude-sonnet-5-5 --deep-model anthropic/claude-opus-5-5
 ```
 
-| Preset | Modelo padrão (standard) | Modelo "deep" (`planner`/`architect`) | Env |
+| Preset | Modelo padrão (standard) | Modelo "deep" | Env |
 | --- | --- | --- | --- |
 | `opencode-go` (padrão) | `opencode-go/deepseek-v4.1-flash` | `opencode-go/deepseek-v4-pro` | — |
 | `deepseek` | `deepseek/deepseek-flash` | `deepseek/deepseek-v4-pro` | `DEEPSEEK_API_KEY` |
-| `opencode-free` | `opencode/deepseek-v4.1-flash-free` | `opencode/deepseek-v4.1-flash-free` | — |
-| `openai-compatible` | definido por `--model`/`--model-id` | igual ao standard (ou `--deep-model`) | `OCM_API_KEY` ou `--api-key-env` |
-| `ollama` | definido por `--model ollama/<modelo>` | igual ao standard | — |
+| `opencode-free` | `opencode/deepseek-v4.1-flash-free` | igual | — |
+| `openai-compatible` | `--model`/`--model-id` | standard ou `--deep-model` | `OCM_API_KEY` ou `--api-key-env` |
+| `ollama` | `--model ollama/<modelo>` | igual | — |
 | `anthropic` | `anthropic/claude-sonnet-5-5` | `anthropic/claude-opus-5-5` | `ANTHROPIC_API_KEY` |
 | `openai` | `openai/gpt-6.1-sol` | `openai/gpt-6.1-terra` | `OPENAI_API_KEY` |
 
-Mais detalhes e exemplos de JSONC em [`docs/PROVIDERS.md`](docs/PROVIDERS.md) e
-[`examples/`](examples/).
+Mais detalhes em [`docs/PROVIDERS.md`](docs/PROVIDERS.md) e [`examples/`](examples/).
 
 ## Usando no OpenCode
-
-Abra o OpenCode em um projeto e rode:
 
 ```text
 /orchestrate Adicionar autenticação OAuth com testes
@@ -121,33 +125,32 @@ Abra o OpenCode em um projeto e rode:
 /code-review
 /security
 /verify
-/build-fix
+/pentest Avaliar a API local em http://localhost:3000 com escopo autorizado
+/computer Abrir o Bloco de Notas e escrever "oi"
 ```
 
 O agente padrão (`default_agent`) é o `orchestrator`. Ele **não edita arquivos
 diretamente**: toda mudança vai para um especialista de escrita, e depois passa
 por verificação (`test-runner`) e revisão (`code-reviewer` / `security-reviewer`).
 
-Você também pode chamar comandos ou subagentes manualmente e trocar o modelo da
-sessão com `/models`. Skills são carregadas sob demanda pelo OpenCode (veja as
-descrições em `ocm list`).
-
 ### Agentes
 
 | Agente | Modo | Modelo padrão | Permissões | Use para |
 | --- | --- | --- | --- | --- |
-| `orchestrator` | primary | flash | sem edição; só delega para os especialistas OCM | Planejar, delegar, verificar e reportar |
-| `explorer` | subagent | flash | somente leitura, sem shell | Mapear código, rastrear fluxos, achar símbolos |
-| `planner` | subagent | pro | somente leitura, sem shell | Plano de implementação em fases com arquivos |
-| `architect` | subagent | pro | somente leitura, sem shell | Decisões de arquitetura, trade-offs, ADRs |
+| `orchestrator` | primary | flash | sem edição; só subagentes OCM | Planejar, delegar, verificar e reportar |
+| `explorer` | subagent | flash | leitura, sem shell | Mapear código, rastrear fluxos, achar símbolos |
+| `planner` | subagent | pro | leitura, sem shell | Plano de implementação em fases |
+| `architect` | subagent | pro | leitura, sem shell | Decisões de arquitetura, trade-offs, ADRs |
 | `implementer` | subagent | flash | edição + shell | Implementar tarefa delimitada com diff mínimo |
 | `tdd-guide` | subagent | flash | edição + shell | Red → Green → Refactor com evidência |
-| `test-runner` | subagent | flash | shell + leitura, sem edição | Rodar typecheck, lint, testes, coverage, build |
+| `test-runner` | subagent | flash | shell + leitura, sem edição | Typecheck, lint, testes, coverage, build |
 | `code-reviewer` | subagent | flash | leitura + shell, sem edição | Revisão em contexto novo com `file:line` |
 | `security-reviewer` | subagent | flash | leitura + shell, sem edição | OWASP Top 10, segredos, auth, injeção |
 | `build-error-resolver` | subagent | flash | edição + shell | Corrigir build/type/lint com diff mínimo |
-| `refactor-cleaner` | subagent | flash | edição + shell | Remover código morto/duplicação com testes verdes |
+| `refactor-cleaner` | subagent | flash | edição + shell | Remover código morto/duplicação |
 | `doc-updater` | subagent | flash | edição + shell | Atualizar README/docs/exemplos/changelog |
+| `pentester` | subagent | pro | leitura, sem edição; shell pede aprovação | Avaliação de segurança autorizada + plano de remediação |
+| `computer-use` | subagent | flash (1214) | operador de desktop; regras de segurança | Operar apps via `dsh-cua` MCP ou `ocm_desktop_*` |
 
 ### Comandos
 
@@ -158,65 +161,115 @@ descrições em `ocm list`).
 | `/implement` | `implementer` | Implementação delimitada e verificada |
 | `/tdd` | `tdd-guide` | Testes primeiro com relatório de evidência |
 | `/code-review` | `code-reviewer` | Revisão do diff em contexto novo |
-| `/security` | `security-reviewer` | Revisão de segurança |
+| `/security` | `security-reviewer` | Revisão de segurança de código |
 | `/verify` | `test-runner` | Tabela PASS/FAIL/NOT CONFIGURED dos checks |
 | `/build-fix` | `build-error-resolver` | Corrige erros de build/tipo |
 | `/refactor-clean` | `refactor-cleaner` | Limpeza de código morto/duplicação |
 | `/update-docs` | `doc-updater` | Sincroniza documentação com o código |
+| `/pentest` | `pentester` | Avaliação de segurança autorizada (local → recon → achados → remediação) |
+| `/computer` | `computer-use` | Tarefa em app de desktop com loop observar → agir → verificar |
 
 ### Skills
 
 | Skill | Quando ativa |
 | --- | --- |
-| `deepseek-playbook` | Roteamento de modelos, variantes, prompting e recuperação de falhas com DeepSeek V4.1 |
+| `deepseek-playbook` | Roteamento de modelos, variantes, prompting, Computer Use e recuperação de falhas |
 | `multi-agent-orchestration` | Contratos de brief, paralelismo, fan-out/fan-in, loop de reparo |
 | `tdd-workflow` | Detecção do runner, RED/GREEN/REFACTOR, casos de borda, coverage |
 | `verification-loop` | Typecheck, lint, testes, coverage, build e varredura de segredos |
 | `coding-standards` | Imutabilidade, tamanho de funções/arquivos, validação, erros |
 | `security-review` | Checklist OWASP Top 10 (2025) e formato de relatório |
 | `context-budget` | Manter contexto enxuto com subagentes e leituras direcionadas |
+| `pentest-workflow` | Ciclo de avaliação de segurança autorizado, escopo, ferramentas, relatório |
+| `computer-use` | Loop observar → agir → verificar com `dsh-cua` ou `ocm_desktop`, regras de segurança |
 
-### Plugin
+## Computer Use (DeepSeek V4.1-Flash-1214)
 
-`.opencode/plugins/ocm/index.ts` registra:
+O **DeepSeek V4.1-Flash-1214** tem suporte nativo a Computer Use. O OCM integra
+isso ao OpenCode de três formas (detalhes em [`docs/COMPUTER-USE.md`](docs/COMPUTER-USE.md)):
 
-- **`ocm_git_summary`** — resumo compacto de git (branch, status, diff staged e
-  unstaged, commits recentes) para orientar o orquestrador e revisores.
-- **Lembrete OCM no contexto** — injeta 4 linhas de disciplina (verificar antes
-  de agir, não inventar resultados, agentes read-only não editam, não vazar
-  segredos). Para desligar, configure o plugin com
-  `{ "package": "./.opencode/plugins/ocm", "options": { "injectGuidance": false } }`
-  ou `~/.config/opencode/plugins/ocm` no escopo global.
+1. **`dsh-cua` (recomendado)** — MCP oficial do DeepSeek Harness:
+   `dsh --profile cua-mcp`, ferramentas `cua_get_api_reference`,
+   `cua_run_code`, `cua_reset`, com consentimento por app
+   (`DSH_CUA_CONSENT=elicit`). Instale o app DeepSeek Harness e adicione o
+   comando `dsh`; depois:
 
-## DeepSeek V4.1
+   ```bash
+   ocm mcp add dsh-cua
+   ```
 
-- **Roteamento:** `flash` para execução e revisão; `pro` para planejamento e
-  arquitetura. Ajuste com `--model` / `--deep-model` ou editando os arquivos em
-  `.opencode/agents/`.
-- **Variantes de sampling:** DeepSeek só aplica `temperature` com thinking
-  desligado. Veja [`examples/opencode.deepseek-variants.jsonc`](examples/opencode.deepseek-variants.jsonc)
-  para um exemplo de variante `review`/`strict` (configure no provider/modelo,
-  não em `request.body` do agente).
-- **Disciplina de execução:** prompts numerados, planejamento curto primeiro,
-  leituras em paralelo, um escritor por vez, revisão em contexto novo, evidência
-  real de comandos e parada após duas falhas iguais.
+2. **Fallback embutido `ocm_desktop_*`** — funciona sem apps extras (Windows via
+   PowerShell/.NET; macOS/Linux best effort). Leitura sempre ativa
+   (`info`, `windows`, `screenshot` → PNG lido com `read`); controle (click,
+   type, key, scroll, focus, open, clipboard) exige `OCM_DESKTOP_CONTROL=1` no
+   ambiente do servidor OpenCode ou `{ "allowControl": true }` na opção do plugin.
 
-## Outros LLMs
+3. **Navegador** — `ocm mcp add playwright` e/ou `chrome-devtools` para
+   automação/debug de browser (mais confiável que clicar na UI).
 
-Todos os prompts são agnósticos de provedor. Para usar com qualquer LLM:
+O agente `computer-use` segue regras rígidas: só apps autorizados, nunca digitar
+senhas/2FA/API keys, sem compras/mensagens externas/exclusões/mudanças de
+segurança sem aprovação, parar em UAC/tela bloqueada/diálogos de permissão.
 
-- `--provider <preset>` para os provedores nativos do OpenCode;
-- `--provider openai-compatible ...` para gateways compatíveis com OpenAI;
-- `--provider ollama ...` para modelos locais;
-- `--inherit-model` para não fixar modelo nos agentes (herdam o da sessão);
-- ou simplesmente edite `model:` no frontmatter de cada agente.
+## Segurança, Pentest e Remediação
+
+Detalhes em [`docs/SECURITY.md`](docs/SECURITY.md).
+
+### Ferramentas embutidas (plugin `ocm.security`)
+
+| Ferramenta | Função |
+| --- | --- |
+| `ocm_security_audit` | Auditoria local: segredos + dependências + ferramentas instaladas |
+| `ocm_security_secrets` | Detecta tokens/chaves/credenciais hardcoded (reporta só `file:line:kind`, valor redigido) |
+| `ocm_security_deps` | `npm audit --json` + orientação para Python/Go/Rust |
+| `ocm_security_headers` | Headers HTTP (HSTS, CSP, XCTO, clickjacking, cookies, banners) |
+| `ocm_pentest_recon` | DNS, headers, TLS, `robots.txt`, `security.txt` |
+| `ocm_security_tools` | Lista CLIs de segurança e computer-use detectados |
+
+### Regras de escopo
+
+- **Allowlist obrigatória** para rede: `OCM_SECURITY_ALLOWLIST` (aceita host
+  exato, `*.dominio.com`, `.dominio.com`). Sem ela, só `localhost`/`127.0.0.1`/`::1`.
+- Endpoints de metadata de nuvem são sempre bloqueados; redirects são
+  revalidados a cada salto.
+- Apenas testes **autorizados**; proibido DoS, força bruta, payload destrutivo,
+  exfiltração, persistência, movimento lateral, engenharia social.
+- `pentester` não edita arquivos e roda shell com aprovação (`ask`); correções
+  vão para `implementer` e revisão para `security-reviewer`.
+- MCPs opcionais: `pentest-method` (metodologia offline) e `pentest-anything`
+  (Semgrep/Trivy/SQLMap/Nuclei com escopo no código; alvos ativos só por humano
+  via `npx -y pentest-anything@2.6.0 scope add`; `PTA_ALLOW_AGENT_SCOPE=0`).
+
+## MCPs curados
+
+```bash
+ocm mcp list                          # catálogo + status
+ocm mcp add dsh-cua,playwright        # adiciona e faz backup do estado anterior
+ocm mcp add memory --disabled         # adiciona desabilitado
+ocm mcp remove playwright             # restaura/remove só o que o OCM gerencia
+ocm install --mcp pentest-method      # instala OCM + MCP juntos
+```
+
+Catálogo completo e observações em [`docs/MCP.md`](docs/MCP.md).
+
+## Variáveis de ambiente
+
+| Variável | Efeito |
+| --- | --- |
+| `OCM_SECURITY_ALLOWLIST` | Hosts permitidos para ferramentas de rede (`host,*.dominio.com`) |
+| `OCM_DESKTOP_CONTROL=1` | Habilita ferramentas de controle do `ocm_desktop_*` |
+| `DSH_CUA_CONSENT` | Consentimento do MCP `dsh-cua`: `elicit` (padrão) ou `allow` |
+| `OCM_POWERSHELL` | Executável PowerShell alternativo no Windows |
+| `NO_COLOR` | Desliga cores na CLI |
 
 ## CLI `ocm`
 
 ```text
-ocm install [opções]      Instala agentes, comandos, skills, plugin e config
+ocm install [opções]      Instala agentes, comandos, skills, plugins e config
 ocm uninstall [--dry-run] Remove apenas o que o OCM instalou (restaura config)
-ocm doctor [--json]       Verifica instalação, config, plugin e variáveis de ambiente
+ocm doctor [--json]       Verifica instalação, config, MCP, env e ferramentas
+ocm mcp <list|add|remove> Gerencia servidores MCP do catálogo
+ocm tools [--json]        Detecta ferramentas externas (segurança/computer-use/core)
 ocm list [--json]         Lista agentes, comandos e skills incluídos
 ocm models [--json]       Mostra presets de provedor e modelos padrão
 ocm version               Versão
@@ -225,50 +278,40 @@ ocm help                  Ajuda completa
 
 Opções úteis do `install`: `--scope global|project` (padrão `global`),
 `--dir <path>`, `--dry-run`, `--force`, `--no-config`, `--with-agents-md`,
-`--inherit-model`, `--provider`, `--model`, `--deep-model`, `--provider-id`,
-`--provider-name`, `--base-url`, `--api-key-env`, `--model-id`, `--model-name`,
-`--reasoning-field`, `--context-limit`, `--output-limit`.
+`--inherit-model`, `--provider`, `--model`, `--deep-model`, `--mcp <ids>`,
+`--provider-id`, `--provider-name`, `--base-url`, `--api-key-env`, `--model-id`,
+`--model-name`, `--reasoning-field`, `--context-limit`, `--output-limit`.
 
-Exemplos:
+## DeepSeek V4.1
 
-```bash
-ocm install --dry-run
-ocm install --scope project --dir .
-ocm doctor
-ocm install --provider openai-compatible --provider-id gateway \
-  --base-url https://gateway.example.com/v1 --api-key-env GATEWAY_API_KEY \
-  --model gateway/deepseek-v4.1 --model-id deepseek-v4.1
-ocm uninstall --dry-run
-```
-
-## Segurança e permissões
-
-- `orchestrator` não pode editar/arquivar arquivos (`edit deny`).
-- Agentes de leitura (`explorer`, `planner`, `architect`, `code-reviewer`,
-  `security-reviewer`, `test-runner`) têm `edit deny`; `explorer`, `planner` e
-  `architect` também têm `shell deny`.
-- Subagentes não podem disparar outros subagentes (`subagent deny`).
-- O `opencode.jsonc` pede aprovação (`ask`) para `git push`, `git reset --hard`,
-  `git clean` e acesso a diretórios externos ao projeto.
-- Segredos nunca devem ser impressos; revisores reportam apenas `file:line` e o
-  tipo de segredo.
+- **Roteamento:** `flash` para execução, revisão e Computer Use; `pro` para
+  planejamento, arquitetura e análise de segurança. Ajuste com `--model` /
+  `--deep-model` ou editando `.opencode/agents/*.md`.
+- **Variantes de sampling:** DeepSeek só aplica `temperature` com thinking
+  desligado. Veja [`examples/opencode.deepseek-variants.jsonc`](examples/opencode.deepseek-variants.jsonc).
+- **Disciplina de execução:** prompts numerados, planejamento curto primeiro,
+  leituras em paralelo, um escritor por vez, revisão em contexto novo, evidência
+  real de comandos e parada após duas falhas iguais.
 
 ## Estrutura do repositório
 
 ```text
 opencode-master/
 ├─ .opencode/
-│  ├─ agents/          # 12 agentes em Markdown (frontmatter V2)
-│  ├─ commands/        # 10 comandos
-│  ├─ skills/          # 7 skills (SKILL.md)
-│  └─ plugins/ocm/     # plugin V2 (index.ts)
-├─ bin/ocm.mjs         # entrada da CLI
-├─ src/                # CLI, instalador, doctor, presets, config JSONC
-├─ examples/           # configs de exemplo para outros provedores
-├─ docs/               # ARCHITECTURE.md, PROVIDERS.md
-├─ test/               # testes (node --test)
-├─ opencode.jsonc      # config V2 padrão do repositório
-├─ AGENTS.md           # instruções do projeto para o OpenCode
+│  ├─ agents/              # 14 agentes em Markdown (frontmatter V2)
+│  ├─ commands/            # 12 comandos
+│  ├─ skills/              # 9 skills (SKILL.md)
+│  └─ plugins/
+│     ├─ ocm/              # plugin base: ocm_git_summary + lembrete OCM
+│     ├─ ocm-security/     # 6 ferramentas de segurança/pentest
+│     └─ ocm-desktop/      # 12 ferramentas de desktop (computer-use fallback)
+├─ bin/ocm.mjs             # entrada da CLI
+├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools
+├─ examples/               # configs de exemplo (provedores e MCPs)
+├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MCP
+├─ test/                   # testes (node --test + tsx)
+├─ opencode.jsonc          # config V2 padrão do repositório
+├─ AGENTS.md               # instruções do projeto para o OpenCode
 └─ package.json
 ```
 
@@ -276,7 +319,7 @@ opencode-master/
 
 ```bash
 npm install
-npm run check       # typecheck do plugin + testes
+npm run check       # typecheck dos plugins + testes
 npm test
 npm run typecheck
 npm run pack:dry    # confere o conteúdo do pacote npm

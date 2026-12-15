@@ -1,7 +1,7 @@
 {
   "name": "opencode-master",
-  "version": "0.1.0",
-  "description": "OCM — ECC-inspired multi-agent orchestration for OpenCode 2, tuned for DeepSeek and other LLMs.",
+  "version": "0.2.0",
+  "description": "OCM — complete multi-agent system for OpenCode 2: orchestration, computer-use, security/pentest toolkit, skills and MCP presets, tuned for DeepSeek and other LLMs.",
   "type": "module",
   "license": "MIT",
   "author": "Diego Belarmino",
@@ -21,7 +21,11 @@
     "agents",
     "ecc",
     "llm",
-    "orchestration"
+    "orchestration",
+    "computer-use",
+    "mcp",
+    "security",
+    "pentest"
   ],
   "bin": {
     "ocm": "./bin/ocm.mjs"
@@ -36,7 +40,7 @@
     ".opencode/agents",
     ".opencode/commands",
     ".opencode/skills",
-    ".opencode/plugins/ocm",
+    ".opencode/plugins",
     "examples",
     "docs",
     "AGENTS.md",
@@ -50,7 +54,7 @@
     "node": ">=18.17"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --import tsx --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test",
     "pack:dry": "npm pack --dry-run"
@@ -61,6 +65,7 @@
   "devDependencies": {
     "@opencode/plugin": "2.4.4",
     "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.0"
   }
 }

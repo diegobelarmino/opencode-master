@@ -12,8 +12,15 @@ other capable LLMs.
 
 | Role | Default preset (`opencode-go`) | Why |
 | --- | --- | --- |
-| `orchestrator`, `explorer`, `implementer`, `tdd-guide`, `test-runner`, `code-reviewer`, `security-reviewer`, `build-error-resolver`, `refactor-cleaner`, `doc-updater` | `opencode-go/deepseek-v4.1-flash` | Fast, strong tool use, good for bounded execution and parallel subagents |
-| `planner`, `architect` | `opencode-go/deepseek-v4-pro` | Deeper reasoning for plans, trade-offs, and design decisions |
+| `orchestrator`, `explorer`, `implementer`, `tdd-guide`, `test-runner`, `code-reviewer`, `security-reviewer`, `build-error-resolver`, `refactor-cleaner`, `doc-updater`, `computer-use` | `opencode-go/deepseek-v4.1-flash` | Fast, strong tool use; V4.1-Flash-1214 is the Computer Use checkpoint |
+| `planner`, `architect`, `pentester` | `opencode-go/deepseek-v4-pro` | Deeper reasoning for plans, architecture, and security analysis |
+
+> **Computer Use requires `DeepSeek-V4.1-Flash-1214` or later.** Official
+> DeepSeek API model id remains `deepseek-flash`. In OpenCode, configure the
+> official `dsh-cua` MCP (`ocm mcp add dsh-cua`) for app-level consent and
+> accessibility trees, or use the built-in `ocm_desktop_*` fallback tools.
+> The `computer-use` agent pins the flash model for this reason; do not route it
+> to `deepseek-v4-pro` for GUI work.
 
 Other presets selectable with `ocm install --provider`:
 

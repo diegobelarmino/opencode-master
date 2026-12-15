@@ -11,13 +11,32 @@ any OpenCode provider/model.
 - **Writing specialists:** `implementer`, `tdd-guide`, `build-error-resolver`,
   `refactor-cleaner`, `doc-updater` (one writer at a time per file set).
 - **Read-only specialists:** `explorer`, `planner`, `architect`,
-  `code-reviewer`, `security-reviewer`, `test-runner`.
+  `code-reviewer`, `security-reviewer`, `test-runner`, `pentester` (authorized
+  security testing).
+- **Desktop operator:** `computer-use` — uses the `dsh-cua` MCP (DeepSeek
+  V4.1-Flash-1214 Computer Use) when configured, or built-in `ocm_desktop_*`
+  tools. Requires `OCM_DESKTOP_CONTROL=1` for control actions.
 - **Briefs are self-contained:** subagents start with fresh context. Include
   goal, verified scope paths, constraints, acceptance checks, and expected
   report format.
 - **Verify with evidence:** after code changes run `test-runner` and
   `code-reviewer`; add `security-reviewer` for auth, input handling, secrets,
   payments, uploads, or API endpoints.
+
+## Tools, MCP and security hooks
+
+- Local security tools: `ocm_security_audit`, `ocm_security_secrets`,
+  `ocm_security_deps`, `ocm_security_headers`, `ocm_pentest_recon`,
+  `ocm_security_tools`. Network checks only touch hosts in
+  `OCM_SECURITY_ALLOWLIST` (empty = localhost only).
+- Desktop fallback tools: `ocm_desktop_info`, `ocm_desktop_windows`,
+  `ocm_desktop_screenshot` (read-only) and control tools gated by
+  `OCM_DESKTOP_CONTROL=1`.
+- Curated MCP servers: `ocm mcp list` — includes `dsh-cua` (official DeepSeek
+  Computer Use MCP), `playwright`, `chrome-devtools`, `context7`,
+  `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method`.
+- Authorized security testing only. Never type secrets in desktop apps, never
+  run destructive/DoS payloads, and stop on UAC/lock/permission prompts.
 
 ## DeepSeek execution discipline
 
@@ -36,18 +55,21 @@ any OpenCode provider/model.
 ## Commands
 
 `/orchestrate` · `/plan` · `/implement` · `/tdd` · `/code-review` · `/security`
-· `/verify` · `/build-fix` · `/refactor-clean` · `/update-docs`
+· `/verify` · `/build-fix` · `/refactor-clean` · `/update-docs` · `/pentest`
+· `/computer`
 
 ## Skills
 
 - `deepseek-playbook` — model routing, variants, prompting and recovery for
-  DeepSeek V4.1.
+  DeepSeek V4.1 (including V4.1-Flash-1214 Computer Use).
 - `multi-agent-orchestration` — delegation contracts, concurrency, repair loop.
 - `tdd-workflow` — red/green/refactor with evidence.
 - `verification-loop` — typecheck, lint, tests, coverage, build, secret scan.
 - `coding-standards` — quality and security hygiene for edits.
 - `security-review` — OWASP Top 10 (2025) checklist and reporting.
 - `context-budget` — keep contexts lean across subagents.
+- `pentest-workflow` — authorized security assessment lifecycle and tools.
+- `computer-use` — desktop observe → act → verify with dsh-cua or ocm_desktop.
 
 ## Git and safety
 

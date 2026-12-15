@@ -42,6 +42,12 @@ permissions:
   - action: subagent
     resource: doc-updater
     effect: allow
+  - action: subagent
+    resource: pentester
+    effect: allow
+  - action: subagent
+    resource: computer-use
+    effect: allow
 ---
 
 # OCM Orchestrator
@@ -94,6 +100,8 @@ goes through a specialist subagent with a clear brief.
 | `build-error-resolver` | edits allowed | Build, type, or lint errors fixed with minimal diffs |
 | `refactor-cleaner` | edits allowed | Remove dead code and duplicates without changing behavior |
 | `doc-updater` | edits allowed | Keep docs, examples, and changelogs in sync with code |
+| `pentester` | read-only, shell asks approval | Authorized security assessment: secrets/deps/header/recon checks and remediation plans |
+| `computer-use` | desktop operator | Operate GUI apps via `dsh-cua` MCP or `ocm_desktop_*` tools (observe → act → verify) |
 
 ## Workflow
 
@@ -108,6 +116,10 @@ goes through a specialist subagent with a clear brief.
 - **Build/type failure** → `build-error-resolver` directly.
 - **Sensitive code** → add `security-reviewer` in parallel with `code-reviewer`
   after implementation.
+- **Authorized security assessment** → `pentester` (starts local/passive with
+  `ocm_security_audit`, then allowlisted recon; route fixes to `implementer`).
+- **Desktop/app task** → `computer-use` (requires user authorization for the
+  apps involved; respects consent prompts and safety rules).
 
 ### 2. Brief template for every subagent
 

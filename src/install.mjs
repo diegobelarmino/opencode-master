@@ -20,6 +20,7 @@ import {
   writeConfig,
 } from "./config.mjs"
 import { ensureDir, exists, listFilesRecursive, readText, sha256, toPosix, writeText } from "./fs-utils.mjs"
+import { addMcpServers } from "./mcp.mjs"
 
 export function packageVersion() {
   const pkg = JSON.parse(readText(path.join(sourceRoot(), "package.json")))
@@ -88,10 +89,14 @@ export function collectAssets(preset, models, inheritModel) {
     assets.push({ kind: "skill", rel, content: readText(file) })
   }
 
-  const pluginDir = path.join(source, ".opencode", "plugins", "ocm")
-  for (const file of listFilesRecursive(pluginDir)) {
-    const rel = `plugins/ocm/${toPosix(path.relative(pluginDir, file))}`
-    assets.push({ kind: "plugin", rel, content: readText(file) })
+  const pluginsRoot = path.join(source, ".opencode", "plugins")
+  for (const entry of fs.readdirSync(pluginsRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isDirectory()) continue
+    const pluginDir = path.join(pluginsRoot, entry.name)
+    for (const file of listFilesRecursive(pluginDir)) {
+      const rel = `plugins/${entry.name}/${toPosix(path.relative(pluginDir, file))}`
+      assets.push({ kind: "plugin", rel, content: readText(file) })
+    }
   }
 
   return assets
@@ -263,6 +268,18 @@ export function install(options = {}) {
     previousConfig,
   }
 
+  if (options.mcp) {
+    const ids = String(options.mcp)
+      .split(/[,\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const uniqueIds = [...new Set(ids)]
+    if (uniqueIds.length > 0) {
+      const mcpResult = addMcpServers(scopeInfo, manifest, uniqueIds, { dryRun, force: Boolean(options.force) })
+      actions.push(...mcpResult.actions)
+    }
+  }
+
   if (!dryRun) saveManifest(scopeInfo.manifestFile, manifest)
 
   return { scopeInfo, preset, manifest, actions, dryRun, models, inheritModel }
@@ -344,20 +361,31 @@ export function uninstall(options = {}) {
       changed = true
       actions.push({ type: "config-restore", rel: entry.path.join("."), target: manifest.config.path })
     }
-    // Drop a providers object left empty after restoring a custom provider entry.
-    const parsedAfter = parse(configState.text, [], { allowTrailingComma: true })
-    if (
-      changed &&
-      parsedAfter &&
-      typeof parsedAfter === "object" &&
-      parsedAfter.providers &&
-      typeof parsedAfter.providers === "object" &&
-      Object.keys(parsedAfter.providers).length === 0
-    ) {
-      const providersKey = Object.keys(manifest.previousConfig || {}).some(
-        (k) => Array.isArray(manifest.previousConfig[k].path) && manifest.previousConfig[k].path[0] === "providers",
-      )
-      if (providersKey) applyDelete(configState, ["providers"])
+    // Drop empty containers left behind after restoring providers or MCP entries.
+    const prevPaths = Object.values(manifest.previousConfig || {}).map((e) => e.path || [])
+    const touchedProviders = prevPaths.some((p) => p[0] === "providers")
+    const touchedMcp = prevPaths.some((p) => p[0] === "mcp")
+    if (changed && touchedProviders) {
+      const parsedProviders = parse(configState.text, [], { allowTrailingComma: true })
+      if (
+        parsedProviders &&
+        typeof parsedProviders === "object" &&
+        parsedProviders.providers &&
+        typeof parsedProviders.providers === "object" &&
+        Object.keys(parsedProviders.providers).length === 0
+      ) {
+        applyDelete(configState, ["providers"])
+      }
+    }
+    if (changed && touchedMcp) {
+      let parsedMcp = parse(configState.text, [], { allowTrailingComma: true })
+      if (parsedMcp?.mcp?.servers && typeof parsedMcp.mcp.servers === "object" && Object.keys(parsedMcp.mcp.servers).length === 0) {
+        applyDelete(configState, ["mcp", "servers"])
+        parsedMcp = parse(configState.text, [], { allowTrailingComma: true })
+      }
+      if (parsedMcp?.mcp && typeof parsedMcp.mcp === "object" && Object.keys(parsedMcp.mcp).length === 0) {
+        applyDelete(configState, ["mcp"])
+      }
     }
     if (changed && !dryRun) {
       if (manifest.config.created) {

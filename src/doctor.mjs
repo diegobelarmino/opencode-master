@@ -7,6 +7,8 @@ import { getPath, readConfig } from "./config.mjs"
 import { sha256 } from "./fs-utils.mjs"
 import { loadManifest } from "./install.mjs"
 import { DEFAULT_AGENT } from "./constants.mjs"
+import { inspectMcpConfig } from "./mcp.mjs"
+import { detectTool } from "./tools.mjs"
 
 function findOpencodeCli() {
   const candidates = []
@@ -117,6 +119,33 @@ export function doctor(options = {}) {
     }
   } else {
     add("warn", "Config JSONC", `not found at ${configPath}`)
+  }
+
+  try {
+    const mcp = inspectMcpConfig(scopeInfo, manifest)
+    if (mcp.installed.length > 0) {
+      add("ok", "MCP servers", `configured by OCM: ${mcp.installed.join(", ")}`)
+    } else {
+      add("info", "MCP servers", "none added by OCM (optional: ocm mcp add dsh-cua,playwright,pentest-method)")
+    }
+    if ("dsh-cua" in mcp.servers) {
+      const dsh = detectTool("dsh")
+      if (dsh.available) add("ok", "DeepSeek Harness (dsh)", dsh.version || "installed")
+      else add("warn", "DeepSeek Harness (dsh)", "dsh-cua MCP configured but `dsh` was not found (install DeepSeek Harness desktop app and add the dsh command)")
+    }
+  } catch {
+    add("warn", "MCP servers", "could not inspect mcp.servers in config")
+  }
+
+  if (process.env.OCM_SECURITY_ALLOWLIST || process.env.OCM_PENTEST_ALLOWLIST) {
+    add("ok", "Security allowlist", "OCM_SECURITY_ALLOWLIST is set")
+  } else {
+    add("info", "Security allowlist", "not set — network security tools are limited to localhost (set OCM_SECURITY_ALLOWLIST=host1,*.example.com)")
+  }
+  if (process.env.OCM_DESKTOP_CONTROL === "1") {
+    add("ok", "Desktop control", "enabled via OCM_DESKTOP_CONTROL=1")
+  } else {
+    add("info", "Desktop control", "disabled — read-only desktop tools work; set OCM_DESKTOP_CONTROL=1 to enable click/type/open/clipboard")
   }
 
   for (const envName of manifest.env || []) {

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Security/pentest MCP example.
+  // Add with: ocm mcp add pentest-method,pentest-anything
+  // - pentest-method: offline methodology engine (safe, no network scans).
+  // - pentest-anything: scope-enforced scanners (Semgrep, Trivy, SQLMap,
+  //   Nuclei). Active targets must be registered by a human:
+  //     npx -y pentest-anything@2.6.0 scope add
+  // Agents cannot add scope (PTA_ALLOW_AGENT_SCOPE=0).
+  "mcp": {
+    "servers": {
+      "pentest-method": {
+        "type": "local",
+        "command": ["npx", "-y", "@cyanheads/pentest-mcp-server@0.4.0"],
+        "timeout": {
+          "startup": 120000,
+          "catalog": 60000,
+          "execution": 120000
+        }
+      },
+      "pentest-anything": {
+        "type": "local",
+        "command": ["npx", "-y", "pentest-anything@2.6.0", "mcp"],
+        "environment": {
+          "PTA_ALLOW_AGENT_SCOPE": "0"
+        },
+        "timeout": {
+          "startup": 120000,
+          "catalog": 120000,
+          "execution": 600000
+        }
+      }
+    }
+  }
+}

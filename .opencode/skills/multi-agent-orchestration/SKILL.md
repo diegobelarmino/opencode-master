@@ -14,9 +14,13 @@ back to the parent when they go idle.
 - **Primary:** `orchestrator` — plans, delegates, verifies, reports. Direct
   edits are denied; it must delegate all code changes.
 - **Read-only specialists:** `explorer`, `planner`, `architect`,
-  `code-reviewer`, `security-reviewer`, `test-runner`.
+  `code-reviewer`, `security-reviewer`, `test-runner`, `pentester` (authorized
+  security testing; shell commands ask for approval).
 - **Writing specialists:** `implementer`, `tdd-guide`, `build-error-resolver`,
   `refactor-cleaner`, `doc-updater`.
+- **Desktop operator:** `computer-use` (prefers `dsh-cua` MCP; falls back to
+  `ocm_desktop_*` tools; safety rules forbid secrets typing, purchases and
+  unapproved external actions).
 
 ## Task classification
 
@@ -29,6 +33,8 @@ back to the parent when they go idle.
 | Build/type failure | `build-error-resolver` → `test-runner` |
 | Dead code cleanup | `refactor-cleaner` → `test-runner` → `code-reviewer` |
 | Sensitive code | add `security-reviewer` alongside `code-reviewer` |
+| Authorized security assessment | `pentester` (local audit → allowlisted recon → findings → fix via `implementer` → retest) |
+| Desktop / GUI task | `computer-use` (observe → act → verify; user-authorized apps only) |
 | Docs after behavior change | `doc-updater` |
 
 ## Brief contract

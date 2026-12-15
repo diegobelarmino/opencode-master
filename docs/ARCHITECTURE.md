@@ -71,12 +71,41 @@ para `git push`, `git reset --hard`, `git clean` e diretórios externos.
    ambiente. `ocm uninstall` restaura a config e remove apenas o que ainda não
    foi modificado pelo usuário (a menos que `--force`).
 
-## Plugin
+## Plugins
 
-O plugin `ocm.opencode-master` usa a API Promise do `@opencode/plugin`:
+Todos os plugins usam a API Promise do `@opencode/plugin` (OpenCode 2.x) e são
+copiados pelo instalador para `<root>/plugins/<id>/index.ts` (+ `lib.ts`).
 
-- `ctx.tool.transform(...)` adiciona a ferramenta `ocm_git_summary`, que roda
-  `git` no diretório do projeto via `execFile` (sem shell), com timeout e
-  limite de linhas.
+### `ocm` (`ocm.opencode-master`)
+
+- `ctx.tool.transform(...)` adiciona `ocm_git_summary` (git via `execFile`, sem
+  shell, timeout e limite de linhas).
 - `ctx.session.hook("context", ...)` adiciona um lembrete curto de disciplina
-  OCM ao contexto de cada requisição (desligável via opção `injectGuidance`).
+  OCM (desligável via opção `injectGuidance: false`).
+
+### `ocm-security` (`ocm.security`)
+
+- Funções puras em `lib.ts` (testadas com `tsx`): varredura de segredos com
+  redação, allowlist de hosts (`OCM_SECURITY_ALLOWLIST`; padrão localhost;
+  metadata de nuvem sempre bloqueado), análise de headers/cookies, `safeFetch`
+  com revalidação de redirects, TLS, recon, auditoria de dependências.
+- Ferramentas: `ocm_security_audit`, `ocm_security_secrets`,
+  `ocm_security_deps`, `ocm_security_headers`, `ocm_pentest_recon`,
+  `ocm_security_tools`.
+
+### `ocm-desktop` (`ocm.desktop`)
+
+- Fallback de computer-use: PowerShell/.NET no Windows, `osascript`/`screencapture`
+  no macOS, `xdotool`/`scrot`/`grim`/`xclip` no Linux.
+- Leitura liberada: `ocm_desktop_info`, `ocm_desktop_windows`,
+  `ocm_desktop_screenshot` (salva PNG para ser lido com a ferramenta `read`).
+- Controle bloqueado por padrão; exige `OCM_DESKTOP_CONTROL=1` ou opção de
+  plugin `{ allowControl: true }`.
+- Para Computer Use nativo do DeepSeek V4.1-Flash-1214, o agente `computer-use`
+  prefere o MCP oficial `dsh-cua` (`dsh --profile cua-mcp`).
+
+## MCPs curados
+
+`src/mcp-catalog.mjs` define servidores com versões fixadas; `src/mcp.mjs` faz
+merge em `mcp.servers` com backup no manifesto (`previousConfig`), permitindo
+`ocm mcp remove` e `ocm uninstall` restaurarem a configuração anterior.

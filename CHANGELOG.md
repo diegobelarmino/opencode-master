@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.0 — 2026-12-15
+
+- Computer Use: new `computer-use` agent + `/computer` command + `computer-use`
+  skill; curated MCP preset `dsh-cua` (official DeepSeek Harness
+  `dsh --profile cua-mcp` for DeepSeek V4.1-Flash-1214) plus
+  `open-computer-use`, `playwright` and `chrome-devtools` presets.
+- New `ocm-desktop` plugin (12 tools): read-only info/windows/screenshot
+  (screenshot PNG viewable with `read`) and control tools gated by
+  `OCM_DESKTOP_CONTROL=1` or `{ allowControl: true }`.
+- Security/pentest toolkit: new `ocm-security` plugin with 6 built-in tools
+  (`ocm_security_audit`, `ocm_security_secrets`, `ocm_security_deps`,
+  `ocm_security_headers`, `ocm_pentest_recon`, `ocm_security_tools`), host
+  allowlist (`OCM_SECURITY_ALLOWLIST`, default localhost), metadata endpoint
+  blocking, redirect scope re-checks, redacted secret findings.
+- New `pentester` agent + `/pentest` command + `pentest-workflow` skill for
+  authorized security assessment and remediation planning (read-only, shell asks
+  approval).
+- Curated MCP catalog + CLI (`ocm mcp list|add|remove`, `ocm install --mcp`):
+  `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`,
+  `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method`.
+  Config merge preserves comments/other servers and restores state on removal.
+- New `ocm tools` command and expanded `ocm doctor` (MCP servers, dsh check,
+  security allowlist, desktop control status).
+- 14 agents, 12 commands, 9 skills, 3 plugins; docs COMPUTER-USE/SECURITY/MCP;
+  tests with `tsx` covering security/desktop/MCP flows (36 tests).
+
 ## 0.1.0 — 2026-12-15
 
 - Initial public release.

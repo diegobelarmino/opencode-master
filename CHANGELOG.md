@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0 — 2026-12-15
+
+- Full ECC catalog ported and improved for OpenCode 2 / OCM:
+  - **Agents: 79 total** — 64 ECC agents converted to native V2 markdown (V2
+    frontmatter, `opus` → deep model, `sonnet`/`haiku` → standard model,
+    permissions derived from ECC tool lists, colors mapped to hex, OCM
+    execution rules appended) + 15 OCM agents. The 8 overlapping IDs keep the
+    improved OCM versions.
+  - **Skills: 333 total** — 323 ECC skill directories imported with supporting
+    scripts/references and normalized frontmatter (including folded `>-`
+    descriptions) + 10 OCM skills. The 5 overlapping IDs keep the OCM versions.
+  - **Commands: 107 total** — 94 ECC commands converted to V2 markdown
+    (`description`, `agent`, `subagent`; legacy fields removed; argument hints
+    folded into descriptions; `/ecc:` references normalized; `ecc:security-reviewer`
+    mapped to `security-reviewer`) + 13 OCM commands. The 5 overlapping IDs keep
+    the OCM versions.
+- Orchestrator now allows delegation to all 78 specialist agents.
+- `DEEP_AGENTS` includes imported opus agents (`healthcare-reviewer`,
+  `spec-miner`) alongside `planner`, `architect`, `pentester`.
+- Parity audit rewritten (`docs/ECC-PARITY.md`): canonical ECC catalog 100%
+  present (72/72 agent IDs, 328/328 skill IDs, 99/99 root command IDs) + OCM
+  extras; runtime-only ECC features still listed as gaps (full hooks
+  enforcement, continuous learning/instincts runtime, memory vault, AgentShield,
+  external CCG/plan-canvas runtimes).
+- Tests now validate all 79 agents, 107 commands and 333 skills (38 tests).
+
 ## 0.3.0 — 2026-12-15
 
 - Project-aware image generation: new `image-designer` agent, `/image`

@@ -83,6 +83,17 @@ any OpenCode provider/model.
 - `image-generation` — project analysis, image model choice, prompt engineering,
   vision inspection, optimization, placement and code integration.
 
+## Catálogo completo (ECC portado)
+
+Todo o catálogo canônico do ECC foi portado e melhorado para OpenCode 2:
+**79 agentes** (15 OCM incluindo o orquestrador + 64 agentes ECC adicionais),
+**333 skills** (10 OCM + 323 skills ECC) e **107 comandos** (os comandos OCM +
+94 comandos ECC). Rode `ocm list` para ver todos os IDs e descrições. Os 8
+agentes, 5 skills e 5 comandos com o mesmo ID do ECC usam as versões OCM
+aprimoradas. Todos os subagentes portados estão liberados no orquestrador.
+Alguns comandos avançados do ECC (ex.: `multi-*`, `plan-canvas`) ainda dependem
+de runtimes externos opcionais — veja `docs/ECC-PARITY.md`.
+
 ## Git and safety
 
 - Do not commit, push, or rewrite history unless the user asks.

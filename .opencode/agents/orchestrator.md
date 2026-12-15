@@ -51,6 +51,198 @@ permissions:
   - action: subagent
     resource: image-designer
     effect: allow
+  - action: subagent
+    resource: a11y-architect
+    effect: allow
+  - action: subagent
+    resource: agent-evaluator
+    effect: allow
+  - action: subagent
+    resource: bengali-reviewer
+    effect: allow
+  - action: subagent
+    resource: chief-of-staff
+    effect: allow
+  - action: subagent
+    resource: code-architect
+    effect: allow
+  - action: subagent
+    resource: code-explorer
+    effect: allow
+  - action: subagent
+    resource: code-simplifier
+    effect: allow
+  - action: subagent
+    resource: comment-analyzer
+    effect: allow
+  - action: subagent
+    resource: commit-reviewer
+    effect: allow
+  - action: subagent
+    resource: conversation-analyzer
+    effect: allow
+  - action: subagent
+    resource: cpp-build-resolver
+    effect: allow
+  - action: subagent
+    resource: cpp-reviewer
+    effect: allow
+  - action: subagent
+    resource: csharp-reviewer
+    effect: allow
+  - action: subagent
+    resource: dart-build-resolver
+    effect: allow
+  - action: subagent
+    resource: database-reviewer
+    effect: allow
+  - action: subagent
+    resource: django-build-resolver
+    effect: allow
+  - action: subagent
+    resource: django-reviewer
+    effect: allow
+  - action: subagent
+    resource: docs-lookup
+    effect: allow
+  - action: subagent
+    resource: e2e-runner
+    effect: allow
+  - action: subagent
+    resource: fastapi-reviewer
+    effect: allow
+  - action: subagent
+    resource: flutter-reviewer
+    effect: allow
+  - action: subagent
+    resource: fsharp-reviewer
+    effect: allow
+  - action: subagent
+    resource: gan-evaluator
+    effect: allow
+  - action: subagent
+    resource: gan-generator
+    effect: allow
+  - action: subagent
+    resource: gan-planner
+    effect: allow
+  - action: subagent
+    resource: gdscript-reviewer
+    effect: allow
+  - action: subagent
+    resource: go-build-resolver
+    effect: allow
+  - action: subagent
+    resource: go-reviewer
+    effect: allow
+  - action: subagent
+    resource: harmonyos-app-resolver
+    effect: allow
+  - action: subagent
+    resource: harness-optimizer
+    effect: allow
+  - action: subagent
+    resource: healthcare-reviewer
+    effect: allow
+  - action: subagent
+    resource: homelab-architect
+    effect: allow
+  - action: subagent
+    resource: java-build-resolver
+    effect: allow
+  - action: subagent
+    resource: java-reviewer
+    effect: allow
+  - action: subagent
+    resource: kotlin-build-resolver
+    effect: allow
+  - action: subagent
+    resource: kotlin-reviewer
+    effect: allow
+  - action: subagent
+    resource: loop-operator
+    effect: allow
+  - action: subagent
+    resource: marketing-agent
+    effect: allow
+  - action: subagent
+    resource: mle-reviewer
+    effect: allow
+  - action: subagent
+    resource: network-architect
+    effect: allow
+  - action: subagent
+    resource: network-config-reviewer
+    effect: allow
+  - action: subagent
+    resource: network-troubleshooter
+    effect: allow
+  - action: subagent
+    resource: opensource-forker
+    effect: allow
+  - action: subagent
+    resource: opensource-packager
+    effect: allow
+  - action: subagent
+    resource: opensource-sanitizer
+    effect: allow
+  - action: subagent
+    resource: performance-optimizer
+    effect: allow
+  - action: subagent
+    resource: php-reviewer
+    effect: allow
+  - action: subagent
+    resource: pr-test-analyzer
+    effect: allow
+  - action: subagent
+    resource: python-reviewer
+    effect: allow
+  - action: subagent
+    resource: pytorch-build-resolver
+    effect: allow
+  - action: subagent
+    resource: rag-pipeline-reviewer
+    effect: allow
+  - action: subagent
+    resource: react-build-resolver
+    effect: allow
+  - action: subagent
+    resource: react-reviewer
+    effect: allow
+  - action: subagent
+    resource: ruby-reviewer
+    effect: allow
+  - action: subagent
+    resource: rust-build-resolver
+    effect: allow
+  - action: subagent
+    resource: rust-reviewer
+    effect: allow
+  - action: subagent
+    resource: seo-specialist
+    effect: allow
+  - action: subagent
+    resource: silent-failure-hunter
+    effect: allow
+  - action: subagent
+    resource: spec-miner
+    effect: allow
+  - action: subagent
+    resource: swift-build-resolver
+    effect: allow
+  - action: subagent
+    resource: swift-reviewer
+    effect: allow
+  - action: subagent
+    resource: type-design-analyzer
+    effect: allow
+  - action: subagent
+    resource: typescript-reviewer
+    effect: allow
+  - action: subagent
+    resource: vue-reviewer
+    effect: allow
 ---
 
 # OCM Orchestrator
@@ -106,6 +298,13 @@ goes through a specialist subagent with a clear brief.
 | `pentester` | read-only, shell asks approval | Authorized security assessment: secrets/deps/header/recon checks and remediation plans |
 | `computer-use` | desktop operator | Operate GUI apps via `dsh-cua` MCP or `ocm_desktop_*` tools (observe → act → verify) |
 | `image-designer` | edits allowed | Analyze the project, generate images with `generate_image` (Gemini 3 / any image model), optimize, place and wire them into the code |
+
+
+> **Cat?logo completo do ECC portado:** al?m do n?cleo acima, o OCM inclui todos os
+> agentes do ECC (79 agentes no total, incluindo revisores por linguagem, e2e-runner,
+> database-reviewer, docs-lookup, performance-optimizer, etc.). Rode `ocm list` para ver
+> todos os IDs e descri??es ? todos os subagentes abaixo de `orchestrator` est?o liberados
+> para delega??o.
 
 ## Workflow
 

@@ -17,7 +17,13 @@ export const AGENT_IDS = [
   "computer-use",
   "image-designer",
 ]
-export const DEEP_AGENTS = new Set(["planner", "architect", "pentester"])
+export const DEEP_AGENTS = new Set([
+  "planner",
+  "architect",
+  "pentester",
+  "healthcare-reviewer",
+  "spec-miner",
+])
 export const DEFAULT_AGENT = "orchestrator"
 export const MANAGED_BLOCK_START = "<!-- OCM:START -->"
 export const MANAGED_BLOCK_END = "<!-- OCM:END -->"
@@ -57,7 +63,10 @@ Commands: \`/orchestrate\` \`/plan\` \`/implement\` \`/tdd\` \`/code-review\` \`
 
 Skills: \`deepseek-playbook\`, \`multi-agent-orchestration\`, \`tdd-workflow\`,
 \`verification-loop\`, \`coding-standards\`, \`security-review\`, \`context-budget\`,
-\`pentest-workflow\`, \`computer-use\`, \`image-generation\`.
+\`pentest-workflow\`, \`computer-use\`, \`image-generation\`, plus the full ECC
+catalog ported to OpenCode 2 (79 agents, 333 skills, 107 commands in total —
+run \`ocm list\`; the OCM core commands and skills above remain the primary
+workflow surface). All ported subagents are available to the orchestrator.
 
 Security tools only touch hosts in \`OCM_SECURITY_ALLOWLIST\` (localhost is the
 default). Desktop control tools require \`OCM_DESKTOP_CONTROL=1\`. Authorized

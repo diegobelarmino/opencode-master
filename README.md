@@ -8,9 +8,14 @@ segurança/pentest** e **MCPs curados** — funcionando com qualquer provedor/LL
 do OpenCode (DeepSeek oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama,
 Anthropic, OpenAI...).
 
-> **Escopo vs. ECC:** o OCM é um **subconjunto curado e melhorado** do ECC para
-> OpenCode 2 + DeepSeek, não um fork com os 72 agentes/328 skills do ECC. Veja a
-> auditoria honesta em [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md).
+> **Catálogo ECC completo portado e melhorado:** todos os **72 agentes**, **328
+> skills** e **99 comandos** canônicos do ECC estão no OCM em formato nativo do
+> OpenCode 2, além de agentes/skills/comandos/plugins extras do OCM — **79
+> agentes, 333 skills e 107 comandos** no total. Onde o ID já existia (8 agentes,
+> 5 skills, 5 comandos), a versão OCM aprimorada é mantida. Veja
+> [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para detalhes e para os recursos de
+> runtime do ECC ainda não portados (hooks completos, instintos, memory vault,
+> AgentShield, runtimes externos de alguns comandos).
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo e verifica o resultado
@@ -26,9 +31,9 @@ plan → delegate → implement/test → review + security → verify → report
 
 | Componente | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| Agentes | 15 | `orchestrator` + 14 especialistas (inclui `pentester`, `computer-use` e `image-designer`) |
-| Comandos | 13 | `/orchestrate` `/plan` `/implement` `/tdd` `/code-review` `/security` `/verify` `/build-fix` `/refactor-clean` `/update-docs` `/pentest` `/computer` `/image` |
-| Skills | 10 | `deepseek-playbook`, `multi-agent-orchestration`, `tdd-workflow`, `verification-loop`, `coding-standards`, `security-review`, `context-budget`, `pentest-workflow`, `computer-use`, `image-generation` |
+| Agentes | 79 | `orchestrator` + 78 especialistas: 15 agentes OCM (inclui `pentester`, `computer-use`, `image-designer`) + 64 agentes ECC portados (revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer` etc.) |
+| Comandos | 107 | Os 13 comandos OCM abaixo + 94 comandos ECC portados (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
+| Skills | 333 | 10 skills OCM + 323 skills ECC portadas com arquivos de apoio |
 | Plugins V2 | 3 | `ocm.opencode-master` (git summary), `ocm.security` (6 ferramentas), `ocm.desktop` (12 ferramentas) |
 | MCPs curados | 9 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
@@ -142,7 +147,11 @@ O agente padrão (`default_agent`) é o `orchestrator`. Ele **não edita arquivo
 diretamente**: toda mudança vai para um especialista de escrita, e depois passa
 por verificação (`test-runner`) e revisão (`code-reviewer` / `security-reviewer`).
 
-### Agentes
+> As tabelas abaixo destacam o **núcleo OCM**. O catálogo completo (79 agentes,
+> 107 comandos, 333 skills) fica disponível via `ocm list` e em
+> `.opencode/agents/`, `.opencode/commands/` e `.opencode/skills/`.
+
+### Agentes do núcleo OCM
 
 | Agente | Modo | Modelo padrão | Permissões | Use para |
 | --- | --- | --- | --- | --- |
@@ -350,9 +359,9 @@ Opções úteis do `install`: `--scope global|project` (padrão `global`),
 ```text
 opencode-master/
 ├─ .opencode/
-│  ├─ agents/              # 15 agentes em Markdown (frontmatter V2)
-│  ├─ commands/            # 13 comandos
-│  ├─ skills/              # 10 skills (SKILL.md)
+│  ├─ agents/              # 79 agentes em Markdown (15 OCM + 64 ECC portados)
+│  ├─ commands/            # 107 comandos (13 OCM + 94 ECC portados)
+│  ├─ skills/              # 333 skills (10 OCM + 323 ECC portadas com arquivos de apoio)
 │  └─ plugins/
 │     ├─ ocm/              # plugin base: ocm_git_summary + lembrete OCM
 │     ├─ ocm-security/     # 6 ferramentas de segurança/pentest

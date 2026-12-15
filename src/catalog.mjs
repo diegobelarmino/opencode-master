@@ -13,10 +13,13 @@ export function parseFrontmatter(content) {
     if (sep === -1) continue
     const key = line.slice(0, sep).trim()
     let value = line.slice(sep + 1).trim()
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
+    if (value.startsWith('"') && value.endsWith('"')) {
+      try {
+        value = JSON.parse(value)
+      } catch {
+        value = value.slice(1, -1)
+      }
+    } else if (value.startsWith("'") && value.endsWith("'")) {
       value = value.slice(1, -1)
     }
     data[key] = value

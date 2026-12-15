@@ -23,7 +23,8 @@ manualmente os agentes.
   o ID vem do diretório.
 - **Permissões:** agentes de revisão/leitura devem manter `edit deny`;
   `orchestrator` não deve editar arquivos.
-- **Prompt language:** prompts em inglês; documentação em português.
+- **Prompt language:** prompts em inglês; documentação para o usuário em
+  português e inglês (`README.md` + `README.en.md`, `docs/` + `docs/en/`).
 - **Config:** quebras de compatibilidade em `opencode.jsonc` devem ser
   refletidas em testes e docs.
 

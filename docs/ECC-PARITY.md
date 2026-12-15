@@ -191,8 +191,11 @@ portado. O que permanece fora do escopo ou depende de terceiros:
   próximo contexto (não há bloqueio síncrono de encerramento como no harness
   Claude); bloqueios ficam registrados em `.ocm/governance.jsonl` quando
   `OCM_GOVERNANCE_CAPTURE=1`.
-- **Adapters nativos do ECC** para Claude Code, Codex, Cursor, Qoder, Kimi Code,
-  Gemini, Zed, Copilot, Antigravity, Qwen etc. (o OCM é focado em OpenCode 2).
+- **Adapters nativos do ECC** para Claude Code, Qoder, Kimi Code, Gemini, Zed,
+  Copilot, Qwen etc. O OCM tem instalação nativa completa para OpenCode 2 e
+  adaptadores de instalação (`ocm install --host cursor|codex|antigravity`) para
+  Cursor, Codex e Antigravity — veja `docs/HOSTS.md`; plugins/hooks e
+  ferramentas nativas OpenCode não são portados para esses hosts.
 - Alguns arquivos importados do ECC ainda citam caminhos `~/.claude/...` em
   documentação de referência; os comandos/skills centrais do OCM, Hookify,
   sessões, instintos, canvas e worktrees usam a CLI e caminhos OCM.

@@ -90,6 +90,8 @@ const BOOLEAN_FLAGS = new Set([
 const VALUE_FLAGS = new Set([
   "scope",
   "dir",
+  "host",
+  "target",
   "provider",
   "model",
   "deep-model",
@@ -228,6 +230,8 @@ install options:
   --no-config                Do not touch opencode.jsonc
   --with-agents-md           Also manage AGENTS.md in global scope
   --mcp <ids>                Comma-separated MCP presets to add (see "ocm mcp list")
+  --host <name>              Install target: opencode (default), cursor, codex, antigravity
+                             (alias: --target; cursor/codex/antigravity use their native formats)
   --force                    Overwrite files not created by OCM
 
 image models (generate_image):
@@ -319,6 +323,9 @@ Examples:
     --base-url https://gateway.example.com/v1 --api-key-env GATEWAY_API_KEY \\
     --model gateway/deepseek-v4.1 --model-id deepseek-v4.1
   ocm install --provider ollama --model ollama/qwen3-coder
+  ocm install --scope project --host cursor
+  ocm install --scope project --host codex
+  ocm install --scope project --host antigravity
   ocm install --image-model google/gemini-3-pro-image
   ocm install --mcp dsh-cua,playwright,pentest-method
   ocm mcp add dsh-cua
@@ -342,15 +349,20 @@ Examples:
 
 function printInstall(result) {
   const { scopeInfo, preset, actions, dryRun, models } = result
-  console.log(color.bold(`\nOCM install — ${scopeInfo.scope}`))
+  const host = result.host || "opencode"
+  console.log(color.bold(`\nOCM install - ${scopeInfo.scope}${host === "opencode" ? "" : ` [${host}]`}`))
   console.log(`Target:    ${color.cyan(scopeInfo.root)}`)
-  console.log(`Provider:  ${preset.label}`)
-  console.log(`Standard:  ${color.green(models.standard)}`)
-  console.log(`Deep:      ${color.green(models.deep)}`)
-  console.log(
-    `Image:     ${preset.imageModel ? color.green(preset.imageModel) : color.yellow("not configured (skipped)")}`,
-  )
-  console.log(`Skills:    ${color.green(result.manifest?.skillsProfile || "core")} profile (auto-advertised; others loadable via @skill-id)`)
+  if (host === "opencode") {
+    console.log(`Provider:  ${preset.label}`)
+    console.log(`Standard:  ${color.green(models.standard)}`)
+    console.log(`Deep:      ${color.green(models.deep)}`)
+    console.log(
+      `Image:     ${preset.imageModel ? color.green(preset.imageModel) : color.yellow("not configured (skipped)")}`,
+    )
+  } else {
+    console.log(`Host:      ${color.green(host)} (native ${host === "codex" ? "TOML/skills" : host === "cursor" ? "rules/agents/skills" : "rules/workflows/agents/skills"} format)`)
+  }
+  console.log(`Skills:    ${color.green(result.manifest?.skillsProfile || "core")} profile${host === "opencode" ? " (auto-advertised; others loadable via @skill-id)" : ""}`)
   if (result.inheritModel) console.log(`Models:    ${color.yellow("inherit session model (not pinned)")}`)
   console.log("")
 
@@ -383,10 +395,22 @@ function printInstall(result) {
 
   if (!dryRun) {
     const hints = []
-    if (preset.name === "opencode-go") hints.push("OpenCode Go models use your OpenCode account — select them with /models if needed.")
-    for (const envName of preset.env) hints.push(`Set ${envName} or connect the provider with /connect in OpenCode.`)
-    hints.push("Open OpenCode in a project and run /orchestrate <task> or /plan <task>.")
-    hints.push("Run `ocm doctor` to verify the installation.")
+    if (host === "opencode") {
+      if (preset.name === "opencode-go") hints.push("OpenCode Go models use your OpenCode account - select them with /models if needed.")
+      for (const envName of preset.env) hints.push(`Set ${envName} or connect the provider with /connect in OpenCode.`)
+      hints.push("Open OpenCode in a project and run /orchestrate <task> or /plan <task>.")
+      hints.push("Run `ocm doctor` to verify the installation.")
+    } else if (host === "cursor") {
+      hints.push("Open the project in Cursor: rules are in .cursor/rules, agents in .cursor/agents, skills in .cursor/skills and commands in .cursor/commands.")
+      hints.push("Restart/reload Cursor if new agents or MCP servers do not appear; configure the model inside Cursor.")
+    } else if (host === "codex") {
+      hints.push("Open the project in Codex: guidance is in AGENTS.md, custom agents in .codex/agents/*.toml and skills in .agents/skills.")
+      hints.push("Restart Codex; project-scoped .codex/config.toml MCP servers require a trusted project. Set model/provider in Codex.")
+    } else {
+      hints.push("Open the workspace in Antigravity: rules, skills, agents, workflows and mcp_config.json are under .agents/.")
+      hints.push("Start a new Antigravity conversation so customizations are discovered; hooks/plugins are not ported to Antigravity.")
+    }
+    hints.push("Use `ocm secrets exec --all -- <host-cli>` if MCP servers need {env:...} values from the OS vault.")
     console.log(color.bold("\nNext steps"))
     for (const hint of hints) console.log(`  • ${hint}`)
   }
@@ -398,7 +422,7 @@ function printUninstall(result) {
     console.log(info(`OCM is not installed in ${scopeInfo.scope} scope (${scopeInfo.root}).`))
     return 0
   }
-  console.log(color.bold(`\nOCM uninstall — ${scopeInfo.scope}`))
+  console.log(color.bold(`\nOCM uninstall - ${scopeInfo.scope}${result.host && result.host !== "opencode" ? ` [${result.host}]` : ""}`))
   let removed = 0
   let kept = 0
   for (const action of actions) {

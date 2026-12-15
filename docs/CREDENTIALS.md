@@ -1,5 +1,7 @@
 # Cofre de credenciais (`ocm secrets`)
 
+English: [`en/CREDENTIALS.md`](en/CREDENTIALS.md)
+
 O OCM agora tem um cofre de credenciais apoiado no **cofre do sistema
 operacional** — sem texto puro em arquivos, código ou metadata.
 

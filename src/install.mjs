@@ -10,6 +10,7 @@ import {
 import { parse } from "jsonc-parser"
 import { resolveScope, sourceRoot } from "./paths.mjs"
 import { resolvePreset } from "./presets.mjs"
+import { normalizeHost, installHost, uninstallHost } from "./hosts.mjs"
 import {
   applyDelete,
   applySet,
@@ -134,7 +135,7 @@ export function removeAgentsBlock(content) {
   return before && after ? `${before}\n\n${after}\n` : `${before || after}\n`
 }
 
-export function install(options = {}) {
+function installOpenCode(options = {}) {
   const scopeInfo = resolveScope(options.scope, options.dir)
   const preset = resolvePreset(options)
   const prevManifest = loadManifest(scopeInfo.manifestFile)
@@ -302,7 +303,7 @@ export function install(options = {}) {
   return { scopeInfo, preset, manifest, actions, dryRun, models, inheritModel }
 }
 
-export function uninstall(options = {}) {
+function uninstallOpenCode(options = {}) {
   const scopeInfo = resolveScope(options.scope, options.dir)
   const manifest = loadManifest(scopeInfo.manifestFile)
   if (!manifest) {
@@ -462,6 +463,22 @@ export function uninstall(options = {}) {
   actions.push({ type: "remove-manifest", rel: ".ocm-manifest.json", target: scopeInfo.manifestFile })
 
   return { scopeInfo, manifest, actions, dryRun }
+}
+
+export function install(options = {}) {
+  const host = normalizeHost(options.host || options.target || "opencode")
+  if (host === "opencode") return installOpenCode(options)
+  return installHost(host, options, {
+    version: packageVersion(),
+    sourceRoot: sourceRoot(),
+    deepAgents: DEEP_AGENTS,
+  })
+}
+
+export function uninstall(options = {}) {
+  const host = normalizeHost(options.host || options.target || "opencode")
+  if (host === "opencode") return uninstallOpenCode(options)
+  return uninstallHost(host, options)
 }
 
 export { ensureDir }

@@ -1,5 +1,7 @@
 # MCPs curados
 
+English: [`en/MCP.md`](en/MCP.md)
+
 Gerencie servidores MCP com `ocm mcp` — o merge é feito no `mcp.servers` do
 `opencode.jsonc` preservando comentários e outros servidores. O backup do valor
 anterior fica no manifesto, então `ocm mcp remove` e `ocm uninstall` restauram a

@@ -143,6 +143,16 @@ de runtimes externos opcionais — veja `docs/ECC-PARITY.md`.
   `--value-stdin`/`--value-file`; never put literal keys in `opencode.jsonc`
   (use `{env:VAR}`). `.ocm/secrets*.json` is gitignored and edit-protected.
 
+## Outros hosts (Cursor, Codex, Antigravity)
+
+- `ocm install --host cursor|codex|antigravity [--scope project|global]`
+  instala adaptadores nativos (regras, agentes, skills visíveis do perfil,
+  comandos/workflows e MCPs convertidos). OpenCode continua sendo o host
+  completo; plugins/hooks e ferramentas `ocm_security_*`/`ocm_desktop_*` são
+  exclusivos do OpenCode. Detalhes em `docs/HOSTS.md`.
+- `ocm doctor --host <host>` e `ocm uninstall --host <host>` funcionam para os
+  hosts adaptados.
+
 ## Git and safety
 
 - Do not commit, push, or rewrite history unless the user asks.

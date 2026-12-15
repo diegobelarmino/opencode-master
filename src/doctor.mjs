@@ -6,6 +6,7 @@ import { resolveScope } from "./paths.mjs"
 import { getPath, readConfig } from "./config.mjs"
 import { sha256 } from "./fs-utils.mjs"
 import { loadManifest } from "./install.mjs"
+import { normalizeHost, resolveHostScope } from "./hosts.mjs"
 import { DEFAULT_AGENT } from "./constants.mjs"
 import { inspectMcpConfig } from "./mcp.mjs"
 import { detectTool } from "./tools.mjs"
@@ -40,7 +41,59 @@ function findOpencodeCli() {
   return null
 }
 
+function doctorHost(host, options) {
+  const scopeInfo = resolveHostScope(host, options.scope, options.dir)
+  const checks = []
+  const add = (status, name, detail) => checks.push({ status, name, detail })
+  const [major, minor] = process.versions.node.split(".").map(Number)
+  if (major > 18 || (major === 18 && minor >= 17)) add("ok", "Node.js", `v${process.versions.node}`)
+  else add("fail", "Node.js", `v${process.versions.node} (need >=18.17)`)
+  add("info", "Host", `${host} (${scopeInfo.scope})`)
+  add("info", "Scope", `${scopeInfo.scope} - ${scopeInfo.root}`)
+  const manifestFile = scopeInfo.manifestFile
+  let manifest = null
+  try {
+    manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : null
+  } catch {
+    manifest = null
+  }
+  if (!manifest || !Array.isArray(manifest.files)) {
+    add("fail", "Install manifest", `not installed - run \`ocm install --host ${host}\``)
+    return { scopeInfo, checks, ok: false, manifest: null, host }
+  }
+  add("ok", "Install manifest", `v${manifest.version} (${host})`)
+  let missing = 0
+  let modified = 0
+  let intact = 0
+  for (const file of manifest.files || []) {
+    if (file.preserved) continue
+    const target = file.target || path.join(scopeInfo.root, file.path)
+    if (!fs.existsSync(target)) {
+      missing++
+      continue
+    }
+    const hash = sha256(fs.readFileSync(target, "utf8"))
+    if (hash !== file.sha256) modified++
+    else intact++
+  }
+  if (missing === 0 && modified === 0) add("ok", "Installed files", `${intact} intact`)
+  else add("warn", "Installed files", `${intact} intact, ${modified} modified, ${missing} missing`)
+  if (manifest.agentsMd?.path) add("ok", "AGENTS.md block", manifest.agentsMd.path)
+  if (manifest.mcpConfig?.path) add("info", "MCP config", manifest.mcpConfig.path)
+  const note =
+    host === "cursor"
+      ? "Native rules/agents/skills/commands/MCP installed; OpenCode plugins/hooks/security/desktop tools are OpenCode-only."
+      : host === "codex"
+        ? "AGENTS.md, TOML agents, skills and config.toml MCP installed; OpenCode plugins/hooks/security/desktop tools are OpenCode-only and read-only is instruction-only."
+        : "Antigravity rules/skills/agents/workflows/mcp_config.json installed; OpenCode plugins/hooks/security/desktop tools are OpenCode-only."
+  add("info", "Host notes", note)
+  const ok = missing === 0
+  return { scopeInfo, checks, ok, manifest, host }
+}
+
 export function doctor(options = {}) {
+  const host = normalizeHost(options.host || options.target || "opencode")
+  if (host !== "opencode") return doctorHost(host, options)
   const scopeInfo = resolveScope(options.scope, options.dir)
   const checks = []
   const add = (status, name, detail) => checks.push({ status, name, detail })

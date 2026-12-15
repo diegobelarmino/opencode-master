@@ -1,5 +1,7 @@
 # OpenCode Master (OCM)
 
+**Português** | [English](README.en.md)
+
 Projeto completo de multiagentes para **OpenCode 2**, inspirado no
 [ECC](https://github.com/affaan-m/ECC) e afinado para **DeepSeek V4.1** —
 incluindo **Computer Use** (DeepSeek V4.1-Flash-1214), **geração de imagens
@@ -49,6 +51,26 @@ plan → delegate → implement/test → review + security → verify → report
 Tudo é **nativo do OpenCode 2**: agentes em Markdown com frontmatter V2
 (`mode`, `model`, `permissions`), comandos V2, skills em `.opencode/skills/` e
 plugins V2 (`Plugin.define`).
+
+## Hospedagens suportadas
+
+O **OpenCode 2** é o host principal (todos os recursos: agentes, skills,
+comandos, plugins/hooks, ferramentas de segurança/desktop, modelos e
+`generate_image`). Cursor, Codex e Antigravity recebem instalação nativa por
+adaptador, com regras, agentes, skills, comandos e MCPs convertidos para o
+formato de cada um:
+
+```bash
+ocm install --scope project --host cursor       # .cursor/ (rules, agents, skills, commands, mcp.json)
+ocm install --scope project --host codex        # .codex/ + .agents/skills + AGENTS.md + config.toml
+ocm install --scope project --host antigravity  # .agents/ (rules, agents, skills, workflows, mcp_config.json)
+ocm install --scope project --host opencode     # padrão (completo)
+ocm doctor --host cursor --scope project        # verificação por host
+```
+
+Matriz completa, caminhos globais, MCPs e limitações (plugins/hooks e
+ferramentas OpenCode-only não são portados; modelos são configurados em cada
+host): [`docs/HOSTS.md`](docs/HOSTS.md).
 
 ## Requisitos
 

@@ -37,7 +37,7 @@ const GH_TOKEN = "ghp_aB3dE5fG7hI9jK1lM2nO4pQ6rS8tU0vW1xY2z"
 const FAKE_GH = "ghp_" + "A".repeat(36)
 
 test("hook catalog, profiles and disable lists work", () => {
-  assert.equal(HOOK_CATALOG.length, 19)
+  assert.equal(HOOK_CATALOG.length, 23)
   assert.equal(normalizeProfile(undefined), "standard")
   assert.equal(normalizeProfile("STRICT"), "strict")
   assert.equal(normalizeProfile("nope"), "standard")

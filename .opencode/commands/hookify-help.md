@@ -6,21 +6,22 @@ Display comprehensive hookify documentation.
 
 ## Hook System Overview
 
-Hookify creates rule files that integrate with Claude Code's hook system to prevent unwanted behaviors.
-ECC's built-in runtime loads these rules automatically while plugin hooks are
-enabled; installing a separate Hookify plugin is not required.
+Hookify creates project-local rule files evaluated by the OCM `ocm-hooks` plugin
+to prevent unwanted behaviors. The plugin loads these rules automatically while
+hooks are enabled; installing a separate Hookify plugin or Python runtime is not
+required.
 
 ### Event Types
 
 - `bash`: triggers on Bash tool use and matches command patterns
 - `file`: triggers on Write/Edit tool use and matches file paths
-- `stop`: triggers after each Claude response
-- `prompt`: triggers on user message submission and matches input patterns
+- `stop`: triggers when the session goes idle (notes are delivered on the next context; block rules are logged when governance capture is enabled)
+- `prompt`: triggers on user message submission and matches input patterns (`user_prompt`)
 - `all`: triggers on all events
 
 ### Rule File Format
 
-Files are stored as `.claude/hookify.{name}.local.md`:
+Primary location: `.ocm/hookify/{name}.md` (also `.opencode/hookify/{name}.md` or `.claude/hookify.{name}.local.md`):
 
 ```yaml
 ---
@@ -49,11 +50,11 @@ Supports multiple lines.
 - avoid nested quantifiers such as `(a+)+`; the runtime rejects unsafe regexes
 - every regex evaluation also has a 25 ms hard timeout
 - malformed or oversized rules fail open with a diagnostic so one bad local rule cannot disable all hooks
-- Git-tracked local rules require explicit `ECC_HOOKIFY_ALLOW_TRACKED=1` approval
+- rules are read live from `.ocm/hookify/`, `.opencode/hookify/` and `.claude/hookify.*.local.md`; keep project rules untracked or review them before committing
 
 ### Action Behavior
 
-- `warn` adds the rule message to Claude's context and allows processing to continue
+- `warn` adds the rule message as a note to the next model context and allows processing to continue
 - `block` denies matching shell/file actions before execution
-- `block` on prompt, post-tool, or stop events uses that event's structured block decision
-- stop rules are skipped when `stop_hook_active` is already true to prevent loops
+- `block` on prompt blocks before the prompt is sent; `block` on stop is evaluated when the session goes idle and recorded in `.ocm/governance.jsonl` when `OCM_GOVERNANCE_CAPTURE=1`
+- disable any hook ID (including Hookify hooks) with `OCM_DISABLED_HOOKS=prompt:hookify,stop:hookify`

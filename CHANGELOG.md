@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.8.0 — 2026-12-15
+
+- Phase 4 runtime completion:
+  - **ocm-hooks expanded to 23 hooks:** `post:tool:observation-capture` (redacted tool
+    observations in `.ocm/observations.jsonl`), `session:session-end-checkpoint`
+    (automatic checkpoints on idle/pre-compaction), `prompt:hookify` and
+    `stop:hookify` (Hookify for prompt and stop events), `governance:capture`
+    (`OCM_GOVERNANCE_CAPTURE=1` logs blocked decisions to `.ocm/governance.jsonl`),
+    alongside the 19 hooks from 0.7.0.
+  - **Automatic observation → instincts:** `ocm instincts suggest [--apply] [--json]`
+    aggregates repeated test/typecheck/lint/build/git commands and frequently edited
+    areas into evidence-backed suggestions; applying is idempotent and marks
+    `source: "observations"`.
+  - **OpenCode sessions DB introspection:** `ocm sessions inspect [--db] [--limit]`
+    `[--query] [--json]` reads the real OpenCode SQLite database read-only via
+    `node:sqlite` (sessions, agent/model, cost, tokens, message counts, aggregates).
+  - **Native git worktrees + orchestration:** `ocm worktree status|create|remove|plan|cleanup`
+    replaces external tmux/dmux scripts with lifecycle states, `git merge-tree`
+    conflict prediction, safe cleanup plan, task/handoff/status file materialization and
+    per-worker worktree creation (`--write-only` / `--execute`).
+  - **MCP presets:** added `jira` (mcp-atlassian), `linear` (official remote OAuth)
+    and `notion` (official server) — 17 curated presets total.
+  - **Hookify docs/commands:** updated for OCM rule paths (`.ocm/hookify/*.md`,
+    `.opencode/hookify/*.md`) and `prompt`/`stop` events; sessions, evolve/learn
+    commands and orchestration/GAN/loop skills updated for the new CLI.
+  - **OS-backed credential vault (concurrent addition preserved):** `ocm secrets`
+    with Windows DPAPI / macOS Keychain / Linux libsecret, `secrets-vault` skill,
+    `docs/CREDENTIALS.md` and 336 skills total.
+  - Version 0.8.0; tests expanded (hooks, observations/suggestions, sessions DB,
+    worktrees/orchestration, MCP presets, secrets).
+
 ## 0.7.0 ? 2026-12-15
 
 - Phase 3 runtime port:

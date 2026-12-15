@@ -1,7 +1,7 @@
 {
   "name": "opencode-master",
-  "version": "0.7.0",
-  "description": "OCM — complete multi-agent system for OpenCode 2 with the full ECC catalog ported and improved: 82 agents, 335 skills, 109 commands, 19 hooks+hookify guardrails, memory/sessions/instincts vaults + memory MCP, plan/ui canvases, AgentShield audit, rules packs, skills profiles, computer-use, project-aware image generation, media editing (ffmpeg/ImageMagick), n8n automation integration, security/pentest toolkit, curated MCP presets, tuned for DeepSeek and other LLMs.",
+  "version": "0.8.0",
+  "description": "OCM — complete multi-agent system for OpenCode 2 with the full ECC catalog ported and improved: 82 agents, 336 skills, 109 commands, 23 hooks+hookify guardrails, automatic tool observations to instincts, memory/sessions/instincts vaults + memory MCP, OpenCode sessions DB inspection, native git worktrees/orchestration, OS-backed credential vault (Windows DPAPI, macOS Keychain, Linux libsecret), plan/ui canvases, AgentShield audit, rules packs, skills profiles, computer-use, project-aware image generation, media editing (ffmpeg/ImageMagick), n8n automation integration, security/pentest toolkit, 17 curated MCP presets, tuned for DeepSeek and other LLMs.",
   "type": "module",
   "license": "MIT",
   "author": "Diego Belarmino",

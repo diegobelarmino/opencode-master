@@ -134,6 +134,53 @@ export const MCP_CATALOG = {
       timeout: { startup: 120000, catalog: 60000, execution: 300000 },
     }),
   },
+  jira: {
+    label: "Atlassian Jira/Confluence MCP",
+    category: "project-management",
+    description:
+      "Jira and Confluence integration via mcp-atlassian: search/create/update issues, boards, sprints, pages and comments.",
+    requires: ["npx"],
+    notes:
+      "Requires ATLASSIAN_BASE_URL, ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN in the OpenCode server environment (or use ocm secrets exec).",
+    server: () => ({
+      type: "local",
+      command: npx("mcp-atlassian@2.1.0"),
+      environment: {
+        ATLASSIAN_BASE_URL: "{env:ATLASSIAN_BASE_URL}",
+        ATLASSIAN_EMAIL: "{env:ATLASSIAN_EMAIL}",
+        ATLASSIAN_API_TOKEN: "{env:ATLASSIAN_API_TOKEN}",
+      },
+      timeout: { startup: 120000, catalog: 60000, execution: 300000 },
+    }),
+  },
+  linear: {
+    label: "Linear MCP (issues + projects)",
+    category: "project-management",
+    description:
+      "Official Linear remote MCP: search and manage Linear issues, projects, cycles and comments with your Linear workspace.",
+    requires: [],
+    notes:
+      "Remote MCP server at https://mcp.linear.app/mcp; authenticate with your Linear account via OpenCode (OAuth) when prompted.",
+    server: () => ({
+      type: "remote",
+      url: "https://mcp.linear.app/mcp",
+    }),
+  },
+  notion: {
+    label: "Notion MCP (official server)",
+    category: "project-management",
+    description:
+      "Official Notion MCP server: search pages/databases, read and update content, create pages and comments.",
+    requires: ["npx"],
+    notes:
+      "Requires NOTION_TOKEN (Notion integration token) in the OpenCode server environment; share the target pages/databases with the integration.",
+    server: () => ({
+      type: "local",
+      command: npx("@notionhq/notion-mcp-server@2.6.2"),
+      environment: { NOTION_TOKEN: "{env:NOTION_TOKEN}" },
+      timeout: { startup: 120000, catalog: 60000, execution: 300000 },
+    }),
+  },
   "n8n-mcp": {
     label: "n8n MCP (workflow automation + API)",
     category: "automation",

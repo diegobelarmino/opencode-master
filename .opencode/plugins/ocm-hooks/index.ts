@@ -21,6 +21,7 @@ import {
   checkEditInput,
   checkHookifyCall,
   checkHookifyPrompt,
+  checkHookifyStop,
   checkReadBeforeEdit,
   checkShellCommand,
   collectEditWarnings,
@@ -32,12 +33,15 @@ import {
   filterTypecheckErrors,
   findLatestSessionCheckpoint,
   formatBlockMessage,
+  formatObservationLine,
   isEditTool,
   isHookActive,
   isShellTool,
   loadHookifyRules,
+  renderAutoSessionCheckpoint,
   resolveFormatterInvocation,
   resolveTypecheckInvocation,
+  summarizeObservation,
 } from "./lib.ts"
 
 export default Plugin.define({
@@ -52,9 +56,69 @@ export default Plugin.define({
     const editCounts = new Map<string, number>()
     const startupChecked = new Set<string>()
     const contextWarned = new Map<string, number | null>()
+    const stats = new Map<
+      string,
+      { tools: number; filesEdited: Set<string>; reads: Set<string>; commands: string[] }
+    >()
     const envInt = (name: string, fallback: number) => {
       const parsed = Number.parseInt(process.env[name] || "", 10)
       return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+    }
+    const getStats = (sessionID: string) => {
+      let entry = stats.get(sessionID)
+      if (!entry) {
+        entry = { tools: 0, filesEdited: new Set<string>(), reads: new Set<string>(), commands: [] }
+        stats.set(sessionID, entry)
+      }
+      return entry
+    }
+    const appendJsonl = (file: string, line: string, maxBytes = 2_000_000) => {
+      try {
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        if (fs.existsSync(file) && fs.statSync(file).size > maxBytes) {
+          fs.renameSync(file, `${file}.old`)
+        }
+        fs.appendFileSync(file, `${line}\n`, "utf8")
+      } catch {
+        // hooks must fail open
+      }
+    }
+    const logGovernance = (sessionID: string, tool: string, decision: { hookId: string; reason: string }) => {
+      if (process.env.OCM_GOVERNANCE_CAPTURE !== "1") return
+      if (!isHookActive("governance:capture", profile, disabled)) return
+      appendJsonl(
+        path.join(root, ".ocm", "governance.jsonl"),
+        JSON.stringify({
+          ts: new Date().toISOString(),
+          hookId: decision.hookId,
+          reason: String(decision.reason || "").slice(0, 300),
+          tool: String(tool || "").slice(0, 60),
+          session: String(sessionID || "").slice(0, 80),
+        }),
+      )
+    }
+    const writeAutoCheckpoint = (sessionID: string, reason: string) => {
+      try {
+        if (!isHookActive("session:session-end-checkpoint", profile, disabled)) return
+        if (!sessionID) return
+        const st = getStats(sessionID)
+        if (st.tools === 0) return
+        const rendered = renderAutoSessionCheckpoint({
+          sessionID,
+          reason,
+          stats: {
+            toolCount: st.tools,
+            filesEdited: [...st.filesEdited],
+            reads: [...st.reads],
+            commands: st.commands,
+          },
+        })
+        const sessionsDir = path.join(root, ".ocm", "sessions")
+        fs.mkdirSync(sessionsDir, { recursive: true })
+        fs.writeFileSync(path.join(sessionsDir, rendered.fileName), rendered.content, "utf8")
+      } catch {
+        // hooks must fail open
+      }
     }
 
     const addNotes = (sessionID: string, notes: string[]) => {
@@ -86,16 +150,25 @@ export default Plugin.define({
       } else if (isEditTool(tool)) {
         decision = checkEditInput(tool, input, profile, disabled)
       }
-      if (decision) throw new Error(formatBlockMessage(decision))
+      if (decision) {
+        logGovernance(sessionID, tool, decision)
+        throw new Error(formatBlockMessage(decision))
+      }
 
       // 2. Strict gateguard: existing files must be read before editing.
       const readDecision = checkReadBeforeEdit(tool, input, getReadSet(sessionID), root, profile, disabled)
-      if (readDecision) throw new Error(formatBlockMessage(readDecision))
+      if (readDecision) {
+        logGovernance(sessionID, tool, readDecision)
+        throw new Error(formatBlockMessage(readDecision))
+      }
 
       // 3. Project-local Hookify rules (loaded live from the project directory).
       const rules = loadHookifyRules(root)
       const hookify = checkHookifyCall(tool, input, rules, profile, disabled)
-      if (hookify.decision) throw new Error(formatBlockMessage(hookify.decision))
+      if (hookify.decision) {
+        logGovernance(sessionID, tool, hookify.decision)
+        throw new Error(formatBlockMessage(hookify.decision))
+      }
       addNotes(sessionID, hookify.warnings)
 
       // 4. Advisory hooks collected for the next model context.
@@ -117,11 +190,36 @@ export default Plugin.define({
       const input = ev.input
       const sessionID = String(ev.sessionID || "")
       const name = tool.toLowerCase()
+      const st = getStats(sessionID)
+      st.tools++
+
+      if (isHookActive("post:tool:observation-capture", profile, disabled)) {
+        appendJsonl(
+          path.join(root, ".ocm", "observations.jsonl"),
+          formatObservationLine({
+            sessionID,
+            tool,
+            summary: summarizeObservation(tool, input),
+          }),
+        )
+      }
+
       if (name === "read") {
         for (const rawPath of extractPaths(input)) {
           getReadSet(sessionID).add(path.resolve(root, rawPath))
+          st.reads.add(rawPath)
         }
         return
+      }
+      if (isShellTool(tool)) {
+        const command = summarizeObservation(tool, input)
+        if (command) {
+          st.commands.push(command)
+          if (st.commands.length > 30) st.commands.shift()
+        }
+      }
+      if (isEditTool(tool)) {
+        for (const rawPath of extractPaths(input)) st.filesEdited.add(rawPath)
       }
       addNotes(sessionID, collectPostEditWarnings(tool, input, profile, disabled))
 
@@ -170,13 +268,18 @@ export default Plugin.define({
       const text = extractPromptText(ev.prompt)
       if (!text) return
       const result = checkHookifyPrompt(text, loadHookifyRules(root), profile, disabled)
-      if (result.decision) throw new Error(formatBlockMessage(result.decision))
+      if (result.decision) {
+        logGovernance(sessionID, "prompt", result.decision)
+        throw new Error(formatBlockMessage(result.decision))
+      }
       addNotes(sessionID, result.warnings)
     })
 
     await ctx.session.hook("compaction", (event) => {
+      const ev = event as unknown as { sessionID?: string; system?: Array<{ type: "text"; text: string }> }
+      const sessionID = String(ev.sessionID || "")
+      if (sessionID) writeAutoCheckpoint(sessionID, "pre-compact")
       if (!isHookActive("pre:session:compaction-checkpoint", profile, disabled)) return
-      const ev = event as unknown as { system?: Array<{ type: "text"; text: string }> }
       if (!Array.isArray(ev.system)) return
       ev.system.push({
         type: "text",
@@ -222,14 +325,58 @@ export default Plugin.define({
         }
         if (monitor.note) addNotes(sessionID, [monitor.note])
       }
-      const notes = pending.get(sessionID)
-      if (!notes || notes.length === 0 || !Array.isArray(ev.system)) return
+      const sessionNotes = pending.get(sessionID) || []
+      const globalNotes = pending.get("*") || []
+      const notes = [...sessionNotes, ...globalNotes]
+      if (notes.length === 0 || !Array.isArray(ev.system)) return
       const unique = [...new Set(notes)].slice(0, 12)
       ev.system.push({
         type: "text",
         text: `OCM hook notes (${profile || "standard"} profile):\n- ${unique.join("\n- ")}`,
       })
       pending.delete(sessionID)
+      pending.delete("*")
     })
+
+    if (!ctx.event || typeof ctx.event.subscribe !== "function") return
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
+          const evt = event as unknown as Record<string, unknown>
+          if (evt.type !== "session.idle") continue
+          const properties = (evt.properties || {}) as Record<string, unknown>
+          const data = (evt.data || {}) as Record<string, unknown>
+          const info = (data.info || {}) as Record<string, unknown>
+          const sessionID = String(
+            evt.sessionID ||
+              evt.sessionId ||
+              properties.sessionID ||
+              properties.sessionId ||
+              data.sessionID ||
+              data.sessionId ||
+              info.sessionID ||
+              info.id ||
+              "",
+          )
+          const rules = loadHookifyRules(root)
+          const stop = checkHookifyStop(rules, profile, disabled)
+          if (stop.warnings.length > 0) {
+            addNotes(sessionID || "*", stop.warnings)
+            if (stop.blocked) {
+              logGovernance(sessionID || "*", "stop", {
+                hookId: "stop:hookify",
+                reason: stop.warnings.join("; "),
+              })
+            }
+          }
+          if (sessionID) writeAutoCheckpoint(sessionID, "idle")
+        }
+      } catch {
+        // subscription aborted or unavailable
+      }
+    })()
+
+    return () => controller.abort()
   },
 })

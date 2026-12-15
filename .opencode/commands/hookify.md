@@ -2,7 +2,7 @@
 description: "Create hooks to prevent unwanted behaviors from conversation analysis or explicit instructions. Use to generate a new hook rule file from conversation analysis or a described behavior; the hookify-rules skill covers hookify rule syntax and patterns for authoring or editing rules directly."
 ---
 
-Create hook rules to prevent unwanted Claude Code behaviors by analyzing conversation patterns or explicit user instructions.
+Create Hookify rules to prevent unwanted behaviors in OpenCode projects by analyzing conversation patterns or explicit user instructions.
 
 ## Usage
 
@@ -32,7 +32,7 @@ Show the user:
 
 ### Step 3: Generate Rule Files
 
-For each approved rule, create a file at `.claude/hookify.{name}.local.md`:
+For each approved rule, create a file at `.ocm/hookify/{name}.md` (or `.opencode/hookify/{name}.md`; `.claude/hookify.{name}.local.md` is also read for compatibility):
 
 ```yaml
 ---
@@ -48,5 +48,7 @@ Message shown when rule triggers.
 ### Step 4: Confirm
 
 Report created rules and how to manage them with `/hookify-list` and `/hookify-configure`.
-ECC's built-in hook runtime enforces enabled rules automatically; no separate
-Hookify plugin or Python runtime is required.
+The OCM `ocm-hooks` plugin enforces enabled rules automatically for `bash`, `file`,
+`prompt` and `stop` events (`all` matches every event); no separate Hookify plugin
+or Python runtime is required. `warn` rules are injected as notes into the next
+model context and `block` rules reject matching actions before execution.

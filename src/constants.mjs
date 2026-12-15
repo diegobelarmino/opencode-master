@@ -38,6 +38,7 @@ export const CORE_SKILLS = [
   "multi-agent-orchestration",
   "n8n-automation",
   "pentest-workflow",
+  "secrets-vault",
   "security-review",
   "tdd-workflow",
   "verification-loop",
@@ -68,6 +69,11 @@ OpenCode provider/model.
   integrations via the n8n Public API and optional \`n8n-mcp\` MCP).
 - Media editor: \`media-editor\` (edits/processes existing images, video, and
   audio with ffmpeg, ImageMagick, sharp/Pillow, and optional \`ffmpeg-media\`).
+- Credential vault: \`ocm secrets list|show|add|update|remove|exec|reveal\` keeps
+  values in the OS vault (Windows DPAPI, macOS Keychain, Linux libsecret) and
+  only metadata (purpose/source/env, no value) in \`.ocm/secrets.json\`. Use
+  \`ocm secrets exec <id> -- <cmd>\` to inject env vars without printing them;
+  \`ocm secrets exec --all -- opencode\` injects vault vars for MCP \`{env:...}\`.
 - Briefs must be self-contained (fresh context). Include goal, verified paths,
   constraints, acceptance checks, and report format.
 - Verify with evidence: after code changes run \`test-runner\` and \`code-reviewer\`;
@@ -87,8 +93,8 @@ Commands: \`/orchestrate\` \`/plan\` \`/implement\` \`/tdd\` \`/code-review\` \`
 Skills: \`deepseek-playbook\`, \`multi-agent-orchestration\`, \`tdd-workflow\`,
 \`verification-loop\`, \`coding-standards\`, \`security-review\`, \`context-budget\`,
 \`pentest-workflow\`, \`computer-use\`, \`image-generation\`, \`n8n-automation\`,
-\`media-editing\`, plus the full ECC catalog ported to OpenCode 2 (82 agents, 335
-skills, 109 commands in total —
+\`media-editing\`, \`secrets-vault\`, plus the full ECC catalog ported to OpenCode 2
+(82 agents, 336 skills, 109 commands in total —
 run \`ocm list\`; the OCM core commands and skills above remain the primary
 workflow surface). All ported subagents are available to the orchestrator.
 

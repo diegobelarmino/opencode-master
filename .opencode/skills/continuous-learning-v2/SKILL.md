@@ -5,7 +5,7 @@ metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** In OpenCode Master the instinct CLI is `ocm instincts add|list|status|reinforce|promote|remove|export|import|evolve` (project `.ocm/instincts.json`; global `~/.config/opencode/ocm/instincts.json`), with commands `/learn`, `/evolve`, `/instinct-status`, `/instinct-export`, `/instinct-import`, `/promote`. Automatic session observation hooks from ECC are not yet wired; instincts are captured via `/learn` or manually. The upstream Python/Claude instructions below are reference only.
+> **OCM / OpenCode note:** In OpenCode Master the instinct CLI is `ocm instincts add|list|status|suggest|reinforce|promote|remove|export|import|evolve` (project `.ocm/instincts.json`; global `~/.config/opencode/ocm/instincts.json`), with commands `/learn`, `/evolve`, `/instinct-status`, `/instinct-export`, `/instinct-import`, `/promote`. Tool observations are captured automatically by `ocm-hooks` (`post:tool:observation-capture`) into `.ocm/observations.jsonl` (secrets redacted); review/apply candidates with `ocm instincts suggest [--apply]`. Automatic tool-activity session checkpoints are written by `session:session-end-checkpoint` and the real OpenCode sessions database can be inspected with `ocm sessions inspect`. The upstream Python/Claude instructions below are reference only.
 
 # Continuous Learning v2.1 - Instinct
 -Based Architecture

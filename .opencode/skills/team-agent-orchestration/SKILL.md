@@ -5,7 +5,7 @@ metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** In OpenCode 2, use native worktrees, `subagent` sessions, and permission-isolated OCM agents for parallel squads; the orchestrator keeps one writer per worktree and merges through review/test gates.
+> **OCM / OpenCode note:** In OpenCode 2, use native worktrees, `subagent` sessions, and permission-isolated OCM agents for parallel squads; the orchestrator keeps one writer per worktree and merges through review/test gates. Use `ocm worktree plan <plan.json> --execute` to create one git worktree + task/handoff/status files per worker, `ocm worktree status` to track merge-readiness/conflicts, and `ocm worktree cleanup --apply` only for fully merged trees.
 
 # Team Agent Orchestration
 

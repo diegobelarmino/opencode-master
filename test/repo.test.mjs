@@ -194,7 +194,7 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
 
 test("skills have frontmatter and description (full ECC catalog)", () => {
   const catalog = buildCatalog()
-  assert.equal(catalog.skills.length, 335)
+  assert.equal(catalog.skills.length, 336)
   const ids = new Set(catalog.skills.map((s) => s.id))
   for (const id of [
     "deepseek-playbook",
@@ -204,6 +204,7 @@ test("skills have frontmatter and description (full ECC catalog)", () => {
     "image-generation",
     "n8n-automation",
     "media-editing",
+    "secrets-vault",
     "accessibility",
     "benchmark-optimization-loop",
     "fal-ai-media",
@@ -284,7 +285,7 @@ test("plugins, package metadata and examples are consistent", () => {
 
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.7.0")
+  assert.equal(pkg.version, "0.8.0")
   assert.equal(pkg.bin.ocm, "./bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

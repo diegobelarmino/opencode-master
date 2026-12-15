@@ -5,7 +5,7 @@ metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** OCM ships the ECC `gan-planner`, `gan-generator`, and `gan-evaluator` agents plus this skill. In OpenCode, drive the generator/evaluator loop through the orchestrator and `subagent` tool; keep evaluation criteria and iteration limits explicit.
+> **OCM / OpenCode note:** OCM ships the ECC `gan-planner`, `gan-generator`, and `gan-evaluator` agents plus this skill. In OpenCode, drive the generator/evaluator loop through the orchestrator and `subagent` tool; keep an explicit rubric and iteration cap, and isolate experimental branches with `ocm worktree create <name>`; review changes with `code-reviewer`/`test-runner` before merging.
 
 # GAN-Style Harness Skill
 

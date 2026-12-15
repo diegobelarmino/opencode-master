@@ -34,7 +34,10 @@ ocm instincts add "<short title>" \
 ```
 
 Default scope is the current project (`.ocm/`); use `--scope global` for
-cross-project lessons.
+cross-project lessons. The `ocm-hooks` plugin also records compact, secret-redacted
+tool observations in `.ocm/observations.jsonl`; review them with
+`ocm instincts suggest [--apply]` and use those candidates to avoid duplicating
+manual instincts.
 
 If the session has nothing reusable, say so instead of manufacturing entries.
 Show the user the IDs/titles saved and how to promote an instinct later

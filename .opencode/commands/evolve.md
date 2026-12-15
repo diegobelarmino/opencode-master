@@ -8,6 +8,9 @@ Analyze instincts and suggest evolved structures: $ARGUMENTS
 
 ## Steps
 
+0. Run `ocm instincts suggest --json` to review candidates extracted from the
+   automatic tool observations (`.ocm/observations.jsonl`); use
+   `ocm instincts suggest --apply` only after user confirmation or when asked.
 1. Run `ocm instincts evolve --json` (and
    `ocm instincts list --json` for details). If `ocm` is not on PATH use
    `npx opencode-master instincts ...` or

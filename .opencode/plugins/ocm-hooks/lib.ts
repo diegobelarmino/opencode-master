@@ -110,6 +110,26 @@ export const HOOK_CATALOG: Array<{ id: string; profile: HookProfile; description
     profile: "standard",
     description: "Injects a checkpoint reminder when OpenCode compacts the session context.",
   },
+  {
+    id: "post:tool:observation-capture",
+    profile: "standard",
+    description: "Appends compact, secret-redacted tool observations to .ocm/observations.jsonl for instinct suggestions.",
+  },
+  {
+    id: "session:session-end-checkpoint",
+    profile: "standard",
+    description: "Writes/updates an automatic session summary checkpoint in .ocm/sessions on session idle and pre-compaction.",
+  },
+  {
+    id: "stop:hookify",
+    profile: "minimal",
+    description: "Evaluates project-local Hookify rules with event stop/all when the session goes idle (notes delivered on next context).",
+  },
+  {
+    id: "governance:capture",
+    profile: "minimal",
+    description: "When OCM_GOVERNANCE_CAPTURE=1, logs blocked hook decisions to .ocm/governance.jsonl.",
+  },
 ]
 
 const PROFILE_LEVEL: Record<HookProfile, number> = { minimal: 0, standard: 1, strict: 2 }
@@ -380,6 +400,10 @@ export function checkEditInput(tool: string, input: unknown, profile?: unknown, 
       const base = segments[segments.length - 1] || ""
       if (/^\.env(?:\..+)?$/i.test(base) && !/^\.env\.(?:example|sample|template)$/i.test(base)) {
         return block("pre:edit:protect-env", "minimal", `refusing to write to ${base}; edit .env files manually or use .env.example`)
+      }
+      const inOcmVault = segments.includes(".ocm") || normalized.includes("/.config/opencode/ocm/")
+      if (inOcmVault && /^secrets(?:\.dpapi)?\.json$/i.test(base)) {
+        return block("pre:edit:protect-env", "minimal", `refusing to modify OCM secrets vault file ${base}; use \`ocm secrets add|update|remove\``)
       }
     }
   }
@@ -898,6 +922,112 @@ export function findLatestSessionCheckpoint(root: string): { id: string; title: 
   } catch {
     return null
   }
+}
+
+export function checkHookifyStop(
+  rules: HookifyRule[],
+  profile?: unknown,
+  disabled?: unknown,
+): { warnings: string[]; blocked: boolean } {
+  const warnings: string[] = []
+  if (!rules.length || !isHookActive("stop:hookify", profile, disabled)) return { warnings, blocked: false }
+  let blocked = false
+  for (const rule of rules) {
+    if (!(rule.event === "stop" || rule.event === "all")) continue
+    const stopContext: Record<string, string> = {
+      event: "stop",
+      stop: "stop",
+      session_status: "idle",
+      user_prompt: "",
+    }
+    const matched =
+      rule.conditions.length > 0
+        ? rule.conditions.every((c) => conditionMatches(stopContext[c.field] ?? "", c))
+        : rule.regex
+          ? rule.regex.test("stop")
+          : false
+    if (!matched) continue
+    if (rule.action === "block") blocked = true
+    warnings.push(`stop-hookify[${rule.name}]: ${collapseMessage(rule.message)}`)
+  }
+  return { warnings, blocked }
+}
+
+export function summarizeObservation(tool: string, input: unknown): string {
+  if (isShellTool(tool)) {
+    const command = extractCommand(input)
+    if (!command) return "(no command)"
+    const compact = command.replace(/\s+/g, " ").trim()
+    if (findSecretKinds(compact).length > 0) return "[redacted secret command]"
+    return compact.slice(0, 220)
+  }
+  if (isEditTool(tool) || String(tool).toLowerCase() === "read") {
+    const paths = extractPaths(input)
+    if (paths.length > 0) return paths.slice(0, 6).join(", ").slice(0, 220)
+  }
+  return String(tool || "tool").slice(0, 80)
+}
+
+export function formatObservationLine(input: {
+  sessionID: string
+  tool: string
+  summary: string
+  ts?: string
+}): string {
+  return JSON.stringify({
+    ts: input.ts || new Date().toISOString(),
+    session: String(input.sessionID || "").slice(0, 80),
+    tool: String(input.tool || "").slice(0, 60),
+    summary: String(input.summary || "").slice(0, 240),
+  })
+}
+
+export interface AutoCheckpointStats {
+  toolCount: number
+  filesEdited: string[]
+  reads: string[]
+  commands: string[]
+}
+
+export function renderAutoSessionCheckpoint(input: {
+  sessionID: string
+  stats: AutoCheckpointStats
+  reason: "idle" | "pre-compact" | string
+  now?: string
+}): { id: string; title: string; fileName: string; content: string } {
+  const nowIso = input.now || new Date().toISOString()
+  const safeSession = String(input.sessionID || "unknown").replace(/[^a-zA-Z0-9_-]/g, "").slice(-12) || "unknown"
+  const stamp = nowIso.replace(/[-:T]/g, "").slice(0, 14)
+  const id = `ses-auto-${safeSession}-${stamp}`
+  const title = `Auto session checkpoint (${input.reason === "pre-compact" ? "pre-compact" : "idle"}) ${nowIso.slice(0, 16).replace("T", " ")}`
+  const fileName = `auto-${safeSession}.md`
+  const edited = input.stats.filesEdited.slice(0, 20)
+  const commands = input.stats.commands.slice(-8)
+  const lines = [
+    "---",
+    `id: ${JSON.stringify(id)}`,
+    `title: ${JSON.stringify(title)}`,
+    `createdAt: ${JSON.stringify(nowIso)}`,
+    `tags: "auto,session"`,
+    `scope: "project"`,
+    `source: "ocm-hooks"`,
+    "---",
+    "",
+    `# ${title}`,
+    "",
+    `- Reason: ${input.reason}`,
+    `- Session: ${input.sessionID || "(unknown)"}`,
+    `- Tool calls observed: ${input.stats.toolCount}`,
+    `- Files edited: ${edited.length > 0 ? "" : "(none)"}`,
+    ...edited.map((f) => `  - \`${f}\``),
+    `- Files read: ${input.stats.reads.length}`,
+    `- Recent commands: ${commands.length > 0 ? "" : "(none)"}`,
+    ...commands.map((c) => `  - \`${String(c).replace(/`/g, "'").slice(0, 180)}\``),
+    "",
+    "> Auto-generated by ocm-hooks from tool activity only (no conversation text). Use `/save-session` for a richer curated checkpoint.",
+    "",
+  ]
+  return { id, title, fileName, content: lines.join("\n") }
 }
 
 export function checkToolCall(tool: string, input: unknown, profile?: unknown, disabled?: unknown): HookDecision | null {

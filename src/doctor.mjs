@@ -166,7 +166,7 @@ export function doctor(options = {}) {
   add(
     "info",
     "Skills profile",
-    `${manifest.skillsProfile || "core"} — use "ocm skills profile full" to auto-advertise all 335 skills; others load via @skill-id`,
+    `${manifest.skillsProfile || "core"} — use "ocm skills profile full" to auto-advertise all 336 skills; others load via @skill-id`,
   )
   if (manifest.rules?.packs?.length) add("ok", "Rules packs", manifest.rules.packs.join(", "))
   else add("info", "Rules packs", "none installed (optional: ocm rules add common,typescript)")

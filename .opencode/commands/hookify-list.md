@@ -6,7 +6,7 @@ Find and display all hookify rules in a formatted table.
 
 ## Steps
 
-1. Find all `.claude/hookify.*.local.md` files
+1. Find all Hookify rule files: `.ocm/hookify/*.md`, `.opencode/hookify/*.md` and `.claude/hookify.*.local.md`
 2. Read each file's frontmatter:
    - `name`
    - `enabled`
@@ -19,3 +19,4 @@ Find and display all hookify rules in a formatted table.
 |------|---------|-------|---------|------|
 
 4. Show the rule count and remind the user that `/hookify-configure` can change state later.
+   Events supported by OCM: `bash`, `file`, `prompt`, `stop`, `all`.

@@ -262,7 +262,7 @@ export function addInstinct(scope, dir, input) {
     domain: String(input.domain || "general").trim() || "general",
     evidence: String(input.evidence || "").trim(),
     scope: normalizeDataScope(scope),
-    source: "ocm",
+    source: String(input.source || "ocm"),
     uses: 0,
     promoted: false,
     createdAt: now,
@@ -386,4 +386,221 @@ export function evolveInstincts(dir) {
       }
     })
     .sort((a, b) => b.count - a.count)
+}
+
+// ---------------------------------------------------------------------------
+// Tool observations + instinct suggestions (continuous learning v2 bridge)
+// ---------------------------------------------------------------------------
+
+export function observationsFile(dir) {
+  return path.join(dataRoot("project", dir), "observations.jsonl")
+}
+
+export function readObservations(dir, maxLines = 5000) {
+  const file = observationsFile(dir)
+  if (!fs.existsSync(file)) return []
+  try {
+    const lines = fs
+      .readFileSync(file, "utf8")
+      .split(/\r?\n/)
+      .filter((line) => line.trim())
+      .slice(-Math.max(1, maxLines))
+    const rows = []
+    for (const line of lines) {
+      try {
+        const row = JSON.parse(line)
+        if (row && typeof row === "object") rows.push(row)
+      } catch {
+        // ignore malformed observation lines
+      }
+    }
+    return rows
+  } catch {
+    return []
+  }
+}
+
+function classifyObservedCommand(command) {
+  const text = String(command || "").trim()
+  const compact = text.replace(/\s+/g, " ")
+  const lower = compact.toLowerCase()
+  if (/^(?:npm (?:run )?test|pnpm (?:run )?test|yarn (?:run )?test|npx (?:vitest|jest)|vitest|jest|pytest|go test|cargo test|dotnet test)\b/.test(lower)) {
+    return {
+      id: "run-tests-after-changes",
+      title: "Run tests after changes",
+      trigger: "after editing code in this project",
+      action: `run \`${compact.slice(0, 140)}\` and fix failures before reporting completion`,
+      domain: "testing",
+    }
+  }
+  if (/^(?:npm run typecheck|pnpm typecheck|tsc\b|npx tsc\b|mypy\b|cargo check|go vet)\b/.test(lower)) {
+    return {
+      id: "typecheck-after-edits",
+      title: "Typecheck edited code",
+      trigger: "after editing TypeScript or typed source files",
+      action: `run \`${compact.slice(0, 140)}\` and resolve new diagnostics in touched files`,
+      domain: "testing",
+    }
+  }
+  if (/^(?:npm run lint|pnpm lint|eslint\b|ruff\b|biome (?:check|lint)|golangci-lint)\b/.test(lower)) {
+    return {
+      id: "lint-after-edits",
+      title: "Lint edited code",
+      trigger: "after editing source files",
+      action: `run \`${compact.slice(0, 140)}\` and fix lint errors introduced by the change`,
+      domain: "code-quality",
+    }
+  }
+  if (/^(?:npm run build|pnpm build|yarn build|tsc -b|cargo build|go build|dotnet build|mvn (?:package|verify)|gradle build)\b/.test(lower)) {
+    return {
+      id: "build-after-changes",
+      title: "Verify the build after changes",
+      trigger: "after changing build-relevant source or config",
+      action: `run \`${compact.slice(0, 140)}\` and fix build failures before reporting completion`,
+      domain: "workflow",
+    }
+  }
+  if (/^git (?:status|diff|log)\b/.test(lower)) {
+    return {
+      id: "inspect-git-state",
+      title: "Inspect git state before reporting",
+      trigger: "before reporting changes or committing",
+      action: `check \`${compact.slice(0, 140)}\` so the report reflects the real working tree`,
+      domain: "workflow",
+    }
+  }
+  return null
+}
+
+export function suggestInstincts(dir, options = {}) {
+  const minCount = Math.max(1, Number.parseInt(options.minCount, 10) || 2)
+  const limit = Math.max(1, Math.min(50, Number.parseInt(options.limit, 10) || 10))
+  const observations = readObservations(dir)
+  const commandCounts = new Map()
+  const editCounts = new Map()
+  for (const row of observations) {
+    const tool = String(row.tool || "").toLowerCase()
+    const summary = String(row.summary || "").trim()
+    if (!summary) continue
+    if (tool === "bash" || tool === "shell" || tool === "powershell" || tool === "cmd" || tool === "terminal") {
+      const key = summary.slice(0, 180)
+      commandCounts.set(key, (commandCounts.get(key) || 0) + 1)
+    } else if (tool === "edit" || tool === "write" || tool === "multiedit" || tool === "apply_patch" || tool === "patch") {
+      const first = summary.split(",")[0].trim()
+      if (first) editCounts.set(first, (editCounts.get(first) || 0) + 1)
+    }
+  }
+
+  const existing = [
+    ...listInstincts("project", dir),
+    ...listInstincts("global", dir),
+  ]
+  const existingIds = new Set(existing.map((instinct) => instinct.id))
+  const existingTitles = new Set(existing.map((instinct) => String(instinct.title || "").toLowerCase()))
+
+  const candidates = new Map()
+  const addCandidate = (candidate, count, command) => {
+    const previous = candidates.get(candidate.id)
+    if (previous) {
+      previous.count += count
+      previous.evidence = `observed ${previous.count}x in tool observations (e.g. \`${command}\`)`
+      previous.confidence = Math.min(0.85, Math.round((0.5 + previous.count * 0.05) * 100) / 100)
+      return
+    }
+    candidates.set(candidate.id, {
+      ...candidate,
+      count,
+      confidence: Math.min(0.85, Math.round((0.5 + count * 0.05) * 100) / 100),
+      evidence: `observed ${count}x in tool observations (e.g. \`${command}\`)`,
+    })
+  }
+
+  for (const [command, count] of [...commandCounts.entries()].sort((a, b) => b[1] - a[1])) {
+    if (count < minCount) continue
+    const classified = classifyObservedCommand(command)
+    if (classified) {
+      addCandidate(classified, count, command)
+      continue
+    }
+    const prefix = command.split(/\s+/).slice(0, 3).join(" ")
+    const id = `frequent-${slugify(prefix)}`
+    addCandidate(
+      {
+        id,
+        title: `Frequent command: ${prefix}`.slice(0, 80),
+        trigger: `when working on tasks that repeatedly need \`${prefix}\``,
+        action: `consider running \`${command.slice(0, 140)}\` and check its result before concluding`,
+        domain: "workflow",
+      },
+      count,
+      command,
+    )
+  }
+
+  for (const [filePath, count] of [...editCounts.entries()].sort((a, b) => b[1] - a[1])) {
+    if (count < Math.max(3, minCount + 1)) continue
+    const directory = path.posix.dirname(String(filePath).replace(/\\/g, "/"))
+    if (!directory || directory === "." || directory === "/") continue
+    const isTest = /(^|\/)(tests?|__tests__|spec)\//i.test(`${directory}/`) || /\.(?:test|spec)\.[a-z]+$/i.test(filePath)
+    if (isTest) continue
+    const id = `frequent-edits-${slugify(directory)}`
+    addCandidate(
+      {
+        id,
+        title: `Frequently edited area: ${directory}`.slice(0, 80),
+        trigger: `when changing files under \`${directory}\``,
+        action: `run relevant tests and review recent decisions in \`${directory}\` before finalizing changes`,
+        domain: "workflow",
+      },
+      count,
+      filePath,
+    )
+  }
+
+  const suggestions = [...candidates.values()]
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+    .map((candidate) => ({
+      ...candidate,
+      existing: existingIds.has(candidate.id) || existingTitles.has(candidate.title.toLowerCase()),
+    }))
+    .slice(0, limit)
+  return {
+    observations: observations.length,
+    minCount,
+    suggestions,
+  }
+}
+
+export function applyInstinctSuggestions(scope, dir, suggestions) {
+  const existing = [
+    ...listInstincts("project", dir),
+    ...listInstincts("global", dir),
+  ]
+  const existingIds = new Set(existing.map((instinct) => instinct.id))
+  const existingPairs = new Set(
+    existing.map((instinct) => `${String(instinct.title || "").toLowerCase()}::${String(instinct.action || "").toLowerCase()}`),
+  )
+  const applied = []
+  let skipped = 0
+  for (const suggestion of suggestions || []) {
+    const pair = `${String(suggestion.title || "").toLowerCase()}::${String(suggestion.action || "").toLowerCase()}`
+    if (existingIds.has(suggestion.id) || existingPairs.has(pair)) {
+      skipped++
+      continue
+    }
+    const result = addInstinct(scope, dir, {
+      id: suggestion.id,
+      title: suggestion.title,
+      trigger: suggestion.trigger,
+      action: suggestion.action,
+      confidence: suggestion.confidence,
+      domain: suggestion.domain,
+      evidence: suggestion.evidence,
+      source: "observations",
+    })
+    existingIds.add(result.instinct.id)
+    existingPairs.add(pair)
+    applied.push(result.instinct)
+  }
+  return { applied, skipped }
 }

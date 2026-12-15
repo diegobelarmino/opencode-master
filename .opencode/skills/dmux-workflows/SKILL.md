@@ -5,7 +5,7 @@ metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** In OpenCode 2, prefer native worktrees (`worktree_create`, `worktree_list`, `worktree_remove` in Code Mode / `opencode worktree` UI) plus background `subagent` calls instead of tmux/dmux when available. dmux remains an optional external tool; the patterns below still apply conceptually.
+> **OCM / OpenCode note:** In OpenCode 2, prefer native worktrees (`worktree_create`, `worktree_list`, `worktree_remove` in Code Mode / `opencode worktree` UI) plus background `subagent` calls instead of tmux/dmux when available. OCM also ships a native CLI: `ocm worktree create <name>`, `ocm worktree status [--cleanup-plan]`, `ocm worktree plan <plan.json> [--execute]`, `ocm worktree remove` and `ocm worktree cleanup [--apply]`, which materializes task/handoff/status files and creates git worktrees without tmux. dmux remains an optional external tool; the patterns below still apply conceptually.
 
 # dmux Workflows
 

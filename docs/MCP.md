@@ -27,6 +27,9 @@ ocm install --mcp pentest-method      # instala o OCM e adiciona MCPs de uma vez
 | `ocm-memory` | memory | `node bin/ocm-memory-mcp.mjs` | Expõe o vault local do OCM (`memory_save/search/list/read`); `OCM_MEMORY_SCOPE=project` por padrão |
 | `firecrawl` | research | `npx -y firecrawl-mcp@3.43.1` | Web scraping/crawl/search; requer `FIRECRAWL_API_KEY` no ambiente |
 | `exa` | research | `npx -y exa-mcp-server@3.5.2` | Busca neural web/código/empresas; requer `EXA_API_KEY` no ambiente |
+| `jira` | project-management | `npx -y mcp-atlassian@2.1.0` | Jira/Confluence: issues, boards, sprints, páginas e comentários; requer `ATLASSIAN_BASE_URL`, `ATLASSIAN_EMAIL` e `ATLASSIAN_API_TOKEN` no ambiente |
+| `linear` | project-management | remoto `https://mcp.linear.app/mcp` | MCP remoto oficial do Linear (issues, projetos, ciclos, comentários); autenticação OAuth pela sua conta Linear no OpenCode |
+| `notion` | project-management | `npx -y @notionhq/notion-mcp-server@2.6.2` | Servidor oficial do Notion: busca/leitura/edição de páginas e databases; requer `NOTION_TOKEN` no ambiente e páginas compartilhadas com a integração |
 | `n8n-mcp` | automation | `npx -y n8n-mcp@2.107.0` | Workflows n8n: docs/validação de nós, templates e (com `N8N_API_URL`/`N8N_API_KEY` no ambiente) gestão e debug de execuções. Requer Node 22.23.4+/24.22.1+ |
 | `ffmpeg-media` | media | `npx -y ffmpeg-skill@4.40.16 mcp` | MCP local de FFmpeg (cut/concat/convert/image-to-video/remove-silence); requer `ffmpeg`/`ffprobe` + Python 3.9+; `FFMPEG_SKILL_ROOTS` restringe diretórios |
 | `pentest-anything` | security | `npx -y pentest-anything@2.6.0 mcp` | Semgrep/Trivy/SQLMap/Nuclei com escopo no código; `PTA_ALLOW_AGENT_SCOPE=0` |
@@ -47,6 +50,10 @@ Versões fixadas para reprodutibilidade; para atualizar, edite o catálogo em
 - Permissões MCP no OpenCode: cada servidor expõe ferramentas como
   `<servidor>_<tool>`; você pode negar ferramentas por `permissions` no
   `opencode.jsonc` (ex.: `{ "action": "pentest_anything_*", "resource": "*", "effect": "deny" }`).
+- Para credenciais, use o cofre do SO: `ocm secrets add <id> --env FIRECRAWL_API_KEY ...`
+  e inicie o OpenCode com `ocm secrets exec --all -- opencode` para que as
+  referências `{env:...}` do `opencode.jsonc` sejam resolvidas sem chave literal.
+  Veja [`CREDENTIALS.md`](CREDENTIALS.md).
 - Depois de `ocm mcp add`, recarregue/reinicie o OpenCode e confira `/mcps`.
 - `n8n-mcp`: sem credenciais expõe documentação/validação/templates; exporte
   `N8N_API_URL` e `N8N_API_KEY` no ambiente do servidor OpenCode para habilitar
@@ -55,6 +62,7 @@ Versões fixadas para reprodutibilidade; para atualizar, edite o catálogo em
 - `ffmpeg-media`: configure `FFMPEG_SKILL_ROOTS` (ex.: pasta de mídia do
   projeto) para limitar leitura/escrita; preserve originais e valide com
   `ffprobe`/visão (skill `media-editing`).
+- Notion/Jira/Linear: guarde `NOTION_TOKEN`, `ATLASSIAN_EMAIL`/`ATLASSIAN_API_TOKEN` ou outras chaves no cofre do SO (`ocm secrets add ... --env VAR`) e inicie com `ocm secrets exec --all -- opencode`; o `linear` usa OAuth remoto do Linear. Nunca escreva tokens no `opencode.jsonc`.
 - Exemplos de config em `examples/opencode.mcp-computer-use.jsonc`,
   `examples/opencode.mcp-security.jsonc` e
   `examples/opencode.mcp-automation-media.jsonc`.

@@ -5,7 +5,7 @@ metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** The OCM orchestrator and `cross-reviewer` implement the research ? plan ? TDD ? review ? commit gates natively through OpenCode subagents; `ocm sessions save`/`resume` can persist checkpoints between human gates.
+> **OCM / OpenCode note:** The OCM orchestrator and `cross-reviewer` implement the research → plan → TDD → review → commit gates natively through OpenCode subagents; `ocm sessions save`/`resume` can persist checkpoints between phases, and `ocm worktree status --cleanup-plan` helps manage parallel worker branches safely.
 
 # Orchestrator Pipeline (shared engine)
 

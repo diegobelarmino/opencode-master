@@ -53,6 +53,9 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
     "exa",
     "n8n-mcp",
     "ffmpeg-media",
+    "jira",
+    "linear",
+    "notion",
   ]) {
     assert.ok(ids.includes(id), `missing MCP preset ${id}`)
   }
@@ -91,6 +94,17 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
   const ffmpeg = resolveMcpCatalogEntry("ffmpeg-media")
   assert.equal(ffmpeg.server.type, "local")
   assert.ok(ffmpeg.server.command.join(" ").includes("ffmpeg-skill@4.40.16 mcp"))
+  const jira = resolveMcpCatalogEntry("jira")
+  assert.equal(jira.server.type, "local")
+  assert.ok(jira.server.command.join(" ").includes("mcp-atlassian@2.1.0"))
+  assert.equal(jira.server.environment.ATLASSIAN_API_TOKEN, "{env:ATLASSIAN_API_TOKEN}")
+  const linear = resolveMcpCatalogEntry("linear")
+  assert.equal(linear.server.type, "remote")
+  assert.match(linear.server.url, /^https:\/\/mcp\.linear\.app\//)
+  const notion = resolveMcpCatalogEntry("notion")
+  assert.equal(notion.server.type, "local")
+  assert.ok(notion.server.command.join(" ").includes("@notionhq/notion-mcp-server@2.6.2"))
+  assert.equal(notion.server.environment.NOTION_TOKEN, "{env:NOTION_TOKEN}")
   assert.throws(() => resolveMcpCatalogEntry("nope"), /Unknown MCP preset/)
 })
 

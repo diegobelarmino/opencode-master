@@ -8,11 +8,10 @@ metadata:
 
 ## Overview
 
-ECC evaluates project-local Hookify rules with its built-in Node runtime. No
-separate Hookify plugin or Python installation is required when ECC hooks are
-enabled.
+OCM evaluates project-local Hookify rules with its `ocm-hooks` plugin (Node runtime).
+No separate Hookify plugin or Python installation is required.
 
-Hookify rules are markdown files with YAML frontmatter that define patterns to watch for and messages to show when those patterns match. Rules are stored in `.claude/hookify.{rule-name}.local.md` files.
+Hookify rules are markdown files with YAML frontmatter that define patterns to watch for and messages to show when those patterns match. In OCM, store rules in `.ocm/hookify/{rule-name}.md` (or `.opencode/hookify/{rule-name}.md`); `.claude/hookify.{rule-name}.local.md` files are also read for compatibility.
 
 ## Rule File Format
 
@@ -103,7 +102,7 @@ Match user prompt content for workflow enforcement.
 
 ### Testing
 ```bash
-python3 -c "import re; print(re.search(r'your_pattern', 'test text'))"
+node -e "console.log(new RegExp(process.argv[1], 'i').test('test text'))" "your_pattern"
 ```
 
 Avoid nested quantifiers such as `(a+)+`. The runtime rejects patterns with
@@ -112,22 +111,20 @@ hook path, and every regex evaluation has a 25 ms hard timeout. Invalid,
 symlinked, or oversized local rules fail open and emit a
 diagnostic without disabling other Hookify rules.
 
-Git-tracked local rules are disabled by default. Set
-`ECC_HOOKIFY_ALLOW_TRACKED=1` only after reviewing those files; ordinary
-gitignored rules created locally remain active without that override.
+Keep project rules under `.ocm/hookify/` (add `.ocm/` to `.gitignore`) or review them before committing; the OCM runtime reads rules live from the project directory.
 
 ## Runtime Behavior
 
 - `warn` injects the message as event-specific additional context and does not block.
 - `block` denies matching Bash, PowerShell, Write, Edit, or MultiEdit calls before execution.
-- On prompt, post-tool, and stop events, `block` uses Claude Code's structured block decision.
-- Stop rules skip recursive `stop_hook_active` events to prevent infinite continuation loops.
+- On `prompt`, `block` rejects before the prompt is sent; `stop` rules run when the session becomes idle and deliver notes on the next context.
+- `OCM_GOVERNANCE_CAPTURE=1` logs blocked decisions to `.ocm/governance.jsonl`.
 
 ## File Organization
 
-- **Location**: `.claude/` directory in project root
-- **Naming**: `.claude/hookify.{descriptive-name}.local.md`
-- **Gitignore**: Add `.claude/*.local.md` to `.gitignore`
+- **Location**: `.ocm/hookify/` in the project root (`.opencode/hookify/` or `.claude/` also accepted)
+- **Naming**: `.ocm/hookify/{descriptive-name}.md`
+- **Gitignore**: Add `.ocm/` (or only `.ocm/hookify/`) to `.gitignore`
 
 ## Commands
 

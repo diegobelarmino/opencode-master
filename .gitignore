@@ -9,3 +9,5 @@ Thumbs.db
 !.env.example
 *.log
 .ocm-manifest.json
+.ocm/secrets.json
+.ocm/secrets.dpapi.json

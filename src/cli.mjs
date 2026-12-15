@@ -19,7 +19,18 @@ import {
   setSkillsEnabled,
 } from "./skills.mjs"
 import {
+  addSecret,
+  execWithSecrets,
+  getSecret,
+  listSecrets,
+  removeSecret,
+  secretsBackendInfo,
+  secretsPaths,
+  updateSecret,
+} from "./secrets.mjs"
+import {
   addInstinct,
+  applyInstinctSuggestions,
   evolveInstincts,
   exportInstincts,
   getMemory,
@@ -38,7 +49,20 @@ import {
   saveMemory,
   saveSession,
   searchMemories,
+  suggestInstincts,
 } from "./vault.mjs"
+import { formatOpenCodeDbReport, inspectOpenCodeSessions } from "./opencode-db.mjs"
+import {
+  buildOrchestrationPlan,
+  buildWorktreeReport,
+  cleanupMergedWorktrees,
+  createWorktree,
+  executeOrchestrationPlan,
+  formatWorktreeReport,
+  materializeOrchestrationPlan,
+  planCleanup,
+  removeWorktree,
+} from "./worktrees.mjs"
 
 const BOOLEAN_FLAGS = new Set([
   "dry-run",
@@ -49,6 +73,15 @@ const BOOLEAN_FLAGS = new Set([
   "disabled",
   "no-image-model",
   "stdin",
+  "value-stdin",
+  "reveal",
+  "all",
+  "apply",
+  "execute",
+  "write-only",
+  "conflicts",
+  "stale",
+  "cleanup-plan",
   "json",
   "help",
   "version",
@@ -83,6 +116,24 @@ const VALUE_FLAGS = new Set([
   "domain",
   "evidence",
   "id",
+  "label",
+  "purpose",
+  "source",
+  "env",
+  "owner",
+  "notes",
+  "value",
+  "value-file",
+  "db",
+  "limit",
+  "query",
+  "min-count",
+  "base",
+  "base-ref",
+  "stale-days",
+  "repo",
+  "branch",
+  "path",
 ])
 
 function camel(name) {
@@ -101,6 +152,10 @@ function parseArgs(argv) {
     if (arg === "-v") {
       opts.version = true
       continue
+    }
+    if (arg === "--") {
+      opts.rest = argv.slice(i + 1)
+      break
     }
     if (arg.startsWith("--")) {
       let key = arg.slice(2)
@@ -144,8 +199,10 @@ Commands:
   rules         Manage optional ECC rules packs (list, add, remove)
   skills        Control skill visibility/context profile (list, profile, enable, disable)
   memory        Local memory vault (save, search, list, show, remove)
-  sessions      Session checkpoints (save, list, show, resume, remove)
-  instincts     Learned instincts (add, list, reinforce, promote, export, import, evolve)
+  sessions      Session checkpoints (save, list, show, resume, remove) + OpenCode DB inspect
+  instincts     Learned instincts (add, list, suggest, reinforce, promote, export, import, evolve)
+  worktree      Native git worktree lifecycle + parallel worker orchestration plan
+  secrets       OS-backed credential vault (list, add, show, reveal, exec, update, remove)
   agentshield   Audit OpenCode agent/config security surfaces
   canvas        Local browser canvases: "ocm canvas plan|ui <open|await|end|stop|...>"
   tools         Detect installed external security and computer-use tools
@@ -185,7 +242,7 @@ mcp options:
   ocm mcp remove <id[,id...]> [--dry-run] [--force]
   Presets: dsh-cua, open-computer-use, playwright, chrome-devtools, context7,
            sequential-thinking, memory, ocm-memory, firecrawl, exa, n8n-mcp,
-           ffmpeg-media, pentest-anything, pentest-method
+           ffmpeg-media, jira, linear, notion, pentest-anything, pentest-method
 
 rules options (optional ECC rules packs):
   ocm rules list [--json] [--scope global|project] [--dir <path>]
@@ -193,23 +250,47 @@ rules options (optional ECC rules packs):
   ocm rules remove <pack[,pack...]> [--dry-run]
   Packs: common, typescript, python, react, golang, rust, java, ... (see "ocm rules list")
 
-skills options (context budget for the 335 skills):
+skills options (context budget for the 336 skills):
   ocm skills list [--json] [--scope global|project] [--dir <path>]
   ocm skills profile <minimal|core|full> [--dry-run]
   ocm skills enable <id[,id...]> / disable <id[,id...]> [--dry-run]
-  Profiles: minimal (4 core skills advertised), core (12 OCM skills advertised,
-  ECC skills hidden by default but loadable via @skill-id), full (all 335 advertised)
+  Profiles: minimal (4 core skills advertised), core (13 OCM skills advertised,
+  ECC skills hidden by default but loadable via @skill-id), full (all 336 advertised)
 
 memory / sessions / instincts (default scope: project; use --scope global for cross-project):
   ocm memory save --title <text> (--content <text> | --file <path> | --stdin) [--kind note] [--tags a,b]
   ocm memory search [query] [--json] | list [--json] | show <id> | remove <id>
   ocm sessions save --title <text> (--content <text> | --file <path> | --stdin)
   ocm sessions list [--json] | show <id> | resume [latest|<id>] | remove <id>
+  ocm sessions inspect [--db <path>] [--limit 10] [--query <text>] [--json]   Inspect the real OpenCode sessions database
   ocm instincts add <title> --trigger <when> --action <what> [--confidence 0.5] [--domain general] [--evidence <text>]
-  ocm instincts list|status [--json] | reinforce <id> | promote <id> | remove <id>
+  ocm instincts list|status [--json] | suggest [--min-count 2] [--apply] [--json]
+  ocm instincts reinforce <id> | promote <id> | remove <id>
   ocm instincts export [--file <path>] | import <file> | evolve [--json]
   Scope for memory/sessions/instincts defaults to project (.ocm/ in the repo/cwd);
   use --scope global to store under ~/.config/opencode/ocm/ and --dir <path> for another project.
+
+secrets (OS-backed credential vault; metadata only in .ocm/secrets.json, values in OS vault):
+  ocm secrets list [--json] [--scope global|project] [--dir <path>]
+  ocm secrets show <id> [--json] [--reveal]      Metadata (purpose/source/env); --reveal prints value
+  ocm secrets add <id> --purpose <why> --source <where> [--label <text>] [--provider <name>]
+                    [--env <VAR>] [--owner <text>] [--notes <text>] [--force]
+                    (--value-stdin | --value-file <path> | --value <secret>) [--scope ...]
+  ocm secrets update <id> [--label/--purpose/--source/--provider/--env/--owner/--notes/--value...]
+  ocm secrets remove <id> [--scope ...]
+  ocm secrets exec <id[,id...]|--all> -- <command> [args...]   Inject env vars without printing secrets
+  ocm secrets backend [--json]                   Show active backend (Windows DPAPI / Keychain / libsecret)
+  Backends: Windows DPAPI CurrentUser, macOS Keychain (security), Linux libsecret (secret-tool); never plaintext.
+  Values are never stored in metadata or returned by list/show (use --reveal only when truly needed).
+  To make MCP {env:VAR} references work, launch OpenCode with the vault env injected:
+    ocm secrets exec --all -- opencode
+
+worktree (native git worktrees; replaces external tmux/dmux orchestration scripts):
+  ocm worktree status [--json] [--conflicts] [--stale] [--cleanup-plan] [--base <branch>] [--stale-days 7] [--repo <path>]
+  ocm worktree create <name> [--base <branch>] [--branch <branch>] [--path <dir>]
+  ocm worktree remove <name|branch|path> [--force]
+  ocm worktree plan <plan.json> [--write-only | --execute] [--json]
+  ocm worktree cleanup [--apply] [--json]
 
 agentshield:
   ocm agentshield [path] [--json]   Audit agents/commands/skills/plugins/AGENTS.md/opencode config
@@ -248,6 +329,12 @@ Examples:
   ocm sessions save --title "OAuth work" --content "Done: endpoints; Pending: refresh token tests"
   ocm sessions resume latest
   ocm instincts add "Validate input at boundaries" --trigger "when handling external input" --action "validate at the boundary" --domain security
+  ocm instincts suggest --apply
+  ocm sessions inspect --limit 5
+  ocm worktree status --cleanup-plan
+  printf "%s" "$N8N_API_KEY" | ocm secrets add n8n-api --env N8N_API_KEY --label "n8n API" --purpose "manage n8n workflows" --source "n8n UI > API" --value-stdin
+  ocm secrets list
+  ocm secrets exec n8n-api -- opencode
   ocm agentshield
   ocm tools
   ocm doctor
@@ -780,7 +867,7 @@ function runMemoryCli(positionals, opts) {
   return 2
 }
 
-function runSessionsCli(positionals, opts) {
+async function runSessionsCli(positionals, opts) {
   const sub = positionals[1] || "list"
   const scope = dataScope(opts)
   const dir = dataDir(opts)
@@ -840,11 +927,28 @@ function runSessionsCli(positionals, opts) {
     console.log(removed ? ok(`session removed: ${id}`) : warn(`session "${id}" not found in ${scope} scope`))
     return removed ? 0 : 1
   }
+  if (sub === "inspect" || sub === "db" || sub === "stats") {
+    const report = await inspectOpenCodeSessions({
+      dbPath: opts.db,
+      limit: opts.limit,
+      query: opts.query || positionals.slice(2).join(" "),
+    })
+    if (opts.json) {
+      console.log(JSON.stringify(report, null, 2))
+      return report.available ? 0 : 1
+    }
+    if (!report.available) {
+      console.error(fail(report.reason))
+      return 1
+    }
+    console.log(formatOpenCodeDbReport(report))
+    return 0
+  }
   if (opts.help || sub === "help") {
     console.log(HELP)
     return 0
   }
-  console.error(fail(`Unknown sessions subcommand "${sub}". Use: ocm sessions save|list|show|resume|remove`))
+  console.error(fail(`Unknown sessions subcommand "${sub}". Use: ocm sessions save|list|show|resume|remove|inspect`))
   return 2
 }
 
@@ -971,12 +1075,338 @@ function runInstinctsCli(positionals, opts) {
     console.log("\nUse `ocm instincts list --json` for full details. Evolutions are suggestions only.")
     return 0
   }
+  if (sub === "suggest" || sub === "observe") {
+    const analysis = suggestInstincts(dir, { minCount: opts.minCount, limit: opts.limit })
+    let applied = null
+    if (opts.apply) applied = applyInstinctSuggestions(scope, dir, analysis.suggestions)
+    if (opts.json) {
+      console.log(JSON.stringify({ ...analysis, applied }, null, 2))
+      return 0
+    }
+    console.log(
+      color.bold(`\nInstinct suggestions from ${analysis.observations} tool observation(s) (min count ${analysis.minCount})\n`),
+    )
+    if (analysis.suggestions.length === 0) {
+      console.log("  (no suggestions yet ? ocm-hooks writes tool observations to .ocm/observations.jsonl during sessions)")
+    }
+    for (const s of analysis.suggestions) {
+      console.log(
+        `  ${color.cyan(s.id.padEnd(32))} conf=${Number(s.confidence).toFixed(2)} seen=${s.count}${s.existing ? color.dim(" [existing]") : ""}`,
+      )
+      console.log(`    ${s.title} ? ${s.evidence}`)
+      console.log(`    when: ${s.trigger}`)
+      console.log(`    do:   ${s.action}`)
+    }
+    if (applied) {
+      console.log(ok(`instincts applied to ${scope} scope: +${applied.applied.length} added, ${applied.skipped} skipped (already exist)`))
+    } else if (analysis.suggestions.length > 0) {
+      console.log(info("Suggestions only. Re-run with --apply to save new ones as project instincts."))
+    }
+    return 0
+  }
   if (opts.help || sub === "help") {
     console.log(HELP)
     return 0
   }
-  console.error(fail(`Unknown instincts subcommand "${sub}". Use: ocm instincts add|list|status|reinforce|promote|remove|export|import|evolve`))
+  console.error(fail(`Unknown instincts subcommand "${sub}". Use: ocm instincts add|list|status|suggest|reinforce|promote|remove|export|import|evolve`))
   return 2
+}
+
+function runWorktreeCli(positionals, opts) {
+  const sub = positionals[1] || "status"
+  if (opts.help || sub === "help") {
+    console.log(HELP)
+    return 0
+  }
+  const repo = opts.repo ? path.resolve(process.cwd(), opts.repo) : process.cwd()
+  const baseOptions = { repoRoot: repo, base: opts.base || opts.baseRef, staleDays: opts.staleDays }
+  if (sub === "status" || sub === "list" || sub === "ls") {
+    const report = buildWorktreeReport(repo, baseOptions)
+    if (opts.json) {
+      console.log(JSON.stringify(report, null, 2))
+      return 0
+    }
+    console.log(
+      formatWorktreeReport(report, {
+        conflictsOnly: Boolean(opts.conflicts),
+        staleOnly: Boolean(opts.stale),
+        cleanupPlan: Boolean(opts.cleanupPlan),
+      }),
+    )
+    return 0
+  }
+  if (sub === "cleanup") {
+    const result = cleanupMergedWorktrees(repo, { ...baseOptions, apply: Boolean(opts.apply) })
+    if (opts.json) {
+      console.log(JSON.stringify({ repoRoot: result.report.repoRoot, plan: result.plan, removed: result.removed }, null, 2))
+      return 0
+    }
+    console.log(formatWorktreeReport(result.report, { cleanupPlan: true }))
+    if (opts.apply) console.log(ok(`removed ${result.removed.length} merged worktree(s)`))
+    else console.log(info("Dry plan only ? pass --apply to remove fully merged worktrees."))
+    return 0
+  }
+  if (sub === "create" || sub === "add") {
+    const name = positionals[2]
+    if (!name) {
+      console.error(fail("Missing worktree name. Example: ocm worktree create feature-auth"))
+      return 2
+    }
+    const created = createWorktree(repo, {
+      repoRoot: repo,
+      name,
+      base: opts.base || opts.baseRef,
+      branch: opts.branch,
+      path: opts.path,
+    })
+    if (opts.json) console.log(JSON.stringify(created, null, 2))
+    else {
+      console.log(ok(`worktree created: ${created.branch}`))
+      console.log(`  path: ${created.path}`)
+      console.log(`  base: ${created.base}`)
+    }
+    return 0
+  }
+  if (sub === "remove" || sub === "rm") {
+    const target = positionals[2]
+    if (!target) {
+      console.error(fail("Missing worktree name, branch or path. Example: ocm worktree remove feature-auth"))
+      return 2
+    }
+    const removed = removeWorktree(repo, target, { repoRoot: repo, force: Boolean(opts.force) })
+    if (opts.json) console.log(JSON.stringify(removed, null, 2))
+    else console.log(ok(`worktree removed: ${removed.branch || removed.path}`))
+    return 0
+  }
+  if (sub === "plan" || sub === "orchestrate") {
+    const planFile = positionals[2]
+    if (!planFile) {
+      console.error(fail("Missing plan JSON. Example: ocm worktree plan plan.json --execute"))
+      return 2
+    }
+    const resolved = path.resolve(process.cwd(), planFile)
+    let config
+    try {
+      config = JSON.parse(fs.readFileSync(resolved, "utf8"))
+    } catch (error) {
+      console.error(fail(`Could not read plan ${resolved}: ${error.message}`))
+      return 1
+    }
+    const plan = buildOrchestrationPlan({
+      ...config,
+      repoRoot: config.repoRoot ? path.resolve(path.dirname(resolved), config.repoRoot) : repo,
+    })
+    let execution = null
+    let written = null
+    if (opts.execute) execution = executeOrchestrationPlan(plan)
+    else if (opts.writeOnly) written = materializeOrchestrationPlan(plan)
+    if (opts.json) {
+      console.log(JSON.stringify({ plan, execution, written }, null, 2))
+      return 0
+    }
+    if (execution) {
+      console.log(ok(`orchestration plan executed: ${execution.workers.length} worker(s)`))
+      for (const worker of execution.workers) {
+        console.log(`  ${worker.workerName}: ${worker.worktree} ${worker.worktreePath} (${worker.branchName})`)
+        console.log(color.dim(`    task: ${worker.taskFile}`))
+        console.log(color.dim(`    subagent: ${worker.suggestedSubagentPrompt}`))
+      }
+    } else if (written) {
+      console.log(ok(`orchestration plan materialized: ${written.length} file(s) for ${plan.workerPlans.length} worker(s)`))
+      for (const worker of plan.workerPlans) console.log(`  ${worker.workerName}: ${worker.taskFile} | worktree ${worker.worktreePath}`)
+    } else {
+      console.log(color.bold(`\nOrchestration plan: ${plan.sessionName} (${plan.workerPlans.length} worker(s))\n`))
+      for (const worker of plan.workerPlans) {
+        console.log(`  ${color.cyan(worker.workerName)} -> ${worker.branchName}`)
+        console.log(`    worktree: ${worker.worktreePath}`)
+        console.log(`    task: ${worker.taskFile}`)
+        console.log(`    subagent: ${worker.suggestedSubagentPrompt}`)
+      }
+      console.log(info("Dry plan only ? use --write-only to write task/handoff/status files or --execute to also create git worktrees."))
+    }
+    return 0
+  }
+  console.error(fail(`Unknown worktree subcommand "${sub}". Use: ocm worktree status|create|remove|plan|cleanup`))
+  return 2
+}
+
+function secretValueFromOpts(opts) {
+  if (opts.valueStdin) return fs.readFileSync(0, "utf8").replace(/\r?\n$/, "")
+  if (typeof opts.valueFile === "string") {
+    return fs.readFileSync(path.resolve(process.cwd(), opts.valueFile), "utf8").replace(/\r?\n$/, "")
+  }
+  if (typeof opts.value === "string") return opts.value
+  return null
+}
+
+function printSecretMetadata(entry) {
+  console.log(ok(`secret: ${entry.id}`))
+  console.log(`  label:    ${entry.label}`)
+  console.log(`  provider: ${entry.provider || "-"}`)
+  console.log(`  env:      ${entry.env}`)
+  console.log(`  purpose:  ${entry.purpose}`)
+  console.log(`  source:   ${entry.source}`)
+  if (entry.owner) console.log(`  owner:    ${entry.owner}`)
+  if (entry.notes) console.log(`  notes:    ${entry.notes}`)
+  console.log(`  backend:  ${entry.backend}`)
+  console.log(`  updated:  ${entry.updatedAt}`)
+  if (entry.lastUsedAt) console.log(`  used:     ${entry.lastUsedAt}`)
+  if (entry.maskedValue) console.log(`  value:    ${entry.maskedValue}`)
+}
+
+function runSecretsCli(positionals, opts) {
+  const sub = positionals[1] || "list"
+  const scope = dataScope(opts)
+  const dir = dataDir(opts)
+  if (opts.help || sub === "help") {
+    console.log(HELP)
+    return 0
+  }
+  if (sub === "backend" || sub === "status") {
+    const info = secretsBackendInfo()
+    if (opts.json) console.log(JSON.stringify(info, null, 2))
+    else {
+      console.log(color.bold(`\nOCM secrets backend\n`))
+      console.log(`  backend:   ${info.id} — ${info.label}`)
+      console.log(`  platform:  ${info.platform}`)
+      console.log(`  available: ${info.available ? "yes" : `no${info.reason ? ` (${info.reason})` : ""}`}`)
+    }
+    return info.available ? 0 : 1
+  }
+  if (sub === "list" || sub === "ls") {
+    const rows = listSecrets(scope, dir)
+    if (opts.json) {
+      console.log(JSON.stringify(rows, null, 2))
+      return 0
+    }
+    if (rows.length === 0) {
+      console.log(info(`No secrets saved in ${scope} scope (${dir}).`))
+      return 0
+    }
+    console.log(color.bold(`\nOCM secrets — ${scope} (${rows.length})\n`))
+    for (const row of rows) {
+      console.log(`  ${color.cyan(row.id)} → ${row.env} ${color.dim(`[${row.backend}]`)}`)
+      console.log(`    label:    ${row.label}`)
+      console.log(`    purpose:  ${row.purpose}`)
+      console.log(`    source:   ${row.source}`)
+      if (row.provider) console.log(`    provider: ${row.provider}`)
+      if (row.lastUsedAt) console.log(color.dim(`    lastUsed: ${row.lastUsedAt}`))
+      console.log(`    value:    ${row.maskedValue}`)
+    }
+    return 0
+  }
+  if (sub === "show" || sub === "info" || sub === "reveal") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing secret id. Example: ocm secrets show <id>"))
+      return 2
+    }
+    const reveal = Boolean(opts.reveal || sub === "reveal")
+    const entry = getSecret(scope, dir, id, { reveal })
+    if (opts.json) {
+      console.log(JSON.stringify(entry, null, 2))
+      return 0
+    }
+    if (reveal) {
+      process.stdout.write(entry.value)
+      return 0
+    }
+    printSecretMetadata(entry)
+    return 0
+  }
+  if (sub === "add" || sub === "set") {
+    const id = positionals[2] || opts.id
+    if (!id) {
+      console.error(fail("Missing secret id. Example: ocm secrets add <id> --purpose ... --source ... --value-stdin"))
+      return 2
+    }
+    const value = secretValueFromOpts(opts)
+    if (value === null) {
+      console.error(fail("Missing secret value. Use --value-stdin (recommended), --value-file <path>, or --value <secret>."))
+      return 2
+    }
+    const entry = addSecret(scope, dir, {
+      id,
+      value,
+      label: opts.label,
+      provider: opts.provider,
+      env: opts.env,
+      purpose: opts.purpose,
+      source: opts.source,
+      owner: opts.owner,
+      notes: opts.notes,
+      force: Boolean(opts.force),
+    })
+    if (opts.json) console.log(JSON.stringify(entry, null, 2))
+    else {
+      console.log(ok(`secret saved: ${entry.id} (${entry.env})`))
+      console.log(`  backend: ${entry.backend} | scope: ${scope}`)
+      console.log(`  purpose: ${entry.purpose}`)
+      console.log(`  source:  ${entry.source}`)
+      console.log(`  metadata: ${secretsPathsForDisplay(scope, dir)}`)
+    }
+    return 0
+  }
+  if (sub === "update" || sub === "edit") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing secret id. Example: ocm secrets update <id> --purpose \"...\""))
+      return 2
+    }
+    const patch = {}
+    for (const key of ["label", "provider", "env", "purpose", "source", "owner", "notes"]) {
+      if (opts[key] !== undefined) patch[key] = opts[key]
+    }
+    const value = secretValueFromOpts(opts)
+    if (value !== null) patch.value = value
+    if (Object.keys(patch).length === 0) {
+      console.error(fail("No fields to update. Pass metadata flags or a new --value-stdin/--value-file/--value."))
+      return 2
+    }
+    const entry = updateSecret(scope, dir, id, patch)
+    if (opts.json) console.log(JSON.stringify(entry, null, 2))
+    else {
+      console.log(ok(`secret updated: ${entry.id}`))
+      printSecretMetadata(entry)
+    }
+    return 0
+  }
+  if (sub === "remove" || sub === "rm" || sub === "delete") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing secret id. Example: ocm secrets remove <id>"))
+      return 2
+    }
+    const removed = removeSecret(scope, dir, id)
+    if (opts.json) console.log(JSON.stringify({ id, removed }, null, 2))
+    else console.log(removed ? ok(`secret removed: ${id}`) : warn(`secret "${id}" not found in ${scope} scope`))
+    return removed ? 0 : 1
+  }
+  if (sub === "exec" || sub === "run") {
+    const idsArg = positionals[2]
+    const ids = opts.all ? null : idsArg ? parseCsv(idsArg) : null
+    if (!opts.all && (!ids || ids.length === 0)) {
+      console.error(fail("Missing secret id(s). Use: ocm secrets exec <id[,id...]|--all> -- <command> [args...]"))
+      return 2
+    }
+    const command = Array.isArray(opts.rest) ? opts.rest : []
+    if (command.length === 0) {
+      console.error(fail("Missing command. Use: ocm secrets exec <id[,id...]|--all> -- <command> [args...]"))
+      return 2
+    }
+    const result = execWithSecrets(scope, dir, ids, command[0], command.slice(1), { cwd: process.cwd() })
+    if (result.error) {
+      console.error(fail(`Could not run command: ${result.error.message}`))
+      return 1
+    }
+    return result.status
+  }
+  console.error(fail(`Unknown secrets subcommand "${sub}". Use: ocm secrets list|backend|show|reveal|add|update|remove|exec`))
+  return 2
+}
+
+function secretsPathsForDisplay(scope, dir) {
+  return secretsPaths(scope, dir).metaFile
 }
 
 export async function runCli(argv) {
@@ -1050,6 +1480,15 @@ export async function runCli(argv) {
       case "instincts":
       case "instinct": {
         return runInstinctsCli(positionals, opts)
+      }
+      case "secrets":
+      case "secret":
+      case "credentials": {
+        return runSecretsCli(positionals, opts)
+      }
+      case "worktree":
+      case "wt": {
+        return runWorktreeCli(positionals, opts)
       }
       case "agentshield": {
         const { auditAgentConfig, formatAuditReport } = await import("../.opencode/plugins/ocm-security/agentshield.mjs")

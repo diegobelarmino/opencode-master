@@ -5,7 +5,7 @@ metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** Use OpenCode background subagents/worktrees and OCM hooks/sessions for bounded loops; automatic self-continuing loops require explicit human approval and clear stop conditions.
+> **OCM / OpenCode note:** Use OpenCode background subagents/worktrees (`ocm worktree plan ... --execute`, `subagent`) and OCM hooks/sessions for bounded loops; automatic self-continuing loops require explicit human approval and clear stop conditions. `context:context-monitor` with `OCM_CONTEXT_GATE_MODE=enforce` plus `session:session-end-checkpoint` keep long loops resumable.
 
 # Continuous Agent Loop
 

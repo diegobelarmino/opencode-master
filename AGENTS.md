@@ -95,12 +95,16 @@ any OpenCode provider/model.
   retries, idempotency, security and troubleshooting.
 - `media-editing` — local image/video/audio editing with ffmpeg, ImageMagick,
   sharp/Pillow, `ffmpeg-media`, recipes, QA and safe media handling.
+- `secrets-vault` — OS-backed credential vault (`ocm secrets`): read
+  purpose/source/env metadata, use `ocm secrets exec <id> -- <cmd>` to inject
+  env vars without printing secrets, `ocm secrets exec --all -- opencode` for
+  MCP `{env:...}`, never print/reveal values except when strictly required.
 
 ## Catálogo completo (ECC portado)
 
 Todo o catálogo canônico do ECC foi portado e melhorado para OpenCode 2:
 **82 agentes** (18 OCM incluindo o orquestrador + 64 agentes ECC adicionais),
-**335 skills** (12 OCM + 323 skills ECC) e **109 comandos** (15 comandos OCM +
+**336 skills** (13 OCM + 323 skills ECC) e **109 comandos** (15 comandos OCM +
 94 comandos ECC). Rode `ocm list` para ver todos os IDs e descrições. Os 8
 agentes, 5 skills e 5 comandos com o mesmo ID do ECC usam as versões OCM
 aprimoradas. Todos os subagentes portados estão liberados no orquestrador.
@@ -118,8 +122,26 @@ de runtimes externos opcionais — veja `docs/ECC-PARITY.md`.
 - **Rules packs opcionais:** `ocm rules list|add|remove <packs>` adiciona blocos
   gerenciados no `AGENTS.md` (ex.: `common`, `typescript`).
 - **Perfil de skills:** `ocm skills list|profile|enable|disable` controla quais
-  skills são auto-anunciadas (padrão `core`: 12 skills OCM visíveis; as 323
+  skills são auto-anunciadas (padrão `core`: 13 skills OCM visíveis; as 323
   skills ECC ficam ocultas mas continuam carregáveis via `@skill-id`).
+
+## Credential vault (`ocm secrets`)
+
+- Values live in the **OS vault** (Windows DPAPI `CurrentUser` / encrypted
+  `secrets.dpapi.json`, macOS Keychain, Linux libsecret). Metadata only (id,
+  label, env, purpose, source, owner, notes, backend, timestamps — **no value**)
+  lives in `.ocm/secrets.json` (project) or `~/.config/opencode/ocm/secrets.json`
+  (global). If the backend is unavailable, it fails closed — no plaintext.
+- Inspect metadata with `ocm secrets list --json` / `ocm secrets show <id>` to
+  know what a credential is for and where it came from.
+- Use a credential without printing it: `ocm secrets exec <id> -- <command>`
+  (injects its `env` var). Use `ocm secrets exec --all -- opencode` so MCP
+  `{env:VAR}` references (n8n, firecrawl, exa...) resolve from the vault.
+- `ocm secrets reveal <id>` / `--reveal` prints the raw value — only when
+  strictly necessary; never echo secrets in answers, logs, commits, memory,
+  sessions, or subagent briefs. Add/update via `ocm secrets add|update` using
+  `--value-stdin`/`--value-file`; never put literal keys in `opencode.jsonc`
+  (use `{env:VAR}`). `.ocm/secrets*.json` is gitignored and edit-protected.
 
 ## Git and safety
 

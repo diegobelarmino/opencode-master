@@ -12,15 +12,15 @@ Anthropic, OpenAI...).
 > **Catálogo ECC completo portado e melhorado:** todos os **72 agentes**, **328
 > skills** e **99 comandos** canônicos do ECC estão no OCM em formato nativo do
 > OpenCode 2, além de agentes/skills/comandos/plugins extras do OCM — **82
-> agentes, 335 skills e 109 comandos** no total. Onde o ID já existia (8 agentes,
+> agentes, 336 skills e 109 comandos** no total. Onde o ID já existia (8 agentes,
 > 5 skills, 5 comandos), a versão OCM aprimorada é mantida. Também foram
-> trazidos **19 hooks de guardrail + hookify** (`ocm-hooks`), **22 rules packs
-> opcionais**, **perfis de contexto para as 335 skills**, **vault local de
-> memória/sessões/instintos** (`ocm memory`, `ocm sessions`, `ocm instincts`),
-> **AgentShield adaptado ao OpenCode** (`ocm agentshield`) e os comandos
-> `multi-*`/`astra-review` reescritos para orquestração nativa + `cross-reviewer`.
-> Veja [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para detalhes e para o que
-> ainda falta (observa??o autom?tica de instintos, alguns hooks de ciclo de vida/observabilidade, introspec??o do DB de sess?es do OpenCode etc.).
+> portados **23 hooks de guardrail + hookify** (`ocm-hooks`), **22 rules packs
+> opcionais**, **perfis de contexto**, **vaults de memória/sessões/instintos**, **MCP de
+> memória** (`ocm-memory`), **Plan/UI Canvas locais**, **observações automáticas → instintos**,
+> **inspeção do DB de sessões do OpenCode**, **worktrees/orquestração nativa** e o **cofre de
+> credenciais do SO** (`ocm secrets`). Veja [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para
+> detalhes; restam apenas integrações de serviços externos (APIs/MCPs de terceiros) e
+> adapters de outros harnesses.
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo e verifica o resultado
@@ -38,12 +38,12 @@ plan → delegate → implement/test → review + security → verify → report
 | --- | ---: | --- |
 | Agentes | 82 | `orchestrator` + 81 especialistas: 18 agentes OCM (inclui `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`) + 64 agentes ECC portados (revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer` etc.) |
 | Comandos | 109 | Os 15 comandos OCM abaixo + 94 comandos ECC portados (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
-| Skills | 335 | 12 skills OCM + 323 skills ECC portadas com arquivos de apoio (perfil `core` esconde as 323 ECC do auto-anúncio por padrão, mantendo-as carregáveis via `@skill-id`) |
-| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (19 guardas/avisos + hookify) |
-| Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm doctor`, `ocm tools` |
-| Canvas/MCP extra | 3 | Plan Canvas e UI Canvas locais (`ocm canvas plan\|ui`); presets MCP `ocm-memory`, `firecrawl`, `exa` |
+| Skills | 336 | 13 skills OCM + 323 skills ECC portadas com arquivos de apoio (perfil `core` esconde as 323 ECC do auto-anúncio por padrão, mantendo-as carregáveis via `@skill-id`) |
+| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (23 guardas/avisos + hookify) |
+| Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm secrets`, `ocm worktree`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm doctor`, `ocm tools` |
+| Canvas/MCP extra | 3 | Plan Canvas e UI Canvas locais (`ocm canvas plan\|ui`); presets MCP `ocm-memory`, `firecrawl`, `exa`, `jira`, `linear`, `notion` |
 | Rules packs | 22 | `common`, `typescript`, `python`, `react`, `golang`, `rust`, `java`, ... opcionais via `ocm rules add` |
-| MCPs curados | 14 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `pentest-anything`, `pentest-method` |
+| MCPs curados | 17 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `jira`, `linear`, `notion`, `pentest-anything`, `pentest-method` |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
 
 Tudo é **nativo do OpenCode 2**: agentes em Markdown com frontmatter V2
@@ -156,7 +156,7 @@ diretamente**: toda mudança vai para um especialista de escrita, e depois passa
 por verificação (`test-runner`) e revisão (`code-reviewer` / `security-reviewer`).
 
 > As tabelas abaixo destacam o **núcleo OCM**. O catálogo completo (82 agentes,
-> 109 comandos, 335 skills) fica disponível via `ocm list` e em
+> 109 comandos, 336 skills) fica disponível via `ocm list` e em
 > `.opencode/agents/`, `.opencode/commands/` e `.opencode/skills/`.
 
 ### Agentes do núcleo OCM
@@ -218,6 +218,7 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `image-generation` | Análise do projeto, escolha de modelo/prompt, inspeção com visão, otimização, destino e integração da imagem |
 | `n8n-automation` | Integrações com n8n: REST API `/api/v1`, webhooks, JSON de workflow, `n8n-mcp`, segredos, retries, idempotência e troubleshooting |
 | `media-editing` | Edição local de mídia existente: ffmpeg, ImageMagick, sharp/Pillow, `ffmpeg-media`, receitas de vídeo/imagem/áudio, QA visual e segurança |
+| `secrets-vault` | Cofre de credenciais do SO (`ocm secrets`): metadados de finalidade/origem/env, `exec` sem imprimir segredo, injeção `{env:...}` nos MCPs |
 
 ## Computer Use (DeepSeek V4.1-Flash-1214)
 
@@ -322,18 +323,18 @@ ocm rules remove typescript
 
 O `ocm uninstall` remove os blocos de rules junto com os demais blocos do OCM.
 
-### Perfis de contexto das 335 skills
+### Perfis de contexto das 336 skills
 
-Por padrão o OCM instala com perfil **`core`**: as 12 skills OCM ficam
+Por padrão o OCM instala com perfil **`core`**: as 13 skills OCM ficam
 auto-anunciadas e as 323 skills ECC portadas ficam ocultas do catálogo
 automático (continuam instaladas e carregáveis via `@skill-id` ou pela tool
 `skill`), evitando milhares de tokens por requisição.
 
 ```bash
 ocm skills list                      # visíveis/ocultas por origem
-ocm skills profile core              # padrão: 12 OCM visíveis, 323 ECC ocultas
+ocm skills profile core              # padrão: 13 OCM visíveis, 323 ECC ocultas
 ocm skills profile minimal           # só 4 essenciais visíveis
-ocm skills profile full              # todas as 335 visíveis
+ocm skills profile full              # todas as 336 visíveis
 ocm skills enable accessibility      # tornar uma skill visível
 ocm skills disable tdd-workflow      # ocultar uma skill específica
 ocm install --skills-profile full    # escolher o perfil já na instalação
@@ -422,13 +423,80 @@ O plugin `ocm-hooks` (perfil `standard`/`strict`) agora inclui também:
   existente antes de editar);
 - `project:hookify`: regras de projeto em `.opencode/hookify/*.md` ou
   `.ocm/hookify/*.md` (ou `.claude/hookify.*.local.md`), com frontmatter
-  `name`, `enabled`, `event: bash|file|all`, `action: warn|block`, `pattern` ou
+  `name`, `enabled`, `event: bash|file|prompt|stop|all`, `action: warn|block`, `pattern` ou
   `conditions` (`field`, `operator`, `pattern`) e mensagem no corpo.
 
 Avisos (warn/doc/suggest-compact/hookify warn) são injetados como notas no
 próximo contexto do modelo; bloqueios (block) lançam erro antes da ferramenta
 executar. Perfis/disable continuam via `OCM_HOOK_PROFILE` e
 `OCM_DISABLED_HOOKS`.
+
+## Fase 3 e 4: hooks de ciclo de vida, observações, canvases, DB de sessões e worktrees
+
+### Hooks (23 no total)
+
+Além dos 13 hooks da Fase 2, o `ocm-hooks` inclui os 10 hooks abaixo (23 no total):
+
+- `post:edit:format` (standard): formata JS/TS editado com Prettier/Biome local quando há config + binário em `node_modules/.bin`.
+- `post:edit:typecheck` (strict): roda `tsc --noEmit` local após editar TS e injeta diagnósticos do arquivo editado.
+- `context:context-monitor` (standard): avisa quando o contexto cresce; `OCM_CONTEXT_GATE_MODE=enforce` transforma em ordem de checkpoint/parada limpa (`OCM_CONTEXT_WARN_CHARS`, `OCM_CONTEXT_WARN_INTERVAL`).
+- `session:session-start-checkpoint` e `pre:session:compaction-checkpoint` (standard): lembram do último checkpoint no início/compactação da sessão.
+- `session:session-end-checkpoint` (standard): grava um checkpoint automático de atividade de ferramentas em `.ocm/sessions/auto-*.md` quando a sessão fica idle ou antes de compactar.
+- `post:tool:observation-capture` (standard): registra observações compactas e com segredos redigidos em `.ocm/observations.jsonl`.
+- `prompt:hookify` e `stop:hookify` (minimal): avaliam regras Hookify para eventos `prompt` (bloqueia/avisa antes do envio) e `stop` (ao ficar idle; notas entregues no próximo contexto).
+- `governance:capture` (minimal): com `OCM_GOVERNANCE_CAPTURE=1`, registra bloqueios em `.ocm/governance.jsonl`.
+
+### Observações automáticas → instintos
+
+As observações de ferramentas coletadas pelo hook alimentam `ocm instincts suggest` (agrupa comandos repetidos como testes/typecheck/lint/build/git e áreas editadas com frequência, com evidência e confiança):
+
+```bash
+ocm instincts suggest --json
+ocm instincts suggest --apply     # salva os candidatos novos como instintos do projeto
+```
+
+Os comandos `/learn`, `/evolve` e `/instinct-*` continuam disponíveis; instintos aplicados usam `source: "observations"`.
+
+### Inspeção do banco de sessões do OpenCode
+
+`ocm sessions inspect` lê o SQLite real do OpenCode em modo somente leitura (`node:sqlite`; `OPENCODE_DB` ou `--db <path>` sobrescrevem o caminho padrão `~/.local/share/opencode/opencode.db`), listando sessões, modelo/agente, custo, tokens, contagem de mensagens e estatísticas agregadas:
+
+```bash
+ocm sessions inspect --limit 10
+ocm sessions inspect --query "auth" --json
+ocm sessions inspect --db C:\caminho\opencode.db --limit 5
+```
+
+### Plan Canvas e UI Canvas locais
+
+Portados do ECC em `scripts/` (`plan-canvas.js`, `ui-canvas.js`, `lib/plan-canvas`, `lib/ui-canvas`) com estado padrão em `~/.config/opencode/ocm/plan-canvas`:
+
+```bash
+ocm canvas plan open .ocm/plans/feature.plan.md
+ocm canvas plan await .ocm/plans/feature.plan.md
+ocm canvas ui open components/card.html --viewport mobile
+```
+
+Também disponíveis como bins `ocm-plan-canvas`/`ocm-ui-canvas`; comandos/skills `plan-canvas` e `ui-canvas` atualizados. O servidor é loopback local com guarda de host/origem.
+
+### Worktrees e orquestração nativos
+
+O CLI `ocm worktree` substitui os scripts tmux/dmux externos do ECC sem dependências:
+
+```bash
+ocm worktree status [--json] [--conflicts] [--stale] [--cleanup-plan]
+ocm worktree create feature-auth [--base main] [--branch ocm/feature-auth] [--path <dir>]
+ocm worktree remove feature-auth [--force]
+ocm worktree plan plan.json --execute     # cria worktrees + task.md/handoff.md/status.md por worker
+ocm worktree cleanup [--apply]            # remove apenas worktrees 100% merged
+```
+
+Estados de ciclo de vida (`main`, `detached`, `dirty`, `conflict`, `merge-ready`, `merged`, `stale`, `idle`), previsão de conflitos com `git merge-tree`, plano de limpeza seguro (nunca remove trabalho dirty/não mergeado). O plano JSON aceita `workers: [{ name, task }]` (ou `tasks`), com arquivos de coordenação em `.ocm/orchestration/<session>/` e prompt sugerido de subagente para cada worker. Skills `dmux-workflows`, `team-agent-orchestration`, `gan-style-harness`, `orch-pipeline` e `continuous-agent-loop` apontam para esse fluxo nativo + agentes `gan-*`.
+
+### MCPs de memória e externos
+
+- `ocm mcp add ocm-memory`: servidor MCP stdio local (`bin/ocm-memory-mcp.mjs`) com `memory_save`, `memory_search`, `memory_list` e `memory_read` sobre o vault de `ocm memory`.
+- Catálogo com **17 presets**: adicionados `firecrawl`, `exa`, `jira` (mcp-atlassian), `linear` (remoto oficial OAuth), `notion` (oficial) além de `n8n-mcp` e `ffmpeg-media`. Detalhes em [`docs/MCP.md`](docs/MCP.md).
 
 ## Segurança, Pentest e Remediação
 
@@ -444,6 +512,7 @@ Detalhes em [`docs/SECURITY.md`](docs/SECURITY.md).
 | `ocm_security_headers` | Headers HTTP (HSTS, CSP, XCTO, clickjacking, cookies, banners) |
 | `ocm_pentest_recon` | DNS, headers, TLS, `robots.txt`, `security.txt` |
 | `ocm_security_tools` | Lista CLIs de segurança e computer-use detectados |
+| `ocm_security_agent_config` | AgentShield: auditoria de agentes, comandos, skills, plugins, AGENTS.md e configs OpenCode/MCP |
 
 ### Regras de escopo
 
@@ -471,9 +540,42 @@ ocm install --mcp pentest-method      # instala OCM + MCP juntos
 # Automação e mídia (novos):
 ocm mcp add n8n-mcp                   # workflows n8n: docs/validação + gestão via N8N_API_URL/N8N_API_KEY
 ocm mcp add ffmpeg-media              # edição local de vídeo/áudio via MCP (ffmpeg/ffprobe + Python 3.9+)
+
+# Projetos/pesquisa:
+ocm mcp add jira,linear,notion        # Jira/Confluence (env), Linear (OAuth remoto) e Notion (NOTION_TOKEN)
+ocm mcp add firecrawl,exa             # pesquisa web profunda (FIRECRAWL_API_KEY / EXA_API_KEY)
 ```
 
 Catálogo completo e observações em [`docs/MCP.md`](docs/MCP.md).
+
+## Cofre de credenciais (`ocm secrets`)
+
+O OCM guarda credenciais no **cofre do sistema operacional** — Windows DPAPI
+(`CurrentUser`), macOS Keychain ou Linux libsecret (`secret-tool`) — e **nunca
+em texto puro**. A metadata local (`.ocm/secrets.json` no projeto ou
+`~/.config/opencode/ocm/secrets.json` no escopo global) tem só o que a IA precisa
+para saber **para que serve e de onde veio**: `id`, `label`, `provider`, `env`,
+`purpose`, `source`, `owner`, `notes`, `backend` e timestamps — **sem o valor**.
+
+```bash
+ocm secrets backend                              # backend ativo e disponibilidade
+ocm secrets list [--json]                        # metadados; valor mascarado ********
+ocm secrets show <id> [--json] [--reveal]        # metadados; --reveal imprime o valor
+ocm secrets add <id> --env VAR --label "..." --purpose "..." --source "..." --value-stdin
+ocm secrets update <id> --purpose "..." --notes "..." --value-stdin
+ocm secrets remove <id>
+ocm secrets exec <id[,id...]> -- <comando>       # injeta env no comando sem imprimir o segredo
+ocm secrets exec --all -- opencode               # injeta tudo para MCPs {env:...} funcionarem
+```
+
+- Se o backend do SO não estiver disponível, o comando **falha** (sem fallback
+  em texto puro).
+- `list`/`show` mascaram o valor; `exec` é o caminho recomendado. `reveal` só
+  quando for realmente necessário e nunca deve ser ecoado em resposta/log.
+- `.ocm/secrets*.json` está no `.gitignore` e protegido contra escrita direta
+  pelos hooks — altere via `ocm secrets`.
+- Detalhes e regras em [`docs/CREDENTIALS.md`](docs/CREDENTIALS.md) e na skill
+  `secrets-vault`.
 
 ### Automação n8n e edição de mídia
 
@@ -501,9 +603,11 @@ Catálogo completo e observações em [`docs/MCP.md`](docs/MCP.md).
 | `FFMPEG_SKILL_ROOTS` | Diretórios permitidos para o MCP `ffmpeg-media` ler/gravar mídia |
 | `OCM_HOOK_PROFILE` | Perfil dos hooks `ocm-hooks`: `minimal`, `standard` (padrão) ou `strict` |
 | `OCM_DISABLED_HOOKS` | IDs de hooks a desativar, separados por vírgula (ex.: `pre:git:force-guard`) |
-| `OCM_CONTEXT_WARN_CHARS` | Limite de caracteres do contexto para o aviso do `context-monitor` (padr?o 250000) |
-| `OCM_CONTEXT_WARN_INTERVAL` | Intervalo de crescimento para reemitir o aviso de contexto (padr?o 100000) |
+| `OCM_CONTEXT_WARN_CHARS` | Limite de caracteres do contexto para o aviso do `context-monitor` (padrão 250000) |
+| `OCM_CONTEXT_WARN_INTERVAL` | Intervalo de crescimento para reemitir o aviso de contexto (padrão 100000) |
 | `OCM_CONTEXT_GATE_MODE` | `enforce` transforma o aviso em ordem de checkpoint/parada limpa |
+| `OCM_GOVERNANCE_CAPTURE` | `1` registra bloqueios dos hooks em `.ocm/governance.jsonl` |
+| `OPENCODE_DB` | Caminho alternativo do SQLite do OpenCode para `ocm sessions inspect` |
 | `OCM_POWERSHELL` | Executável PowerShell alternativo no Windows |
 | `NO_COLOR` | Desliga cores na CLI |
 
@@ -517,8 +621,11 @@ ocm mcp <list|add|remove> Gerencia servidores MCP do catálogo
 ocm rules <list|add|remove> Gerencia rules packs ECC opcionais no AGENTS.md
 ocm skills <list|profile|enable|disable> Controla visibilidade/contexto das skills
 ocm memory <save|search|list|show|remove> Vault local de memórias
-ocm sessions <save|list|show|resume|remove> Checkpoints de sessão
-ocm instincts <add|list|status|reinforce|promote|remove|export|import|evolve> Instintos aprendidos
+ocm sessions <save|list|show|resume|remove|inspect> Checkpoints + inspeção do DB do OpenCode
+ocm instincts <add|list|status|suggest|reinforce|promote|remove|export|import|evolve> Instintos aprendidos
+ocm secrets <backend|list|show|reveal|add|update|remove|exec> Cofre de credenciais do SO
+ocm worktree <status|create|remove|plan|cleanup> Worktrees git nativos + orquestração de workers
+ocm canvas <plan|ui> ...  Plan/UI Canvas locais no navegador
 ocm agentshield [path] [--json] Auditoria AgentShield de configs/agentes do OpenCode
 ocm tools [--json]        Detecta ferramentas externas (segurança/computer-use/core)
 ocm list [--json]         Lista agentes, comandos e skills incluídos
@@ -552,15 +659,16 @@ opencode-master/
 ├─ .opencode/
 │  ├─ agents/              # 82 agentes em Markdown (18 OCM + 64 ECC portados)
 │  ├─ commands/            # 109 comandos (15 OCM + 94 ECC portados)
-│  ├─ skills/              # 335 skills (12 OCM + 323 ECC portadas com arquivos de apoio)
+│  ├─ skills/              # 336 skills (13 OCM + 323 ECC portadas com arquivos de apoio)
 │  └─ plugins/
 │     ├─ ocm/              # plugin base: ocm_git_summary + lembrete OCM
-│     ├─ ocm-security/     # 6 ferramentas de segurança/pentest
+│     ├─ ocm-security/     # 7 ferramentas de segurança/pentest + AgentShield
 │     ├─ ocm-desktop/      # 12 ferramentas de desktop (computer-use fallback)
 │     └─ ocm-hooks/        # guardrails pré-ferramenta (minimal/standard/strict)
 ├─ rules/                  # 22 rules packs ECC opcionais (common, typescript...)
-├─ bin/ocm.mjs             # entrada da CLI
-├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools
+├─ bin/ocm.mjs             # entrada da CLI (bins: ocm, ocm-memory-mcp, ocm-plan-canvas, ocm-ui-canvas)
+├─ scripts/                # Plan Canvas / UI Canvas (servidores locais + UI)
+├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools, vaults, secrets, opencode-db, worktrees
 ├─ examples/               # configs de exemplo (provedores, MCPs e imagem)
 ├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MCP, IMAGE-GENERATION, ECC-PARITY
 ├─ test/                   # testes (node --test + tsx)

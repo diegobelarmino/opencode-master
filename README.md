@@ -10,12 +10,14 @@ Anthropic, OpenAI...).
 
 > **Catálogo ECC completo portado e melhorado:** todos os **72 agentes**, **328
 > skills** e **99 comandos** canônicos do ECC estão no OCM em formato nativo do
-> OpenCode 2, além de agentes/skills/comandos/plugins extras do OCM — **79
+> OpenCode 2, além de agentes/skills/comandos/plugins extras do OCM — **80
 > agentes, 333 skills e 107 comandos** no total. Onde o ID já existia (8 agentes,
-> 5 skills, 5 comandos), a versão OCM aprimorada é mantida. Veja
-> [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para detalhes e para os recursos de
-> runtime do ECC ainda não portados (hooks completos, instintos, memory vault,
-> AgentShield, runtimes externos de alguns comandos).
+> 5 skills, 5 comandos), a versão OCM aprimorada é mantida. Também foram
+> trazidos **hooks de guardrail** (`ocm-hooks`), **22 rules packs opcionais**,
+> **perfis de contexto para as 333 skills** e os comandos `multi-*`/`astra-review`
+> reescritos para orquestração nativa + `cross-reviewer`. Veja
+> [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para detalhes e para o que ainda
+> falta do runtime do ECC (instintos, memory vault, AgentShield, canvases etc.).
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo e verifica o resultado
@@ -31,10 +33,11 @@ plan → delegate → implement/test → review + security → verify → report
 
 | Componente | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| Agentes | 79 | `orchestrator` + 78 especialistas: 15 agentes OCM (inclui `pentester`, `computer-use`, `image-designer`) + 64 agentes ECC portados (revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer` etc.) |
+| Agentes | 80 | `orchestrator` + 79 especialistas: 16 agentes OCM (inclui `pentester`, `computer-use`, `image-designer`, `cross-reviewer`) + 64 agentes ECC portados (revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer` etc.) |
 | Comandos | 107 | Os 13 comandos OCM abaixo + 94 comandos ECC portados (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
-| Skills | 333 | 10 skills OCM + 323 skills ECC portadas com arquivos de apoio |
-| Plugins V2 | 3 | `ocm.opencode-master` (git summary), `ocm.security` (6 ferramentas), `ocm.desktop` (12 ferramentas) |
+| Skills | 333 | 10 skills OCM + 323 skills ECC portadas com arquivos de apoio (perfil `core` esconde as 323 ECC do auto-anúncio por padrão, mantendo-as carregáveis via `@skill-id`) |
+| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (6 ferramentas), `ocm-desktop` (12 ferramentas), `ocm-hooks` (guardas pré-ferramenta) |
+| Rules packs | 22 | `common`, `typescript`, `python`, `react`, `golang`, `rust`, `java`, ... opcionais via `ocm rules add` |
 | MCPs curados | 9 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
 
@@ -170,6 +173,7 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `pentester` | subagent | pro | leitura, sem edição; shell pede aprovação | Avaliação de segurança autorizada + plano de remediação |
 | `computer-use` | subagent | flash (1214) | operador de desktop; regras de segurança | Operar apps via `dsh-cua` MCP ou `ocm_desktop_*` |
 | `image-designer` | subagent | flash | edição + shell | Analisar o projeto, gerar imagem com `generate_image`, inspecionar com visão, otimizar e integrar no código |
+| `cross-reviewer` | subagent | pro | leitura, sem shell/edição | Segunda opinião independente em contexto novo (aponte o `model` para outro provedor para revisão cross-provider) |
 
 ### Comandos
 
@@ -271,6 +275,80 @@ Detalhes, tabela de tamanhos e exemplo de prompt em
 [`docs/IMAGE-GENERATION.md`](docs/IMAGE-GENERATION.md) e
 [`examples/opencode.image-models.jsonc`](examples/opencode.image-models.jsonc).
 
+## Hooks, Rules, perfis de skills e comandos nativos
+
+### Hooks de guardrail (`ocm-hooks`)
+
+Plugin V2 que intercepta `tool.execute.before` antes de shell/edição:
+
+| Perfil | Hooks ativos |
+| --- | --- |
+| `minimal` | `pre:shell:destructive-guard` (rm -rf /, mkfs, dd em disco, fork bomb...), `pre:git:force-guard` (force push, reset --hard, clean -f), `pre:edit:protect-env` (.env e .git) |
+| `standard` (padrão) | minimal + `pre:shell:secret-command-guard` + `pre:edit:secret-write-guard` |
+| `strict` | standard + `pre:shell:recursive-delete-guard` + `pre:shell:privilege-guard` (sudo/runas) |
+
+```bash
+export OCM_HOOK_PROFILE=standard
+export OCM_DISABLED_HOOKS="pre:shell:secret-command-guard,pre:git:force-guard"
+```
+
+Os hooks nunca imprimem valores de segredos; caminhos de teste/fixtures e tokens
+falsos repetidos são ignorados pelo guard de escrita. O `ocm doctor` mostra o
+perfil ativo.
+
+### Rules packs opcionais (do ECC)
+
+22 stacks (`common`, `typescript`, `python`, `react`, `golang`, `rust`, `java`,
+`kotlin`, `nuxt`, `vue`, `ruby`, `php`, `swift`, `cpp`, `csharp`, `dart`,
+`fsharp`, `arkts`, `angular`, `perl`, `react-native`, `web`) podem ser
+adicionados como blocos gerenciados no `AGENTS.md`:
+
+```bash
+ocm rules list
+ocm rules add common,typescript
+ocm rules remove typescript
+```
+
+O `ocm uninstall` remove os blocos de rules junto com os demais blocos do OCM.
+
+### Perfis de contexto das 333 skills
+
+Por padrão o OCM instala com perfil **`core`**: as 10 skills OCM ficam
+auto-anunciadas e as 323 skills ECC portadas ficam ocultas do catálogo
+automático (continuam instaladas e carregáveis via `@skill-id` ou pela tool
+`skill`), evitando milhares de tokens por requisição.
+
+```bash
+ocm skills list                      # visíveis/ocultas por origem
+ocm skills profile core              # padrão: 10 OCM visíveis, 323 ECC ocultas
+ocm skills profile minimal           # só 4 essenciais visíveis
+ocm skills profile full              # todas as 333 visíveis
+ocm skills enable accessibility      # tornar uma skill visível
+ocm skills disable tdd-workflow      # ocultar uma skill específica
+ocm install --skills-profile full    # escolher o perfil já na instalação
+```
+
+Mudanças de perfil atualizam os hashes do manifesto, então `ocm doctor`
+continua válido.
+
+### Comandos nativos (sem runtimes externos)
+
+- `/multi-plan`, `/multi-execute`, `/multi-backend`, `/multi-frontend` e
+  `/multi-workflow` foram reescritos para usar os subagentes nativos do OCM
+  (`planner`, `architect`, `implementer`, `tdd-guide`, `test-runner`,
+  `code-reviewer`, `security-reviewer`, `cross-reviewer`...) — não dependem
+  mais do `ccg-workflow`/Codex/Antigravity.
+- `/astra-review` agora usa o subagente `cross-reviewer` em vez do Codex CLI;
+  edite `model:` em `.opencode/agents/cross-reviewer.md` para apontar para outro
+  provedor conectado (Gemini/Claude/OpenAI) e ter uma revisão cross-provider
+  real.
+
+### Recomendações de MCP no doctor
+
+O `ocm doctor` agora avisa quando faltam MCPs úteis para skills/agentes
+portados: `ocm mcp add context7` (docs-lookup/documentation-lookup) e
+`ocm mcp add playwright` (e2e-runner/browser-qa).
+
 ## Segurança, Pentest e Remediação
 
 Detalhes em [`docs/SECURITY.md`](docs/SECURITY.md).
@@ -319,6 +397,8 @@ Catálogo completo e observações em [`docs/MCP.md`](docs/MCP.md).
 | `OCM_SECURITY_ALLOWLIST` | Hosts permitidos para ferramentas de rede (`host,*.dominio.com`) |
 | `OCM_DESKTOP_CONTROL=1` | Habilita ferramentas de controle do `ocm_desktop_*` |
 | `DSH_CUA_CONSENT` | Consentimento do MCP `dsh-cua`: `elicit` (padrão) ou `allow` |
+| `OCM_HOOK_PROFILE` | Perfil dos hooks `ocm-hooks`: `minimal`, `standard` (padrão) ou `strict` |
+| `OCM_DISABLED_HOOKS` | IDs de hooks a desativar, separados por vírgula (ex.: `pre:git:force-guard`) |
 | `OCM_POWERSHELL` | Executável PowerShell alternativo no Windows |
 | `NO_COLOR` | Desliga cores na CLI |
 
@@ -329,6 +409,8 @@ ocm install [opções]      Instala agentes, comandos, skills, plugins e config
 ocm uninstall [--dry-run] Remove apenas o que o OCM instalou (restaura config)
 ocm doctor [--json]       Verifica instalação, config, MCP, env e ferramentas
 ocm mcp <list|add|remove> Gerencia servidores MCP do catálogo
+ocm rules <list|add|remove> Gerencia rules packs ECC opcionais no AGENTS.md
+ocm skills <list|profile|enable|disable> Controla visibilidade/contexto das skills
 ocm tools [--json]        Detecta ferramentas externas (segurança/computer-use/core)
 ocm list [--json]         Lista agentes, comandos e skills incluídos
 ocm models [--json]       Mostra presets de provedor e modelos padrão
@@ -339,9 +421,9 @@ ocm help                  Ajuda completa
 Opções úteis do `install`: `--scope global|project` (padrão `global`),
 `--dir <path>`, `--dry-run`, `--force`, `--no-config`, `--with-agents-md`,
 `--inherit-model`, `--provider`, `--model`, `--deep-model`, `--image-model`,
-`--no-image-model`, `--mcp <ids>`, `--provider-id`, `--provider-name`,
-`--base-url`, `--api-key-env`, `--model-id`, `--model-name`,
-`--reasoning-field`, `--context-limit`, `--output-limit`.
+`--no-image-model`, `--skills-profile <minimal|core|full>`, `--mcp <ids>`,
+`--provider-id`, `--provider-name`, `--base-url`, `--api-key-env`, `--model-id`,
+`--model-name`, `--reasoning-field`, `--context-limit`, `--output-limit`.
 
 ## DeepSeek V4.1
 
@@ -365,7 +447,9 @@ opencode-master/
 │  └─ plugins/
 │     ├─ ocm/              # plugin base: ocm_git_summary + lembrete OCM
 │     ├─ ocm-security/     # 6 ferramentas de segurança/pentest
-│     └─ ocm-desktop/      # 12 ferramentas de desktop (computer-use fallback)
+│     ├─ ocm-desktop/      # 12 ferramentas de desktop (computer-use fallback)
+│     └─ ocm-hooks/        # guardrails pré-ferramenta (minimal/standard/strict)
+├─ rules/                  # 22 rules packs ECC opcionais (common, typescript...)
 ├─ bin/ocm.mjs             # entrada da CLI
 ├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools
 ├─ examples/               # configs de exemplo (provedores, MCPs e imagem)

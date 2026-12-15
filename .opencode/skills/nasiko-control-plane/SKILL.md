@@ -1,8 +1,9 @@
 ---
 name: "nasiko-control-plane"
 description: "Manage the experimental Nasiko CLI lifecycle through ECC — read-only status checks, consent-gated install of the pinned qualified version with dry-run preview, and ownership-checked uninstall, under explicit telemetry and secrets boundaries. Use when the user asks to install, inspect, or remove the Nasiko CLI or check whether it is present."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Nasiko CLI Lifecycle Bridge
 
 Use this skill when a user explicitly asks ECC to install, inspect, or remove

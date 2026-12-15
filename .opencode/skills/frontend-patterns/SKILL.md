@@ -1,8 +1,9 @@
 ---
 name: "frontend-patterns"
 description: "Frontend development patterns for React, Next.js, state management, performance optimization, and UI best practices. Use when building or reviewing React or Next.js components, state, or render performance."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Frontend Development Patterns
 
 Modern frontend patterns for React, Next.js, and performant user interfaces.

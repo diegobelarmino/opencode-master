@@ -1,8 +1,9 @@
 ---
 name: "rails-security"
 description: "Ruby on Rails security practices for Rails 7.1+ and 8.x apps. Covers production configuration, authentication, authorization, strong parameters, SQL injection, XSS and output escaping, CSRF, file uploads, API security, credentials, untrusted boundaries, and dependency scanning. Use when reviewing or writing Rails authentication, authorization, input handling, uploads, or deployment configuration."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Rails Security
 
 Security practices for Ruby on Rails applications (Rails 7.1+ and 8.x). Rails is secure by

@@ -1,8 +1,9 @@
 ---
 name: "osint-investigation"
 description: "Sparse-clue OSINT investigation methodology for extracting overlooked leads, connecting fragmented evidence, and testing explanations across sources. Use for multi-step CTF challenges, image/video geolocation, event reconstruction, public-account and entity verification, artifact interpretation, infrastructure research, or stalled investigations."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # OSINT Investigation
 
 Start with what little is available: a partial sign, a few video frames, a sparse

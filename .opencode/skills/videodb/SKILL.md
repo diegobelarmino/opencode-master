@@ -1,8 +1,9 @@
 ---
 name: "videodb"
 description: "Ingest, index, search, edit, and monitor video and audio with the VideoDB Python SDK — upload from files, URLs, or RTSP feeds, build spoken and scene indexes with timestamped search and playable clips, transcode and reframe, do timeline edits (subtitles, overlays, dubbing), and run real-time alerts on live streams or desktop capture. Use when working with video search, transcription, clipping, transcoding, streaming, or live video alerts."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # VideoDB Skill
 
 **Perception + memory + actions for video, live streams, and desktop sessions.**

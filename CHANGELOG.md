@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.5.0 — 2026-12-15
+
+- New `ocm-hooks` plugin (OpenCode V2 `tool.execute.before` guardrails):
+  profiles `minimal` (catastrophic shell guard, git force-push/reset/clean
+  guard, `.env`/`.git` write protection), `standard` (+ secret-shell and
+  secret-write guards; test paths/fake tokens ignored; values never echoed)
+  and `strict` (+ recursive-delete and privilege-escalation guards).
+  Configurable with `OCM_HOOK_PROFILE` / `OCM_DISABLED_HOOKS` or plugin options.
+- Ported all 22 ECC rules packs into `rules/` with CLI management:
+  `ocm rules list|add|remove` appends/removes managed rule blocks in AGENTS.md
+  (tracked in the manifest; cleaned by uninstall).
+- Skills context budget: imported 323 ECC skills are hidden from auto-invoke
+  (`metadata.opencode/autoinvoke: false`) by default while remaining loadable
+  via `@skill-id`/skill tool. New `ocm skills list|profile|enable|disable` and
+  `ocm install --skills-profile minimal|core|full` (default `core` = the 10 OCM
+  skills advertised); manifest hashes stay updated for `ocm doctor`.
+- New `cross-reviewer` agent (read-only deep model, point its model at another
+  provider for true cross-provider review) + 80 agents total.
+- Rewrote `multi-plan`, `multi-execute`, `multi-backend`, `multi-frontend`,
+  `multi-workflow` and `astra-review` to native OCM orchestration/subagents —
+  no `ccg-workflow`, Codex CLI or Antigravity runtime required.
+- `ocm doctor` now shows skills profile, installed rules packs and hook profile,
+  and recommends missing MCPs (`context7` for docs-lookup,
+  `playwright` for e2e-runner/browser-qa).
+- Tests: 50 tests covering hooks guardrails, rules, skills profiles and CLI;
+  package version 0.5.0.
+
 ## 0.4.0 — 2026-12-15
 
 - Full ECC catalog ported and improved for OpenCode 2 / OCM:

@@ -16,6 +16,7 @@ export const AGENT_IDS = [
   "pentester",
   "computer-use",
   "image-designer",
+  "cross-reviewer",
 ]
 export const DEEP_AGENTS = new Set([
   "planner",
@@ -23,7 +24,21 @@ export const DEEP_AGENTS = new Set([
   "pentester",
   "healthcare-reviewer",
   "spec-miner",
+  "cross-reviewer",
 ])
+export const CORE_SKILLS = [
+  "coding-standards",
+  "computer-use",
+  "context-budget",
+  "deepseek-playbook",
+  "image-generation",
+  "multi-agent-orchestration",
+  "pentest-workflow",
+  "security-review",
+  "tdd-workflow",
+  "verification-loop",
+]
+export const MINIMAL_SKILLS = ["deepseek-playbook", "tdd-workflow", "coding-standards", "security-review"]
 export const DEFAULT_AGENT = "orchestrator"
 export const MANAGED_BLOCK_START = "<!-- OCM:START -->"
 export const MANAGED_BLOCK_END = "<!-- OCM:END -->"
@@ -71,4 +86,10 @@ workflow surface). All ported subagents are available to the orchestrator.
 Security tools only touch hosts in \`OCM_SECURITY_ALLOWLIST\` (localhost is the
 default). Desktop control tools require \`OCM_DESKTOP_CONTROL=1\`. Authorized
 security testing and user-approved desktop tasks only.
+
+Guardrails and context: plugin \`ocm-hooks\` enforces shell/edit/git guards
+(\`OCM_HOOK_PROFILE=minimal|standard|strict\`, \`OCM_DISABLED_HOOKS\`). Rules packs
+are optional via \`ocm rules add <pack>\`. Skills use profiles
+\`minimal|core|full\` (\`ocm skills profile ...\`); default \`core\` auto-advertises
+the OCM core skills and keeps ECC skills loadable via \`@skill-id\`.
 <!-- OCM:END -->`

@@ -1,8 +1,9 @@
 ---
 name: "django-patterns"
 description: "Django architecture patterns, REST API design with DRF, ORM best practices, caching, signals, middleware, and production-grade Django apps. Use when building or reviewing Django apps, DRF APIs, ORM queries, or caching."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Django Development Patterns
 
 Production-grade Django architecture patterns for scalable, maintainable applications.

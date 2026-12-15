@@ -21,6 +21,8 @@ import {
 } from "./config.mjs"
 import { ensureDir, exists, listFilesRecursive, readText, sha256, toPosix, writeText } from "./fs-utils.mjs"
 import { addMcpServers } from "./mcp.mjs"
+import { removeRuleBlock } from "./rules.mjs"
+import { SKILL_PROFILES, desiredSkillHidden, setSkillVisibility } from "./skills.mjs"
 
 export function packageVersion() {
   const pkg = JSON.parse(readText(path.join(sourceRoot(), "package.json")))
@@ -60,7 +62,7 @@ export function applyModelsToAgent(content, agentId, models, inheritModel) {
   return `---${eol}${frontmatter}${eol}---${rest}`
 }
 
-export function collectAssets(preset, models, inheritModel) {
+export function collectAssets(preset, models, inheritModel, skillsProfile) {
   const source = sourceRoot()
   const assets = []
 
@@ -86,7 +88,12 @@ export function collectAssets(preset, models, inheritModel) {
   const skillsDir = path.join(source, ".opencode", "skills")
   for (const file of listFilesRecursive(skillsDir)) {
     const rel = toPosix(path.relative(source, file)).replace(/^\.opencode\//, "")
-    assets.push({ kind: "skill", rel, content: readText(file) })
+    let content = readText(file)
+    if (skillsProfile && rel.endsWith("/SKILL.md")) {
+      const skillId = rel.split("/")[1]
+      content = setSkillVisibility(content, desiredSkillHidden(skillId, skillsProfile)).text
+    }
+    assets.push({ kind: "skill", rel, content })
   }
 
   const pluginsRoot = path.join(source, ".opencode", "plugins")
@@ -134,8 +141,12 @@ export function install(options = {}) {
   const prevFiles = new Map((prevManifest?.files || []).map((f) => [f.path, f]))
   const prevPreviousConfig = prevManifest?.previousConfig || {}
   const inheritModel = Boolean(options.inheritModel)
+  const effectiveSkillsProfile = options.skillsProfile || prevManifest?.skillsProfile || "core"
+  if (!SKILL_PROFILES.includes(effectiveSkillsProfile)) {
+    throw new Error(`Unknown skills profile "${effectiveSkillsProfile}". Use ${SKILL_PROFILES.join(", ")}.`)
+  }
   const models = { standard: preset.standard, deep: preset.deep }
-  const assets = collectAssets(preset, models, inheritModel)
+  const assets = collectAssets(preset, models, inheritModel, effectiveSkillsProfile)
   const dryRun = Boolean(options.dryRun)
   const actions = []
   const nextFiles = []
@@ -263,6 +274,8 @@ export function install(options = {}) {
     models,
     imageModel: preset.imageModel || null,
     inheritModel,
+    skillsProfile: effectiveSkillsProfile,
+    rules: prevManifest?.rules || null,
     env: preset.env,
     createdAt: prevManifest?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -330,18 +343,40 @@ export function uninstall(options = {}) {
     }
   }
 
-  if (manifest.agentsMd?.path && exists(manifest.agentsMd.path)) {
-    const current = readText(manifest.agentsMd.path)
-    const next = removeAgentsBlock(current)
+  // Clean managed blocks from AGENTS.md files (OCM core block and any installed rules packs).
+  const agentsTargets = new Map()
+  const registerAgentsTarget = (file, update) => {
+    if (!file) return
+    const key = path.resolve(file)
+    const entry = agentsTargets.get(key) || { path: file, packs: [], removeCore: false }
+    update(entry)
+    agentsTargets.set(key, entry)
+  }
+  if (manifest.rules?.path && Array.isArray(manifest.rules.packs) && manifest.rules.packs.length > 0) {
+    registerAgentsTarget(manifest.rules.path, (entry) => {
+      entry.packs.push(...manifest.rules.packs)
+    })
+  }
+  if (manifest.agentsMd?.path) {
+    registerAgentsTarget(manifest.agentsMd.path, (entry) => {
+      entry.removeCore = true
+    })
+  }
+  for (const target of agentsTargets.values()) {
+    if (!exists(target.path)) continue
+    const current = readText(target.path)
+    let next = current
+    for (const pack of target.packs) next = removeRuleBlock(next, pack)
+    if (target.removeCore) next = removeAgentsBlock(next)
     if (next !== current) {
       actions.push({
         type: next.trim() ? "update" : "remove",
-        rel: path.basename(manifest.agentsMd.path),
-        target: manifest.agentsMd.path,
+        rel: path.basename(target.path),
+        target: target.path,
       })
       if (!dryRun) {
-        if (next.trim()) writeText(manifest.agentsMd.path, next)
-        else fs.rmSync(manifest.agentsMd.path, { force: true })
+        if (next.trim()) writeText(target.path, next)
+        else fs.rmSync(target.path, { force: true })
       }
     }
   }

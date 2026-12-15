@@ -1,8 +1,9 @@
 ---
 name: "dashboard-builder"
 description: "Build monitoring dashboards that answer real operator questions for Grafana, SigNoz, and similar platforms. Use when turning metrics into a working dashboard instead of a vanity board."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Dashboard Builder
 
 Use this when the task is to build a dashboard people can operate from.

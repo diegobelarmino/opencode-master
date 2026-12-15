@@ -1,8 +1,9 @@
 ---
 name: "canary-watch"
 description: "Monitors and verifies deployed URLs after releases by checking HTTP endpoints, SSE streams, static assets, console errors, and performance regressions after deploys, merges, or dependency upgrades. Smoke, canary, and post-deploy verification."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Canary Watch — Post-Deploy Monitoring
 
 ## When to Use

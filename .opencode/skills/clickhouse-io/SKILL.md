@@ -1,8 +1,9 @@
 ---
 name: "clickhouse-io"
 description: "ClickHouse database patterns, query optimization, analytics, and data engineering best practices for high-performance analytical workloads. Use when writing ClickHouse schemas or queries, or when an analytical query is too slow."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # ClickHouse Analytics Patterns
 
 ClickHouse-specific patterns for high-performance analytics and data engineering.

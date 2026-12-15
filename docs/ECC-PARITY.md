@@ -1,22 +1,25 @@
 # Paridade ECC × OCM
 
-Atualizado em **2026-12-15** para o **OpenCode Master 0.4.0**. O catálogo foi
+Atualizado em **2026-12-15** para o **OpenCode Master 0.5.0**. O catálogo foi
 comparado com a árvore `main` do [affaan-m/ECC](https://github.com/affaan-m/ECC)
-(`agents/`, `skills/`, `commands/`).
+(`agents/`, `skills/`, `commands/`, `rules/`).
 
 ## Resumo
 
-**Catálogo canônico do ECC: 100% presente no OCM.** Todos os 72 agentes, todas
-as 328 skills e todos os 99 comandos de `commands/` do ECC foram portados ou
-substituídos por versões OCM aprimoradas quando o ID já existia. Além disso, o
-OCM adicionou agentes, skills, comandos, plugins, MCPs e recursos próprios.
+**Catálogo canônico do ECC: 100% presente no OCM**, mais 22 rules packs
+opcionais, hooks de guardrail, perfis de skills e comandos nativos. Todos os 72
+agentes, todas as 328 skills e todos os 99 comandos de `commands/` do ECC foram
+portados ou substituídos por versões OCM aprimoradas quando o ID já existia.
+Além disso, o OCM adicionou agentes, skills, comandos, plugins, MCPs e recursos
+próprios.
 
-| Catálogo | ECC (canônico) | OCM 0.4.0 | Composição do OCM |
+| Catálogo | ECC (canônico) | OCM 0.5.0 | Composição do OCM |
 | --- | ---: | ---: | --- |
-| Agentes | 72 | **79** | 8 IDs do ECC com versão OCM aprimorada + 64 agentes ECC portados + 7 agentes novos OCM |
+| Agentes | 72 | **80** | 8 IDs do ECC com versão OCM aprimorada + 64 agentes ECC portados + 8 agentes novos OCM (`orchestrator`, `explorer`, `implementer`, `test-runner`, `pentester`, `computer-use`, `image-designer`, `cross-reviewer`) |
 | Skills | 328 | **333** | 5 IDs do ECC com versão OCM aprimorada + 323 skills ECC portadas + 5 skills novas OCM |
 | Comandos (`commands/`) | 99 | **107** | 5 IDs do ECC com versão OCM aprimorada + 94 comandos ECC portados + 8 comandos OCM extras/adaptados do adapter OpenCode do ECC |
-| Plugins OpenCode V2 | adapter parcial | **3** | `ocm` (git summary/lembrete), `ocm-security` (6 ferramentas), `ocm-desktop` (12 ferramentas) |
+| Rules packs (`rules/`) | 22 | **22** | Todos portados; instalação opcional via `ocm rules add <packs>` |
+| Plugins OpenCode V2 | adapter parcial | **4** | `ocm` (git summary/lembrete), `ocm-security` (6 ferramentas), `ocm-desktop` (12 ferramentas), `ocm-hooks` (7 guardas pré-ferramenta) |
 | Presets MCP com CLI | catálogo/configs | **9** | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
 
 ### Nomes com versão OCM aprimorada (mantidos em vez do arquivo ECC)
@@ -31,17 +34,22 @@ OCM adicionou agentes, skills, comandos, plugins, MCPs e recursos próprios.
 
 ### Coisas a mais do OCM
 
-- **7 agentes novos:** `orchestrator`, `explorer`, `implementer`, `test-runner`,
-  `pentester`, `computer-use`, `image-designer`.
+- **8 agentes novos:** `orchestrator`, `explorer`, `implementer`, `test-runner`,
+  `pentester`, `computer-use`, `image-designer`, `cross-reviewer`.
 - **5 skills novas:** `deepseek-playbook`, `multi-agent-orchestration`,
   `pentest-workflow`, `computer-use`, `image-generation`.
 - **8 comandos extras:** `orchestrate`, `implement`, `tdd`, `security`,
   `verify`, `pentest`, `computer`, `image` (os quatro primeiros adaptados do
   adapter `.opencode/commands` do ECC; os quatro últimos novos).
 - **Plugins, CLI, MCPs e docs** descritos no README: instalador com manifesto e
-  restauração, `ocm doctor`/`tools`/`mcp`, kit de segurança/pentest, fallback de
-  desktop com Computer Use do DeepSeek V4.1-Flash-1214, geração de imagens com
-  Gemini 3 Pro Image por padrão e suporte a qualquer modelo de imagem conectado.
+  restauração, `ocm doctor`/`tools`/`mcp`/`rules`/`skills`, kit de
+  segurança/pentest, fallback de desktop com Computer Use do DeepSeek
+  V4.1-Flash-1214, geração de imagens com Gemini 3 Pro Image por padrão e
+  suporte a qualquer modelo de imagem conectado.
+- **Runtime trazido do ECC (0.5.0):** rules packs opcionais (`rules/`), hooks
+  de guardrail (`ocm-hooks`, perfis minimal/standard/strict + disable list),
+  perfis de contexto das skills (core/minimal/full com `metadata.opencode/autoinvoke`),
+  `multi-*` e `astra-review` reescritos para orquestração nativa + `cross-reviewer`.
 
 ## Como a portabilidade foi feita
 
@@ -88,38 +96,63 @@ OCM adicionou agentes, skills, comandos, plugins, MCPs e recursos próprios.
 - Referências a comandos `\/ecc:<nome>` normalizadas para `/<nome>`.
 - Comandos com ID coincidente mantêm a versão OCM.
 
+## O que já foi trazido do runtime do ECC (0.5.0)
+
+- **Hooks (subset curado):** `ocm-hooks` porta 7 guardas de `PreToolUse` via
+  `tool.execute.before`: destructive shell guard, git force guard, `.env`/`.git`
+  write guard, secret command guard, secret write guard, recursive delete guard
+  (strict) e privilege guard (strict), com perfis `minimal`/`standard`/`strict`
+  e `OCM_DISABLED_HOOKS`.
+- **Rules packs:** os 22 pacotes de `rules/` do ECC são instaláveis por
+  `ocm rules add`.
+- **Skills em perfis:** `minimal`/`core`/`full` com autoinvoke off para as 323
+  skills ECC por padrão.
+- **`multi-*` e `astra-review` nativos:** sem `ccg-workflow`/Codex CLI —
+  orquestração via subagentes OCM + agente `cross-reviewer` (configurável para
+  outro provedor).
+
 ## O que ainda não tem paridade total (runtime/harness do ECC)
 
 O **catálogo** está completo, mas estes recursos de runtime do ECC ainda não
 foram portados integralmente para o OpenCode:
 
-- **Hooks de enforcement do ECC:** perfis `ECC_HOOK_PROFILE` /
-  `ECC_DISABLED_HOOKS`, guards de shell pré/pós-ferramenta completos, automações
-  assíncronas de stop. O OCM tem plugins próprios e um lembrete de contexto, mas
-  não a paridade dos hooks do ECC.
+- **Hooks restantes do ECC:** além dos 7 guardas já portados, ainda faltam os
+  hooks de formatação/typecheck pós-edit, `doc-file-warning`, `suggest-compact`,
+  `context-monitor/context-gate`, `gateguard`, `hookify` rules (regras
+  customizadas em markdown), hooks de memória/sessão (`SessionStart`,
+  `SessionEnd`, `PreCompact`), lembrete de `git push`/tmux e automações de stop
+  assíncronas.
 - **Aprendizado contínuo e instintos:** `/learn`, `/evolve`, `/instinct-*`,
   `/promote` foram portados como comandos/prompts, mas dependem do runtime de
   instintos/arquivos do ECC (não há engine própria no OCM).
 - **Memória e sessões:** memory vault (`ecc memory`), `/save-session`,
   `/resume-session` e `/sessions` não têm equivalente de runtime no OCM.
-- **AgentShield:** scanner de prompts/hooks/MCP/permissões/segredos.
-- **Orquestração avançada:** loops autônomos, `dmux-workflows`/worktrees em
-  escala, GAN planner/generator/evaluator como pipeline executável.
-- **Dependências externas de alguns comandos/agentes portados:**
-  - comandos `multi-*` dependem do runtime externo `ccg-workflow`
-    (`codeagent-wrapper`, `~/.claude/.ccg/prompts`);
-  - `astra-review` depende do Codex CLI autenticado;
-  - `docs-lookup` depende do MCP `context7` (`ocm mcp add context7`);
-  - `e2e-runner` no ECC usa ferramentas MCP do Playwright
-    (`ocm mcp add playwright`);
-  - comandos/skills que referenciam scripts ou caminhos `~/.claude/...`/
-    `.claude/...` podem precisar de ajuste manual de caminho;
-  - `plan-canvas`/`ui-canvas` dependem de ferramentas/artefatos do ECC.
+- **AgentShield:** scanner de prompts/hooks/MCP/permissões/segredos
+  (`ecc-agentshield@1.6.0`); o `ocm-security` cobre segredos/deps/headers/recon,
+  não a auditoria de configuração de agentes.
+- **Canvas e utilitários:** `plan-canvas`/`ui-canvas` (servidores locais),
+  scripts de worktrees/loops (`orchestrate-worktrees.js`,
+  `worktree-lifecycle.js`), `dmux-workflows` (tmux externo), GAN
+  planner/generator/evaluator como pipeline executável, `orchestration-status`.
+- **Dependências externas de alguns comandos/agentes/skills portados:**
+  - `docs-lookup`/`documentation-lookup` precisam do MCP `context7`
+    (`ocm mcp add context7`);
+  - `e2e-runner`/`browser-qa`/`ui-demo` precisam do MCP `playwright`
+    (`ocm mcp add playwright`) ou similar;
+  - `deep-research` usa MCPs firecrawl/exa; `jira-integration` usa MCP Jira;
+    várias skills de domínio dependem de serviços externos (fal.ai, Stripe,
+    etc.) e só funcionam quando o MCP/API correspondente é conectado;
+  - comandos/skills que ainda referenciam scripts ou caminhos `~/.claude/...`/
+    `.claude/...` (ex.: `plan-canvas`, `ui-canvas`, `sessions`, `learn`,
+    `evolve`, `instinct-*`) precisam de adaptação/port dos scripts
+    correspondentes;
+  - o `ocm doctor` já recomenda `context7`/`playwright` quando faltam.
 - **Adapters nativos do ECC** para Claude Code, Codex, Cursor, Qoder, Kimi
   Code, Gemini, Zed, Copilot, Antigravity, Qwen etc. (o OCM é focado em
   OpenCode 2).
 
 Esses itens continuam no roadmap caso queira paridade também de runtime. Para o
-uso em OpenCode 2 + DeepSeek, o OCM já cobre todos os agentes, skills e comandos
-do ECC, com permissões isoladas, Computer Use, segurança/pentest, geração de
-imagens e MCPs gerenciados.
+uso em OpenCode 2 + DeepSeek, o OCM já cobre todos os agentes, skills, comandos
+e rules do ECC, com hooks de guardrail, perfis de contexto, permissões
+isoladas, Computer Use, segurança/pentest, geração de imagens e MCPs
+gerenciados.

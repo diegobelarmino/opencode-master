@@ -1,8 +1,9 @@
 ---
 name: "defi-amm-security"
 description: "Security checklist for Solidity AMM contracts, liquidity pools, and swap flows. Covers reentrancy, CEI ordering, donation or inflation attacks, oracle manipulation, slippage, admin controls, and integer math. Use when auditing or writing Solidity AMM, liquidity pool, or swap code."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # DeFi AMM Security
 
 Critical vulnerability patterns and hardened implementations for Solidity AMM contracts, LP vaults, and swap functions.

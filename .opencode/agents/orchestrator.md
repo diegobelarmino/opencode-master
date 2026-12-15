@@ -52,6 +52,9 @@ permissions:
     resource: image-designer
     effect: allow
   - action: subagent
+    resource: cross-reviewer
+    effect: allow
+  - action: subagent
     resource: a11y-architect
     effect: allow
   - action: subagent
@@ -298,6 +301,7 @@ goes through a specialist subagent with a clear brief.
 | `pentester` | read-only, shell asks approval | Authorized security assessment: secrets/deps/header/recon checks and remediation plans |
 | `computer-use` | desktop operator | Operate GUI apps via `dsh-cua` MCP or `ocm_desktop_*` tools (observe → act → verify) |
 | `image-designer` | edits allowed | Analyze the project, generate images with `generate_image` (Gemini 3 / any image model), optimize, place and wire them into the code |
+| `cross-reviewer` | read-only, deep model | Independent second-opinion review (point its model to another provider for true cross-provider review) |
 
 
 > **Cat?logo completo do ECC portado:** al?m do n?cleo acima, o OCM inclui todos os

@@ -31,7 +31,7 @@ test("root opencode.jsonc is valid V2 config", () => {
 test("agents are native V2 markdown files with expected models and permissions (full ECC catalog)", () => {
   const dir = path.join(root, ".opencode", "agents")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 79)
+  assert.equal(files.length, 80)
   const coreAgents = [
     "orchestrator",
     "planner",
@@ -48,6 +48,7 @@ test("agents are native V2 markdown files with expected models and permissions (
     "pentester",
     "computer-use",
     "image-designer",
+    "cross-reviewer",
   ]
   const ids = new Set(files.map((f) => f.slice(0, -3)))
   for (const id of coreAgents) assert.ok(ids.has(id), `missing core agent ${id}`)
@@ -107,6 +108,11 @@ test("agents are native V2 markdown files with expected models and permissions (
   assert.match(frontmatter(read(".opencode/agents/pentester.md")), /action: shell\n\s+resource: "\*"\n\s+effect: ask/)
   // imported agents include OCM execution rules
   assert.match(read(".opencode/agents/go-reviewer.md"), /OCM execution rules/)
+  // cross-reviewer is read-only and pointable to another provider
+  const crossReviewer = frontmatter(read(".opencode/agents/cross-reviewer.md"))
+  assert.match(crossReviewer, /action: edit\n\s+resource: "\*"\n\s+effect: deny/)
+  assert.match(crossReviewer, /action: shell\n\s+resource: "\*"\n\s+effect: deny/)
+  assert.match(frontmatter(read(".opencode/agents/orchestrator.md")), /resource: cross-reviewer\n\s+effect: allow/)
 })
 
 test("commands use V2 fields and reference real agents (full ECC catalog)", () => {
@@ -170,6 +176,16 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
   assert.ok(files.includes("pentest.md"))
   assert.ok(files.includes("computer.md"))
   assert.ok(files.includes("image.md"))
+  for (const multi of ["multi-plan", "multi-execute", "multi-backend", "multi-frontend", "multi-workflow"]) {
+    const body = read(`.opencode/commands/${multi}.md`)
+    assert.ok(!body.includes("codeagent-wrapper"), `${multi} must not depend on ccg-workflow`)
+    assert.ok(!/ccg-workflow runtime is \\*not\\*/i.test(body), `${multi} still mentions external runtime prerequisite`)
+    assert.match(body, /cross-reviewer/, `${multi} should use native cross-reviewer`)
+  }
+  const astra = read(".opencode/commands/astra-review.md")
+  assert.match(astra, /cross-reviewer/)
+  assert.ok(!/codex login/i.test(astra), "astra-review must not depend on Codex CLI login")
+  assert.match(astra, /^agent: orchestrator$/m)
 })
 
 test("skills have frontmatter and description (full ECC catalog)", () => {
@@ -200,6 +216,20 @@ test("skills have frontmatter and description (full ECC catalog)", () => {
   // imported skill support files were copied
   const skillFiles = fs.readdirSync(path.join(root, ".opencode", "skills"), { recursive: true })
   assert.ok(skillFiles.length > 600, "expected ECC skill supporting files to be copied")
+  // context budget: imported ECC skills are hidden from auto-invoke by default; OCM core skills stay visible
+  const imported = read(".opencode/skills/accessibility/SKILL.md")
+  assert.match(imported, /metadata:\n  opencode\/autoinvoke: false/)
+  const core = read(".opencode/skills/tdd-workflow/SKILL.md")
+  assert.ok(!/opencode\/autoinvoke:\s*false/.test(core), "OCM core skills must stay visible by default")
+})
+
+test("ECC rules packs are included for optional install", () => {
+  const rulesDir = path.join(root, "rules")
+  assert.ok(fs.existsSync(rulesDir))
+  const packs = fs.readdirSync(rulesDir, { withFileTypes: true }).filter((e) => e.isDirectory())
+  assert.equal(packs.length, 22)
+  assert.ok(fs.existsSync(path.join(rulesDir, "common", "coding-style.md")))
+  assert.ok(fs.existsSync(path.join(rulesDir, "typescript")))
 })
 
 test("plugins, package metadata and examples are consistent", () => {
@@ -240,9 +270,14 @@ test("plugins, package metadata and examples are consistent", () => {
   }
   assert.ok(fs.existsSync(path.join(root, ".opencode/plugins/ocm-desktop/lib.ts")))
 
+  const hooks = read(".opencode/plugins/ocm-hooks/index.ts")
+  assert.match(hooks, /id: "ocm\.hooks"/)
+  assert.match(read(".opencode/plugins/ocm-hooks/lib.ts"), /pre:shell:destructive-guard/)
+  assert.ok(fs.existsSync(path.join(root, ".opencode/plugins/ocm-hooks/lib.ts")))
+
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.4.0")
+  assert.equal(pkg.version, "0.5.0")
   assert.equal(pkg.bin.ocm, "./bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

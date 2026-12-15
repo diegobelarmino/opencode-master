@@ -152,9 +152,27 @@ export function doctor(options = {}) {
       if (dsh.available) add("ok", "DeepSeek Harness (dsh)", dsh.version || "installed")
       else add("warn", "DeepSeek Harness (dsh)", "dsh-cua MCP configured but `dsh` was not found (install DeepSeek Harness desktop app and add the dsh command)")
     }
+    const serverNames = new Set(Object.keys(mcp.servers || {}))
+    const hints = []
+    if (!serverNames.has("context7")) hints.push("docs-lookup/documentation-lookup need it: ocm mcp add context7")
+    if (!serverNames.has("playwright") && !serverNames.has("chrome-devtools")) {
+      hints.push("e2e-runner/browser-qa need it: ocm mcp add playwright")
+    }
+    if (hints.length > 0) add("info", "MCP recommendations", hints.join("; "))
   } catch {
     add("warn", "MCP servers", "could not inspect mcp.servers in config")
   }
+
+  add(
+    "info",
+    "Skills profile",
+    `${manifest.skillsProfile || "core"} — use "ocm skills profile full" to auto-advertise all 333 skills; others load via @skill-id`,
+  )
+  if (manifest.rules?.packs?.length) add("ok", "Rules packs", manifest.rules.packs.join(", "))
+  else add("info", "Rules packs", "none installed (optional: ocm rules add common,typescript)")
+  const hookProfile = (process.env.OCM_HOOK_PROFILE || "standard").toLowerCase()
+  const disabledHooks = process.env.OCM_DISABLED_HOOKS ? `; disabled: ${process.env.OCM_DISABLED_HOOKS}` : ""
+  add("info", "Hook profile", `${hookProfile}${disabledHooks} — plugin ocm-hooks guards shell/edit/git actions`)
 
   if (process.env.OCM_SECURITY_ALLOWLIST || process.env.OCM_PENTEST_ALLOWLIST) {
     add("ok", "Security allowlist", "OCM_SECURITY_ALLOWLIST is set")

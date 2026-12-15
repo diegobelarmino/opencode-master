@@ -1,8 +1,9 @@
 ---
 name: "homelab-network-readiness"
 description: "Readiness checklist for homelab VLAN segmentation, local DNS filtering (Pi-hole, AdGuard Home), and WireGuard-style remote access. Use when planning or reviewing home network changes — splitting a flat network into trusted, IoT, guest, or management VLANs, moving DHCP to a local resolver, or adding VPN access — before changing router, firewall, DHCP, or VPN configuration."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Homelab Network Readiness
 
 Use this skill before changing a home or small-lab network that mixes VLANs,

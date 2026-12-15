@@ -1,8 +1,9 @@
 ---
 name: "springboot-patterns"
 description: "Spring Boot architecture patterns, REST API design, layered services, data access, caching, async processing, and logging. Use for Java Spring Boot backend work. Use when building or reviewing a Spring Boot backend — REST layer, services, data access, caching, or async work."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Spring Boot Development Patterns
 
 Spring Boot architecture and API patterns for scalable, production-grade services.

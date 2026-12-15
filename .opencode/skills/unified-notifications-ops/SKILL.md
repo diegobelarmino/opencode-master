@@ -1,8 +1,9 @@
 ---
 name: "unified-notifications-ops"
 description: "Operate notifications as one ECC-native workflow across GitHub, Linear, desktop alerts, hooks, and connected communication surfaces. Use when the real problem is alert routing, deduplication, escalation, or inbox collapse."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Unified Notifications Ops
 
 Use this skill when the real problem is not a missing ping. The real problem is a fragmented notification system.

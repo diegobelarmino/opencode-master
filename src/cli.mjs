@@ -8,6 +8,13 @@ import { readConfig } from "./config.mjs"
 import { addMcpServers, inspectMcpConfig, removeMcpServers } from "./mcp.mjs"
 import { MCP_CATALOG, mcpCatalogList } from "./mcp-catalog.mjs"
 import { detectAllTools } from "./tools.mjs"
+import { addRules, listRulePacks, removeRules } from "./rules.mjs"
+import {
+  SKILL_PROFILES,
+  applySkillsProfile,
+  listInstalledSkills,
+  setSkillsEnabled,
+} from "./skills.mjs"
 
 const BOOLEAN_FLAGS = new Set([
   "dry-run",
@@ -39,6 +46,7 @@ const VALUE_FLAGS = new Set([
   "reasoning-field",
   "mcp",
   "image-model",
+  "skills-profile",
 ])
 
 function camel(name) {
@@ -97,6 +105,8 @@ Commands:
   uninstall     Remove files/config entries managed by OCM
   doctor        Check the installation, config, MCP and provider environment
   mcp           Manage curated MCP servers (list, add, remove)
+  rules         Manage optional ECC rules packs (list, add, remove)
+  skills        Control skill visibility/context profile (list, profile, enable, disable)
   tools         Detect installed external security and computer-use tools
   list          List the bundled agents, commands and skills
   models        Show provider presets and their default models
@@ -115,6 +125,7 @@ install options:
   --deep-model <ref>         Model for planner, architect and pentester
   --image-model <ref>        Default image model (default: google/gemini-3-pro-image)
   --no-image-model           Do not write experimental.image_generate.model
+  --skills-profile <p>       minimal | core (default) | full — which skills are auto-advertised
   --inherit-model            Remove pinned models so agents inherit the session model
   --no-config                Do not touch opencode.jsonc
   --with-agents-md           Also manage AGENTS.md in global scope
@@ -133,6 +144,19 @@ mcp options:
   ocm mcp remove <id[,id...]> [--dry-run] [--force]
   Presets: dsh-cua, open-computer-use, playwright, chrome-devtools, context7,
            sequential-thinking, memory, pentest-anything, pentest-method
+
+rules options (optional ECC rules packs):
+  ocm rules list [--json] [--scope global|project] [--dir <path>]
+  ocm rules add <pack[,pack...]> [--dry-run]
+  ocm rules remove <pack[,pack...]> [--dry-run]
+  Packs: common, typescript, python, react, golang, rust, java, ... (see "ocm rules list")
+
+skills options (context budget for the 333 skills):
+  ocm skills list [--json] [--scope global|project] [--dir <path>]
+  ocm skills profile <minimal|core|full> [--dry-run]
+  ocm skills enable <id[,id...]> / disable <id[,id...]> [--dry-run]
+  Profiles: minimal (4 core skills advertised), core (10 OCM skills advertised,
+  ECC skills hidden by default but loadable via @skill-id), full (all 333 advertised)
 
 openai-compatible options:
   --provider-id <id>         Provider id used in providers.<id> (default: custom)
@@ -157,6 +181,8 @@ Examples:
   ocm install --mcp dsh-cua,playwright,pentest-method
   ocm mcp add dsh-cua
   ocm mcp list
+  ocm rules add common,typescript
+  ocm skills profile core
   ocm tools
   ocm doctor
   ocm uninstall --dry-run`
@@ -171,6 +197,7 @@ function printInstall(result) {
   console.log(
     `Image:     ${preset.imageModel ? color.green(preset.imageModel) : color.yellow("not configured (skipped)")}`,
   )
+  console.log(`Skills:    ${color.green(result.manifest?.skillsProfile || "core")} profile (auto-advertised; others loadable via @skill-id)`)
   if (result.inheritModel) console.log(`Models:    ${color.yellow("inherit session model (not pinned)")}`)
   console.log("")
 
@@ -445,6 +472,143 @@ function printTools(json) {
   }
 }
 
+function runRulesCli(positionals, opts) {
+  const sub = positionals[1] || "list"
+  const scopeInfo = resolveScope(opts.scope, opts.dir)
+  const manifest = loadManifest(scopeInfo.manifestFile)
+  if (["list", "ls", "status"].includes(sub)) {
+    const installed = new Set(manifest?.rules?.packs || [])
+    const rows = listRulePacks().map((p) => ({
+      id: p.id,
+      files: p.files,
+      bytes: p.bytes,
+      installed: installed.has(p.id),
+    }))
+    if (opts.json) {
+      console.log(JSON.stringify(rows, null, 2))
+      return 0
+    }
+    console.log(color.bold(`\nRules packs — ${scopeInfo.scope} (${rows.length})\n`))
+    for (const row of rows) {
+      const badge = row.installed ? ok("installed") : color.dim("not installed")
+      console.log(
+        `  ${color.cyan(row.id.padEnd(14))} ${String(row.files).padStart(2)} files ${String(Math.round(row.bytes / 1024)).padStart(3)} KB  ${badge}`,
+      )
+    }
+    console.log("\nAdd packs with: ocm rules add common,typescript")
+    console.log("Rules are appended to the managed AGENTS.md of the chosen scope.")
+    return 0
+  }
+  if (opts.help) {
+    console.log(HELP)
+    return 0
+  }
+  if (sub === "add" || sub === "remove" || sub === "rm") {
+    const packs = positionals
+      .slice(2)
+      .flatMap((arg) => arg.split(/[,\s]+/))
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (packs.length === 0) {
+      console.error(fail(`Missing rules pack id(s). Example: ocm rules ${sub} common,typescript`))
+      return 2
+    }
+    if (!manifest) {
+      console.error(fail(`OCM is not installed in ${scopeInfo.scope} scope. Run \`ocm install\` first.`))
+      return 1
+    }
+    const result =
+      sub === "add"
+        ? addRules(scopeInfo, manifest, packs, { dryRun: Boolean(opts.dryRun) })
+        : removeRules(scopeInfo, manifest, packs, { dryRun: Boolean(opts.dryRun) })
+    if (!opts.dryRun) saveManifest(scopeInfo.manifestFile, manifest)
+    printMcpActions(`OCM rules ${sub} — ${scopeInfo.scope}`, result.actions, Boolean(opts.dryRun))
+    return 0
+  }
+  console.error(fail(`Unknown rules subcommand "${sub}". Use: ocm rules list | add <packs> | remove <packs>`))
+  return 2
+}
+
+function runSkillsCli(positionals, opts) {
+  const sub = positionals[1] || "list"
+  const scopeInfo = resolveScope(opts.scope, opts.dir)
+  const manifest = loadManifest(scopeInfo.manifestFile)
+  if (["list", "ls"].includes(sub)) {
+    const rows = listInstalledSkills(scopeInfo)
+    if (opts.json) {
+      console.log(JSON.stringify(rows.map(({ path: _ignored, ...row }) => row), null, 2))
+      return 0
+    }
+    if (rows.length === 0) {
+      console.log(info(`No skills installed in ${scopeInfo.scope} scope (${scopeInfo.root}). Run \`ocm install\` first.`))
+      return 0
+    }
+    const visible = rows.filter((r) => !r.hidden).length
+    console.log(
+      color.bold(
+        `\nInstalled skills — ${scopeInfo.scope}: ${rows.length} total, ${visible} visible, ${rows.length - visible} hidden (loadable via @skill-id)\n`,
+      ),
+    )
+    for (const row of rows) {
+      const badge = row.hidden ? color.dim("hidden ") : ok("visible")
+      console.log(
+        `  ${badge} ${color.cyan(row.id.padEnd(34))} ${color.dim(row.origin.padEnd(4))} ${row.description.slice(0, 90)}`,
+      )
+    }
+    return 0
+  }
+  if (opts.help) {
+    console.log(HELP)
+    return 0
+  }
+  if (sub === "profile" || sub === "enable" || sub === "disable") {
+    if (!manifest) {
+      console.error(fail(`OCM is not installed in ${scopeInfo.scope} scope. Run \`ocm install\` first.`))
+      return 1
+    }
+    const dryRun = Boolean(opts.dryRun)
+    if (sub === "profile") {
+      const profileName = positionals[2]
+      if (!profileName) {
+        console.error(fail(`Missing profile. Use one of: ${SKILL_PROFILES.join(", ")}`))
+        return 2
+      }
+      if (!SKILL_PROFILES.includes(profileName)) {
+        console.error(fail(`Unknown skills profile "${profileName}". Use one of: ${SKILL_PROFILES.join(", ")}`))
+        return 2
+      }
+      const result = applySkillsProfile(scopeInfo, manifest, profileName, { dryRun })
+      if (!dryRun) saveManifest(scopeInfo.manifestFile, manifest)
+      console.log(color.bold(`\nOCM skills profile — ${scopeInfo.scope}\n`))
+      console.log(`  profile: ${profileName}`)
+      console.log(`  visible: ${result.visible} | hidden: ${result.hidden} | files changed: ${result.changedCount}`)
+      if (dryRun) console.log(color.yellow("\nDry run — no files were written."))
+      else console.log("\nHidden skills remain installed and loadable explicitly via @skill-id or the skill tool.")
+      return 0
+    }
+    const ids = positionals
+      .slice(2)
+      .flatMap((arg) => arg.split(/[,\s]+/))
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (ids.length === 0) {
+      console.error(fail(`Missing skill id(s). Example: ocm skills ${sub} image-generation`))
+      return 2
+    }
+    const result = setSkillsEnabled(scopeInfo, manifest, ids, sub === "enable", { dryRun })
+    if (!dryRun) saveManifest(scopeInfo.manifestFile, manifest)
+    console.log(color.bold(`\nOCM skills ${sub} — ${scopeInfo.scope}\n`))
+    if (result.actions.length === 0) console.log("  unchanged")
+    for (const action of result.actions) {
+      console.log(`  ${ok(action.type)} ${action.rel} — ${action.hidden ? "hidden" : "visible"}`)
+    }
+    if (dryRun) console.log(color.yellow("\nDry run — no files were written."))
+    return 0
+  }
+  console.error(fail(`Unknown skills subcommand "${sub}". Use: ocm skills list | profile <minimal|core|full> | enable <ids> | disable <ids>`))
+  return 2
+}
+
 export async function runCli(argv) {
   let parsed
   try {
@@ -499,6 +663,12 @@ export async function runCli(argv) {
       }
       case "mcp": {
         return runMcpCli(positionals, opts)
+      }
+      case "rules": {
+        return runRulesCli(positionals, opts)
+      }
+      case "skills": {
+        return runSkillsCli(positionals, opts)
       }
       case "tools": {
         if (opts.help) {

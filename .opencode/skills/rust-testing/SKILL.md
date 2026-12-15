@@ -1,8 +1,9 @@
 ---
 name: "rust-testing"
 description: "Rust testing patterns including unit tests, integration tests, async testing, property-based testing, mocking, and coverage. Follows TDD methodology. Use when writing Rust tests — unit, integration, async, property-based, or coverage."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Rust Testing Patterns
 
 Comprehensive Rust testing patterns for writing reliable, maintainable tests following TDD methodology.

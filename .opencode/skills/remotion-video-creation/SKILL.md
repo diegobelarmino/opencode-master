@@ -1,8 +1,9 @@
 ---
 name: "remotion-video-creation"
 description: "Best practices for Remotion - Video creation in React. 29 domain-specific rules covering 3D, animations, audio, captions, charts, transitions, and more. Use when building video in React with Remotion — animations, audio, captions, charts, or transitions."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 ## When to use
 
 Use this skills whenever you are dealing with Remotion code to obtain the domain-specific knowledge.

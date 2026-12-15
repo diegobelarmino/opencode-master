@@ -1,8 +1,9 @@
 ---
 name: "homelab-wireguard-vpn"
 description: "WireGuard VPN server setup, peer configuration, key generation, split tunneling vs full tunnel routing, and remote access to a home network from mobile and laptop clients. Use when setting up WireGuard for remote access to a home network, or deciding between split and full tunnel routing."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Homelab WireGuard VPN
 
 WireGuard is a fast, modern VPN protocol. It is the right choice for remote access to a

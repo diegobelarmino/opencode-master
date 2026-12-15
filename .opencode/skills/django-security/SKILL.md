@@ -1,8 +1,9 @@
 ---
 name: "django-security"
 description: "Django security best practices, authentication, authorization, CSRF protection, SQL injection prevention, XSS prevention, and secure deployment configurations. Use when reviewing Django authentication, authorization, input handling, or deployment settings."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Django Security Best Practices
 
 Comprehensive security guidelines for Django applications to protect against common vulnerabilities.

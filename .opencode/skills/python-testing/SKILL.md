@@ -1,8 +1,9 @@
 ---
 name: "python-testing"
 description: "Python testing strategies using pytest, TDD methodology, fixtures, mocking, parametrization, and coverage requirements. Use when writing pytest tests — fixtures, mocks, parametrization, or coverage."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Python Testing Patterns
 
 Comprehensive testing strategies for Python applications using pytest, TDD methodology, and best practices.

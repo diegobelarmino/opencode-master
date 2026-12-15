@@ -1,8 +1,9 @@
 ---
 name: "orch-change-feature"
 description: "Orchestrate altering an existing, working feature to new desired behavior — update its tests to the new spec, change the implementation to match, review, and gated commit. Use when behavior is not broken but should be different."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # orch-change-feature
 
 Actor · action · target: **orch · change · feature**. Thin wrapper over the

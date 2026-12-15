@@ -1,8 +1,9 @@
 ---
 name: "network-interface-health"
 description: "Diagnose interface errors, drops, CRCs, duplex mismatches, flapping, speed negotiation issues, and counter trends on routers, switches, and Linux hosts. Use when an interface shows errors, drops, CRCs, flapping, or a duplex or speed mismatch."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Network Interface Health
 
 Use this skill when a network symptom might be caused by a physical link, switch

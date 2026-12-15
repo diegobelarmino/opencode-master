@@ -1,8 +1,9 @@
 ---
 name: "error-handling"
 description: "Patterns for robust error handling across TypeScript, Python, and Go. Covers typed errors, error boundaries, retries, circuit breakers, and user-facing error messages. Use when designing error types, retries, circuit breakers, or user-facing failure messages in TypeScript, Python, or Go."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Error Handling Patterns
 
 Consistent, robust error handling patterns for production applications.

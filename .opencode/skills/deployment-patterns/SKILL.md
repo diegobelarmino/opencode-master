@@ -1,8 +1,9 @@
 ---
 name: "deployment-patterns"
 description: "Deployment workflows, CI/CD pipeline patterns, Docker containerization, health checks, rollback strategies, and production readiness checklists for web applications. Use when setting up CI/CD, containerizing an app, or checking production readiness before a release."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Deployment Patterns
 
 Production deployment workflows and CI/CD best practices.

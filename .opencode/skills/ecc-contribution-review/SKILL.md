@@ -1,8 +1,9 @@
 ---
 name: "ecc-contribution-review"
 description: "Prepare an ECC skill contribution for review by organizing repository, install-surface, cross-harness, validation, security, and commit observations into a local proposal. Use when preparing a skill contribution for review."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # ECC Skill Contribution Review Packet
 
 Use this workflow to prepare skill contribution observations for maintainer review.

@@ -1,8 +1,9 @@
 ---
 name: "hermes-imports"
 description: "Convert local Hermes operator workflows into sanitized ECC skills and release-pack artifacts. Use when preparing a Hermes workflow for public ECC reuse without leaking private workspace state, credentials, or local-only paths."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Hermes Imports
 
 Use this skill when turning a repeated Hermes workflow into something safe to ship in ECC.

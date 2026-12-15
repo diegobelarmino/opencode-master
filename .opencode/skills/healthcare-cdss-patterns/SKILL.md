@@ -1,8 +1,9 @@
 ---
 name: "healthcare-cdss-patterns"
 description: "Clinical Decision Support System (CDSS) development patterns. Drug interaction checking, dose validation, clinical scoring (NEWS2, qSOFA), alert severity classification, and integration into EMR workflows. Use when building clinical decision support — drug interaction checks, dose validation, clinical scoring, or alert severity."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Healthcare CDSS Development Patterns
 
 Patterns for building Clinical Decision Support Systems that integrate into EMR workflows. CDSS modules are patient safety critical — zero tolerance for false negatives.

@@ -94,6 +94,20 @@ aprimoradas. Todos os subagentes portados estão liberados no orquestrador.
 Alguns comandos avançados do ECC (ex.: `multi-*`, `plan-canvas`) ainda dependem
 de runtimes externos opcionais — veja `docs/ECC-PARITY.md`.
 
+## Guardrails, rules packs e perfis de skills
+
+- **Hooks (`ocm-hooks`):** bloqueiam comandos shell catastróficos, force
+  push/reset --hard/clean -f, escrita em `.env`/`.git`, segredos em shell ou
+  arquivos (perfil padrão `standard`; `strict` adiciona bloqueio de exclusão
+  recursiva e escalação de privilégio). Configure com `OCM_HOOK_PROFILE` e
+  `OCM_DISABLED_HOOKS`. Se um hook bloquear, não tente contornar sem aprovação do
+  usuário.
+- **Rules packs opcionais:** `ocm rules list|add|remove <packs>` adiciona blocos
+  gerenciados no `AGENTS.md` (ex.: `common`, `typescript`).
+- **Perfil de skills:** `ocm skills list|profile|enable|disable` controla quais
+  skills são auto-anunciadas (padrão `core`: 10 skills OCM visíveis; as 323
+  skills ECC ficam ocultas mas continuam carregáveis via `@skill-id`).
+
 ## Git and safety
 
 - Do not commit, push, or rewrite history unless the user asks.

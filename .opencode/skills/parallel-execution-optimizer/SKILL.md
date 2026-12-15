@@ -1,8 +1,9 @@
 ---
 name: "parallel-execution-optimizer"
 description: "Speed up a task by turning it into a dependency graph of parallel lanes with a lane matrix, batched reads and checks, write surfaces isolated by file, worktree, branch, or service, and a final verification table. Use when the user wants a task done much faster through parallel work, concurrent agents, batched tool calls, isolated worktrees, many independent verification lanes, or bounded homogeneous work that reuses shared preparation while record operations remain sequential, without losing correctness."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # Parallel Execution Optimizer
 
 Use this skill when speed comes from doing independent work at the same time:

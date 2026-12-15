@@ -1,8 +1,9 @@
 ---
 name: "orch-refine-code"
 description: "Orchestrate a behavior-preserving refactor — confirm tests are green, restructure without changing behavior, keep tests green, review, and gated commit. Use when the structure should improve but behavior must not change."
+metadata:
+  opencode/autoinvoke: false
 ---
-
 # orch-refine-code
 
 Actor · action · target: **orch · refine · code**. Thin wrapper over the shared

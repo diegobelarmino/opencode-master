@@ -1,7 +1,7 @@
 import { doctor } from "./doctor.mjs"
 import { install, loadManifest, packageVersion, saveManifest, uninstall } from "./install.mjs"
 import { buildCatalog } from "./catalog.mjs"
-import { PROVIDER_PRESETS } from "./presets.mjs"
+import { DEFAULT_IMAGE_MODEL, IMAGE_MODEL_EXAMPLES, PROVIDER_PRESETS } from "./presets.mjs"
 import { resolveScope } from "./paths.mjs"
 import { color, fail, info, ok, warn } from "./fs-utils.mjs"
 import { readConfig } from "./config.mjs"
@@ -16,6 +16,7 @@ const BOOLEAN_FLAGS = new Set([
   "no-config",
   "with-agents-md",
   "disabled",
+  "no-image-model",
   "json",
   "help",
   "version",
@@ -37,6 +38,7 @@ const VALUE_FLAGS = new Set([
   "output-limit",
   "reasoning-field",
   "mcp",
+  "image-model",
 ])
 
 function camel(name) {
@@ -111,11 +113,19 @@ install options:
                              openai-compatible, ollama, anthropic, openai
   --model <provider/model>   Standard model for most agents
   --deep-model <ref>         Model for planner, architect and pentester
+  --image-model <ref>        Default image model (default: google/gemini-3-pro-image)
+  --no-image-model           Do not write experimental.image_generate.model
   --inherit-model            Remove pinned models so agents inherit the session model
   --no-config                Do not touch opencode.jsonc
   --with-agents-md           Also manage AGENTS.md in global scope
   --mcp <ids>                Comma-separated MCP presets to add (see "ocm mcp list")
   --force                    Overwrite files not created by OCM
+
+image models (generate_image):
+  google/gemini-3-pro-image          Gemini 3 Pro Image (Nano Banana Pro) — default
+  google/gemini-3.1-flash-image      Gemini 3.1 Flash Image (Nano Banana 2)
+  openai/gpt-image-2                 OpenAI GPT Image 2
+  xai/grok-imagine-image-2.0         xAI Grok Imagine 2.0
 
 mcp options:
   ocm mcp list [--json] [--scope global|project] [--dir <path>]
@@ -143,6 +153,7 @@ Examples:
     --base-url https://gateway.example.com/v1 --api-key-env GATEWAY_API_KEY \\
     --model gateway/deepseek-v4.1 --model-id deepseek-v4.1
   ocm install --provider ollama --model ollama/qwen3-coder
+  ocm install --image-model google/gemini-3-pro-image
   ocm install --mcp dsh-cua,playwright,pentest-method
   ocm mcp add dsh-cua
   ocm mcp list
@@ -157,6 +168,9 @@ function printInstall(result) {
   console.log(`Provider:  ${preset.label}`)
   console.log(`Standard:  ${color.green(models.standard)}`)
   console.log(`Deep:      ${color.green(models.deep)}`)
+  console.log(
+    `Image:     ${preset.imageModel ? color.green(preset.imageModel) : color.yellow("not configured (skipped)")}`,
+  )
   if (result.inheritModel) console.log(`Models:    ${color.yellow("inherit session model (not pinned)")}`)
   console.log("")
 
@@ -288,9 +302,15 @@ function printModels(json) {
     console.log(`  ${color.cyan(name)} — ${preset.label}`)
     console.log(`    standard: ${std}`)
     console.log(`    deep:     ${deep}`)
+    console.log(`    image:    ${preset.image || DEFAULT_IMAGE_MODEL}`)
     if (preset.env?.length) console.log(`    env:      ${preset.env.join(", ")}`)
     if (preset.notes) console.log(color.dim(`    note:     ${preset.notes}`))
   }
+  console.log(color.bold("\nImage generation models (experimental.image_generate.model)\n"))
+  for (const item of IMAGE_MODEL_EXAMPLES) {
+    console.log(`  ${color.cyan(item.id.padEnd(36))} ${item.label}`)
+  }
+  console.log(color.dim("\n  Connect the provider (/connect or API key env) so the generate_image tool becomes available."))
   console.log("")
 }
 

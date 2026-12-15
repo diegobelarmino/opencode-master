@@ -1,7 +1,7 @@
 {
   "name": "opencode-master",
-  "version": "0.2.0",
-  "description": "OCM — complete multi-agent system for OpenCode 2: orchestration, computer-use, security/pentest toolkit, skills and MCP presets, tuned for DeepSeek and other LLMs.",
+  "version": "0.3.0",
+  "description": "OCM — complete multi-agent system for OpenCode 2: orchestration, computer-use, project-aware image generation, security/pentest toolkit, skills and MCP presets, tuned for DeepSeek and other LLMs.",
   "type": "module",
   "license": "MIT",
   "author": "Diego Belarmino",
@@ -25,7 +25,9 @@
     "computer-use",
     "mcp",
     "security",
-    "pentest"
+    "pentest",
+    "image-generation",
+    "gemini"
   ],
   "bin": {
     "ocm": "./bin/ocm.mjs"

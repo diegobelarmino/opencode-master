@@ -2,12 +2,20 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { resolvePreset } from "../src/presets.mjs"
 
-test("default preset targets OpenCode Go DeepSeek V4.1", () => {
+test("default preset targets OpenCode Go DeepSeek V4.1 and Gemini 3 Pro Image", () => {
   const preset = resolvePreset({})
   assert.equal(preset.name, "opencode-go")
   assert.equal(preset.standard, "opencode-go/deepseek-v4.1-flash")
   assert.equal(preset.deep, "opencode-go/deepseek-v4-pro")
+  assert.equal(preset.imageModel, "google/gemini-3-pro-image")
   assert.equal(preset.providerEntry, null)
+})
+
+test("image model can be overridden or skipped", () => {
+  assert.equal(resolvePreset({ imageModel: "google/gemini-3.1-flash-image" }).imageModel, "google/gemini-3.1-flash-image")
+  assert.equal(resolvePreset({ provider: "openai" }).imageModel, "openai/gpt-image-2")
+  assert.equal(resolvePreset({ noImageModel: true }).imageModel, null)
+  assert.throws(() => resolvePreset({ imageModel: "badmodel" }), /Invalid --image-model/)
 })
 
 test("deepseek preset uses official provider env", () => {
@@ -32,6 +40,7 @@ test("ollama requires a model", () => {
   const preset = resolvePreset({ provider: "ollama", model: "ollama/qwen3-coder" })
   assert.equal(preset.standard, "ollama/qwen3-coder")
   assert.equal(preset.deep, "ollama/qwen3-coder")
+  assert.equal(preset.imageModel, "google/gemini-3-pro-image")
 })
 
 test("openai-compatible builds provider entry", () => {

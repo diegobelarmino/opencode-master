@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Image generation configuration (OpenCode 2.2+ experimental generate_image tool).
+  // Install with: ocm install --image-model google/gemini-3-pro-image
+  // The tool appears when a connected provider exposes an image model.
+  // Connect the provider with /connect or an API key env:
+  //   Google: GEMINI_API_KEY (or GOOGLE_API_KEY)
+  //   OpenAI: OPENAI_API_KEY
+  //   xAI:    XAI_API_KEY
+  "experimental": {
+    "todo": true,
+    "subagent_depth": 2,
+    "image_generate": {
+      // Gemini 3 Pro Image (Nano Banana Pro) — default
+      // Other options:
+      //   "google/gemini-3.1-flash-image"        Nano Banana 2 (fast)
+      //   "google/gemini-3.1-flash-lite-image"   Nano Banana 2 Lite
+      //   "openai/gpt-image-2"                   OpenAI GPT Image 2
+      //   "xai/grok-imagine-image-2.0"           xAI Grok Imagine 2.0
+      "model": "google/gemini-3-pro-image"
+    }
+  }
+}

@@ -203,6 +203,9 @@ export function install(options = {}) {
       { path: ["model"], value: preset.standard },
       { path: ["default_agent"], value: DEFAULT_AGENT },
     ]
+    if (preset.imageModel) {
+      edits.push({ path: ["experimental", "image_generate", "model"], value: preset.imageModel })
+    }
     if (preset.providerEntry && preset.providerId) {
       // Merge into an existing custom provider entry if one is already present.
       const priorProvider = getPath(originalData, ["providers", preset.providerId])
@@ -258,6 +261,7 @@ export function install(options = {}) {
     provider: preset.name,
     providerId: preset.providerId || null,
     models,
+    imageModel: preset.imageModel || null,
     inheritModel,
     env: preset.env,
     createdAt: prevManifest?.createdAt || new Date().toISOString(),
@@ -365,6 +369,21 @@ export function uninstall(options = {}) {
     const prevPaths = Object.values(manifest.previousConfig || {}).map((e) => e.path || [])
     const touchedProviders = prevPaths.some((p) => p[0] === "providers")
     const touchedMcp = prevPaths.some((p) => p[0] === "mcp")
+    const touchedImage = prevPaths.some((p) => p[0] === "experimental" && p[1] === "image_generate")
+    if (changed && touchedImage) {
+      let parsedImage = parse(configState.text, [], { allowTrailingComma: true })
+      if (
+        parsedImage?.experimental?.image_generate &&
+        typeof parsedImage.experimental.image_generate === "object" &&
+        Object.keys(parsedImage.experimental.image_generate).length === 0
+      ) {
+        applyDelete(configState, ["experimental", "image_generate"])
+        parsedImage = parse(configState.text, [], { allowTrailingComma: true })
+      }
+      if (parsedImage?.experimental && typeof parsedImage.experimental === "object" && Object.keys(parsedImage.experimental).length === 0) {
+        applyDelete(configState, ["experimental"])
+      }
+    }
     if (changed && touchedProviders) {
       const parsedProviders = parse(configState.text, [], { allowTrailingComma: true })
       if (

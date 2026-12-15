@@ -48,6 +48,9 @@ permissions:
   - action: subagent
     resource: computer-use
     effect: allow
+  - action: subagent
+    resource: image-designer
+    effect: allow
 ---
 
 # OCM Orchestrator
@@ -102,6 +105,7 @@ goes through a specialist subagent with a clear brief.
 | `doc-updater` | edits allowed | Keep docs, examples, and changelogs in sync with code |
 | `pentester` | read-only, shell asks approval | Authorized security assessment: secrets/deps/header/recon checks and remediation plans |
 | `computer-use` | desktop operator | Operate GUI apps via `dsh-cua` MCP or `ocm_desktop_*` tools (observe → act → verify) |
+| `image-designer` | edits allowed | Analyze the project, generate images with `generate_image` (Gemini 3 / any image model), optimize, place and wire them into the code |
 
 ## Workflow
 
@@ -120,6 +124,9 @@ goes through a specialist subagent with a clear brief.
   `ocm_security_audit`, then allowlisted recon; route fixes to `implementer`).
 - **Desktop/app task** → `computer-use` (requires user authorization for the
   apps involved; respects consent prompts and safety rules).
+- **Visual asset / image request** → `image-designer` (analyzes project,
+  chooses placement/spec, generates with `generate_image`, inspects with vision,
+  optimizes and wires it into the code).
 
 ### 2. Brief template for every subagent
 

@@ -57,7 +57,7 @@ test("project install creates agents, commands, skills, plugin, config and AGENT
 
   const agentsDir = path.join(project, ".opencode", "agents")
   const agentFiles = fs.readdirSync(agentsDir).filter((f) => f.endsWith(".md"))
-  assert.equal(agentFiles.length, 14)
+  assert.equal(agentFiles.length, 15)
   assert.ok(fs.existsSync(path.join(project, ".opencode", "commands", "orchestrate.md")))
   assert.ok(fs.existsSync(path.join(project, ".opencode", "skills", "deepseek-playbook", "SKILL.md")))
   assert.ok(fs.existsSync(path.join(project, ".opencode", "plugins", "ocm", "index.ts")))
@@ -77,6 +77,7 @@ test("project install creates agents, commands, skills, plugin, config and AGENT
   const config = readJsonc(path.join(project, "opencode.jsonc"))
   assert.equal(config.model, "opencode-go/deepseek-v4.1-flash")
   assert.equal(config.default_agent, "orchestrator")
+  assert.equal(config.experimental.image_generate.model, "google/gemini-3-pro-image")
   assert.equal(config.mcp.servers.demo.url, "https://example.com/mcp")
 
   const agentsMd = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8")
@@ -88,6 +89,7 @@ test("project install creates agents, commands, skills, plugin, config and AGENT
   assert.equal(doctorRes.ok, true)
   assert.ok(doctorRes.checks.some((c) => c.name === "Default agent" && c.status === "ok"))
   assert.ok(doctorRes.checks.some((c) => c.name === "Default model" && c.detail === "opencode-go/deepseek-v4.1-flash"))
+  assert.ok(doctorRes.checks.some((c) => c.name === "Image model" && c.detail.startsWith("google/gemini-3-pro-image")))
 })
 
 test("reinstall is idempotent and uninstall restores previous state", (t) => {
@@ -101,7 +103,7 @@ test("reinstall is idempotent and uninstall restores previous state", (t) => {
   assert.equal(second.actions.filter((a) => a.type === "create" || a.type === "update").length, 0)
 
   const un = uninstall({ scope: "project", dir: project })
-  assert.equal(un.manifest.version, "0.2.0")
+  assert.equal(un.manifest.version, "0.3.0")
   assert.ok(!fs.existsSync(path.join(project, ".opencode", "agents", "orchestrator.md")))
   assert.ok(!fs.existsSync(path.join(project, ".opencode", ".ocm-manifest.json")))
   assert.ok(!fs.existsSync(path.join(project, ".opencode", "plugins", "ocm", "index.ts")))
@@ -113,6 +115,7 @@ test("reinstall is idempotent and uninstall restores previous state", (t) => {
   const restored = readJsonc(path.join(project, "opencode.jsonc"))
   assert.equal(restored.model, "old/model")
   assert.equal(restored.default_agent, undefined)
+  assert.equal(restored.experimental, undefined, "empty experimental container should be pruned on uninstall")
   assert.deepEqual(restored.mcp.servers, {})
   assert.match(fs.readFileSync(path.join(project, "opencode.jsonc"), "utf8"), /keep/)
 })
@@ -160,6 +163,24 @@ test("inherit-model removes pinned models from all agents", (t) => {
     const { data } = parseFrontmatter(fs.readFileSync(path.join(project, ".opencode", "agents", file), "utf8"))
     assert.equal(data.model, undefined, `${file} should inherit the session model`)
   }
+  const config = readJsonc(path.join(project, "opencode.jsonc"))
+  assert.equal(config.experimental.image_generate.model, "google/gemini-3-pro-image")
+})
+
+test("image model can be customized or skipped", (t) => {
+  const project = tempDir(t)
+  install({ scope: "project", dir: project, imageModel: "google/gemini-3.1-flash-image" })
+  let config = readJsonc(path.join(project, "opencode.jsonc"))
+  assert.equal(config.experimental.image_generate.model, "google/gemini-3.1-flash-image")
+  const doctorRes = doctor({ scope: "project", dir: project })
+  assert.ok(doctorRes.checks.some((c) => c.name === "Image model" && c.detail.startsWith("google/gemini-3.1-flash-image")))
+
+  const project2 = tempDir(t)
+  install({ scope: "project", dir: project2, noImageModel: true })
+  config = readJsonc(path.join(project2, "opencode.jsonc"))
+  assert.equal(config.experimental, undefined)
+  const doctor2 = doctor({ scope: "project", dir: project2 })
+  assert.ok(doctor2.checks.some((c) => c.name === "Image model" && c.status === "info"))
 })
 
 test("openai-compatible provider writes providers config and doctor validates it", (t) => {
@@ -226,14 +247,14 @@ test("CLI works end-to-end in global scope with isolated home", (t) => {
 
   const version = cli(["version"], { env })
   assert.equal(version.status, 0)
-  assert.match(version.stdout, /opencode-master 0\.2\.0/)
+  assert.match(version.stdout, /opencode-master 0\.3\.0/)
 
   const list = cli(["list", "--json"], { env })
   assert.equal(list.status, 0)
   const catalog = JSON.parse(list.stdout)
-  assert.equal(catalog.agents.length, 14)
-  assert.equal(catalog.commands.length, 12)
-  assert.equal(catalog.skills.length, 9)
+  assert.equal(catalog.agents.length, 15)
+  assert.equal(catalog.commands.length, 13)
+  assert.equal(catalog.skills.length, 10)
 
   const models = cli(["models", "--json"], { env })
   assert.equal(models.status, 0)
@@ -253,6 +274,7 @@ test("CLI works end-to-end in global scope with isolated home", (t) => {
   const config = readJsonc(path.join(configRoot, "opencode.jsonc"))
   assert.equal(config.model, "opencode-go/deepseek-v4.1-flash")
   assert.equal(config.default_agent, "orchestrator")
+  assert.equal(config.experimental.image_generate.model, "google/gemini-3-pro-image")
 
   const doctorRes = cli(["doctor", "--scope", "global", "--json"], { env })
   assert.equal(doctorRes.status, 0, doctorRes.stdout + doctorRes.stderr)

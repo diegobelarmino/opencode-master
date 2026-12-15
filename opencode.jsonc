@@ -7,7 +7,12 @@
   "default_agent": "orchestrator",
   "experimental": {
     "todo": true,
-    "subagent_depth": 2
+    "subagent_depth": 2,
+    // Default image model for the built-in generate_image tool.
+    // Gemini 3 Pro Image (Nano Banana Pro); override per task or with --image-model.
+    "image_generate": {
+      "model": "google/gemini-3-pro-image"
+    }
   },
   "permissions": [
     // Keep human approval for remote/history-destructive git operations.

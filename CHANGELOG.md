@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15
+
+- Project-aware image generation: new `image-designer` agent, `/image`
+  command and `image-generation` skill. The agent analyzes the project
+  (framework, asset layout, design tokens, target slot), defines placement,
+  dimensions, format, palette, prompt and alt text, generates with OpenCode's
+  built-in `generate_image` tool, inspects the result with vision (`read`),
+  optimizes, places the asset at the exact project path and wires references,
+  dimensions, loading and metadata into the code.
+- Image model configuration: `experimental.image_generate.model` now managed
+  by the installer. Default `google/gemini-3-pro-image` (Gemini 3 Pro Image /
+  Nano Banana Pro); `--image-model` overrides with any connected image model
+  (`google/gemini-3.1-flash-image`, `google/gemini-3.1-flash-lite-image`,
+  `openai/gpt-image-2`, `xai/grok-imagine-image-2.0`, custom), and
+  `--no-image-model` skips it. `ocm uninstall` restores/removes the config
+  entry cleanly.
+- `ocm doctor` reports the configured image model and warns when the matching
+  API key env is missing; `ocm models` lists image model examples; new example
+  `examples/opencode.image-models.jsonc` and docs `docs/IMAGE-GENERATION.md`.
+- Honest ECC parity audit added in `docs/ECC-PARITY.md` (15 agents vs ECC 72,
+  10 skills vs 328, 13 commands vs 99): OCM is a curated, improved subset with
+  new OpenCode-native capabilities, not a full ECC port; gaps and phased
+  roadmap documented.
+- 15 agents, 13 commands, 10 skills, 3 plugins, 9 MCP presets.
+
 ## 0.2.0 — 2026-12-15
 
 - Computer Use: new `computer-use` agent + `/computer` command + `computer-use`

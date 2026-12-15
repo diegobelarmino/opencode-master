@@ -9,6 +9,7 @@ import { loadManifest } from "./install.mjs"
 import { DEFAULT_AGENT } from "./constants.mjs"
 import { inspectMcpConfig } from "./mcp.mjs"
 import { detectTool } from "./tools.mjs"
+import { IMAGE_MODEL_HINTS } from "./presets.mjs"
 
 function findOpencodeCli() {
   const candidates = []
@@ -107,6 +108,24 @@ export function doctor(options = {}) {
           add("ok", "Default agent", DEFAULT_AGENT)
         } else {
           add("warn", "Default agent", defaultAgent.exists ? `${defaultAgent.value} (expected ${DEFAULT_AGENT})` : "not set")
+        }
+        const imageModel = getPath(state.data, ["experimental", "image_generate", "model"])
+        if (imageModel.exists && imageModel.value) {
+          const modelRef = String(imageModel.value)
+          const provider = modelRef.split("/")[0]
+          const envNames = IMAGE_MODEL_HINTS[provider] || []
+          const hasEnv = envNames.length === 0 || envNames.some((name) => Boolean(process.env[name]))
+          if (hasEnv) {
+            add("ok", "Image model", `${modelRef} (generate_image available)`)
+          } else {
+            add(
+              "warn",
+              "Image model",
+              `${modelRef} — no API key found in this shell (set ${envNames.join(" or ")} or connect the provider with /connect)`,
+            )
+          }
+        } else {
+          add("info", "Image model", "not configured (use --image-model or experimental.image_generate.model)")
         }
         if (manifest.provider === "openai-compatible" && manifest.providerId) {
           const provider = getPath(state.data, ["providers", manifest.providerId])

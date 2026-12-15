@@ -16,6 +16,11 @@ any OpenCode provider/model.
 - **Desktop operator:** `computer-use` — uses the `dsh-cua` MCP (DeepSeek
   V4.1-Flash-1214 Computer Use) when configured, or built-in `ocm_desktop_*`
   tools. Requires `OCM_DESKTOP_CONTROL=1` for control actions.
+- **Image designer:** `image-designer` — analyzes the project, decides placement
+  and specs, generates images with the built-in `generate_image` tool (default
+  `google/gemini-3-pro-image` from `experimental.image_generate.model`, or any
+  connected image model), inspects with vision (`read`), optimizes and wires
+  references into the code. Use `/image <pedido>`.
 - **Briefs are self-contained:** subagents start with fresh context. Include
   goal, verified scope paths, constraints, acceptance checks, and expected
   report format.
@@ -35,6 +40,11 @@ any OpenCode provider/model.
 - Curated MCP servers: `ocm mcp list` — includes `dsh-cua` (official DeepSeek
   Computer Use MCP), `playwright`, `chrome-devtools`, `context7`,
   `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method`.
+- Image generation: `generate_image` uses `experimental.image_generate.model`
+  (Gemini 3 Pro Image default). Other models: `google/gemini-3.1-flash-image`,
+  `google/gemini-3.1-flash-lite-image`, `openai/gpt-image-2`,
+  `xai/grok-imagine-image-2.0`. Analyze the project before generating, save to
+  the intended project path, verify with `read`, optimize and update references.
 - Authorized security testing only. Never type secrets in desktop apps, never
   run destructive/DoS payloads, and stop on UAC/lock/permission prompts.
 
@@ -56,7 +66,7 @@ any OpenCode provider/model.
 
 `/orchestrate` · `/plan` · `/implement` · `/tdd` · `/code-review` · `/security`
 · `/verify` · `/build-fix` · `/refactor-clean` · `/update-docs` · `/pentest`
-· `/computer`
+· `/computer` · `/image`
 
 ## Skills
 
@@ -70,6 +80,8 @@ any OpenCode provider/model.
 - `context-budget` — keep contexts lean across subagents.
 - `pentest-workflow` — authorized security assessment lifecycle and tools.
 - `computer-use` — desktop observe → act → verify with dsh-cua or ocm_desktop.
+- `image-generation` — project analysis, image model choice, prompt engineering,
+  vision inspection, optimization, placement and code integration.
 
 ## Git and safety
 

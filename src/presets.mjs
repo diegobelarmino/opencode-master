@@ -1,8 +1,25 @@
+export const DEFAULT_IMAGE_MODEL = "google/gemini-3-pro-image"
+
+export const IMAGE_MODEL_HINTS = {
+  google: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+  openai: ["OPENAI_API_KEY"],
+  xai: ["XAI_API_KEY"],
+}
+
+export const IMAGE_MODEL_EXAMPLES = [
+  { id: "google/gemini-3-pro-image", label: "Gemini 3 Pro Image (Nano Banana Pro) — default, high quality + editing" },
+  { id: "google/gemini-3.1-flash-image", label: "Gemini 3.1 Flash Image (Nano Banana 2) — fast drafts, icons, small assets" },
+  { id: "google/gemini-3.1-flash-lite-image", label: "Gemini 3.1 Flash Lite Image — cheapest Gemini image option" },
+  { id: "openai/gpt-image-2", label: "OpenAI GPT Image 2 — OpenAI/ChatGPT image models" },
+  { id: "xai/grok-imagine-image-2.0", label: "xAI Grok Imagine 2.0 — xAI/SuperGrok" },
+]
+
 export const PROVIDER_PRESETS = {
   "opencode-go": {
     label: "OpenCode Go (default)",
     standard: "opencode-go/deepseek-v4.1-flash",
     deep: "opencode-go/deepseek-v4-pro",
+    image: DEFAULT_IMAGE_MODEL,
     env: [],
     notes: "Uses the OpenCode Go subscription models available in this OpenCode install.",
   },
@@ -10,13 +27,15 @@ export const PROVIDER_PRESETS = {
     label: "DeepSeek API (official)",
     standard: "deepseek/deepseek-flash",
     deep: "deepseek/deepseek-v4-pro",
+    image: DEFAULT_IMAGE_MODEL,
     env: ["DEEPSEEK_API_KEY"],
-    notes: "Uses the built-in deepseek provider. Run /connect or set DEEPSEEK_API_KEY.",
+    notes: "Uses the built-in deepseek provider. Run /connect or set DEEPSEEK_API_KEY. Image model defaults to Gemini 3 Pro Image (override with --image-model).",
   },
   "opencode-free": {
     label: "OpenCode free DeepSeek",
     standard: "opencode/deepseek-v4.1-flash-free",
     deep: "opencode/deepseek-v4.1-flash-free",
+    image: DEFAULT_IMAGE_MODEL,
     env: [],
     notes: "Free OpenCode model; subject to OpenCode availability and rate limits.",
   },
@@ -24,6 +43,7 @@ export const PROVIDER_PRESETS = {
     label: "OpenAI-compatible gateway",
     standard: null,
     deep: null,
+    image: DEFAULT_IMAGE_MODEL,
     env: ["OCM_API_KEY"],
     custom: true,
     notes:
@@ -34,6 +54,7 @@ export const PROVIDER_PRESETS = {
     label: "Ollama (local)",
     standard: null,
     deep: null,
+    image: DEFAULT_IMAGE_MODEL,
     env: [],
     needsModel: true,
     notes: "Requires --model ollama/<name>. OpenCode discovers local Ollama models automatically.",
@@ -42,15 +63,17 @@ export const PROVIDER_PRESETS = {
     label: "Anthropic (native)",
     standard: "anthropic/claude-sonnet-5-5",
     deep: "anthropic/claude-opus-5-5",
+    image: DEFAULT_IMAGE_MODEL,
     env: ["ANTHROPIC_API_KEY"],
-    notes: "Example Claude routing; override with --model and --deep-model.",
+    notes: "Example Claude routing; override with --model, --deep-model and --image-model.",
   },
   openai: {
     label: "OpenAI (native)",
     standard: "openai/gpt-6.1-sol",
     deep: "openai/gpt-6.1-terra",
+    image: "openai/gpt-image-2",
     env: ["OPENAI_API_KEY"],
-    notes: "Example OpenAI routing; override with --model and --deep-model.",
+    notes: "Example OpenAI routing; image generation defaults to openai/gpt-image-2.",
   },
 }
 
@@ -135,11 +158,20 @@ export function resolvePreset(options) {
   if (!standard) throw new Error("A standard model could not be determined. Pass --model <provider/model>.")
   deep = deep || standard
 
+  let imageModel = null
+  if (!options.noImageModel) {
+    imageModel = options.imageModel || options.image || preset.image || DEFAULT_IMAGE_MODEL
+    if (!/^[^/\s#]+\/\S+$/.test(imageModel)) {
+      throw new Error(`Invalid --image-model "${imageModel}". Use provider/model, e.g. google/gemini-3-pro-image.`)
+    }
+  }
+
   return {
     name,
     label: preset.label,
     standard,
     deep,
+    imageModel,
     env: providerEntry?.env ? [...providerEntry.env] : [...(preset.env || [])],
     providerId: providerEntry ? providerId : null,
     providerEntry,

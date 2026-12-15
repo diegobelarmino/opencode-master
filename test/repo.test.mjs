@@ -24,12 +24,13 @@ test("root opencode.jsonc is valid V2 config", () => {
   assert.ok(Array.isArray(data.permissions))
   assert.equal(data.agents, undefined, "agents are markdown files, not inline config")
   assert.equal(data.experimental.todo, true)
+  assert.equal(data.experimental.image_generate.model, "google/gemini-3-pro-image")
 })
 
 test("agents are native V2 markdown files with expected models and permissions", () => {
   const dir = path.join(root, ".opencode", "agents")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 14)
+  assert.equal(files.length, 15)
   const expected = [
     "orchestrator",
     "planner",
@@ -45,6 +46,7 @@ test("agents are native V2 markdown files with expected models and permissions",
     "doc-updater",
     "pentester",
     "computer-use",
+    "image-designer",
   ].sort()
   assert.deepEqual(
     files.map((f) => f.slice(0, -3)),
@@ -98,9 +100,10 @@ test("commands use V2 fields and reference real agents", () => {
   )
   const dir = path.join(root, ".opencode", "commands")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 12)
+  assert.equal(files.length, 13)
   assert.ok(files.includes("pentest.md"))
   assert.ok(files.includes("computer.md"))
+  assert.ok(files.includes("image.md"))
   for (const file of files) {
     const fm = frontmatter(read(path.join(".opencode", "commands", file)))
     assert.match(fm, /^description: .+/m, `${file}: missing description`)
@@ -114,7 +117,7 @@ test("commands use V2 fields and reference real agents", () => {
 
 test("skills have frontmatter and description", () => {
   const catalog = buildCatalog()
-  assert.equal(catalog.skills.length, 9)
+  assert.equal(catalog.skills.length, 10)
   for (const skill of catalog.skills) {
     assert.ok(skill.name.length > 0)
     assert.ok(skill.description.length > 30, `${skill.id} needs a descriptive description`)
@@ -123,6 +126,7 @@ test("skills have frontmatter and description", () => {
   assert.ok(catalog.skills.some((s) => s.id === "multi-agent-orchestration"))
   assert.ok(catalog.skills.some((s) => s.id === "pentest-workflow"))
   assert.ok(catalog.skills.some((s) => s.id === "computer-use"))
+  assert.ok(catalog.skills.some((s) => s.id === "image-generation"))
 })
 
 test("plugins, package metadata and examples are consistent", () => {
@@ -165,7 +169,7 @@ test("plugins, package metadata and examples are consistent", () => {
 
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.2.0")
+  assert.equal(pkg.version, "0.3.0")
   assert.equal(pkg.bin.ocm, "./bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

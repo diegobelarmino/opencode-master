@@ -2,9 +2,15 @@
 
 Projeto completo de multiagentes para **OpenCode 2**, inspirado no
 [ECC](https://github.com/affaan-m/ECC) e afinado para **DeepSeek V4.1** —
-incluindo **Computer Use** (DeepSeek V4.1-Flash-1214), **kit de segurança/pentest**
-e **MCPs curados** — funcionando com qualquer provedor/LLM do OpenCode (DeepSeek
-oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama, Anthropic, OpenAI...).
+incluindo **Computer Use** (DeepSeek V4.1-Flash-1214), **geração de imagens
+orientada ao projeto** (Gemini 3 / qualquer API de imagem conectada), **kit de
+segurança/pentest** e **MCPs curados** — funcionando com qualquer provedor/LLM
+do OpenCode (DeepSeek oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama,
+Anthropic, OpenAI...).
+
+> **Escopo vs. ECC:** o OCM é um **subconjunto curado e melhorado** do ECC para
+> OpenCode 2 + DeepSeek, não um fork com os 72 agentes/328 skills do ECC. Veja a
+> auditoria honesta em [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md).
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo e verifica o resultado
@@ -20,9 +26,9 @@ plan → delegate → implement/test → review + security → verify → report
 
 | Componente | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| Agentes | 14 | `orchestrator` + 13 especialistas (inclui `pentester` e `computer-use`) |
-| Comandos | 12 | `/orchestrate` `/plan` `/implement` `/tdd` `/code-review` `/security` `/verify` `/build-fix` `/refactor-clean` `/update-docs` `/pentest` `/computer` |
-| Skills | 9 | `deepseek-playbook`, `multi-agent-orchestration`, `tdd-workflow`, `verification-loop`, `coding-standards`, `security-review`, `context-budget`, `pentest-workflow`, `computer-use` |
+| Agentes | 15 | `orchestrator` + 14 especialistas (inclui `pentester`, `computer-use` e `image-designer`) |
+| Comandos | 13 | `/orchestrate` `/plan` `/implement` `/tdd` `/code-review` `/security` `/verify` `/build-fix` `/refactor-clean` `/update-docs` `/pentest` `/computer` `/image` |
+| Skills | 10 | `deepseek-playbook`, `multi-agent-orchestration`, `tdd-workflow`, `verification-loop`, `coding-standards`, `security-review`, `context-budget`, `pentest-workflow`, `computer-use`, `image-generation` |
 | Plugins V2 | 3 | `ocm.opencode-master` (git summary), `ocm.security` (6 ferramentas), `ocm.desktop` (12 ferramentas) |
 | MCPs curados | 9 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
@@ -58,6 +64,9 @@ npx opencode-master install --scope project
 
 # Já adicionando MCPs curados
 npx opencode-master install --mcp dsh-cua,playwright,pentest-method
+
+# Escolhendo o modelo de imagem (padrão: google/gemini-3-pro-image)
+npx opencode-master install --image-model google/gemini-3-pro-image
 ```
 
 ### 2. A partir do código
@@ -151,6 +160,7 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `doc-updater` | subagent | flash | edição + shell | Atualizar README/docs/exemplos/changelog |
 | `pentester` | subagent | pro | leitura, sem edição; shell pede aprovação | Avaliação de segurança autorizada + plano de remediação |
 | `computer-use` | subagent | flash (1214) | operador de desktop; regras de segurança | Operar apps via `dsh-cua` MCP ou `ocm_desktop_*` |
+| `image-designer` | subagent | flash | edição + shell | Analisar o projeto, gerar imagem com `generate_image`, inspecionar com visão, otimizar e integrar no código |
 
 ### Comandos
 
@@ -168,6 +178,7 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `/update-docs` | `doc-updater` | Sincroniza documentação com o código |
 | `/pentest` | `pentester` | Avaliação de segurança autorizada (local → recon → achados → remediação) |
 | `/computer` | `computer-use` | Tarefa em app de desktop com loop observar → agir → verificar |
+| `/image` | `image-designer` | Analisa o projeto, gera a imagem, otimiza, coloca no caminho certo e integra no código |
 
 ### Skills
 
@@ -182,6 +193,7 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `context-budget` | Manter contexto enxuto com subagentes e leituras direcionadas |
 | `pentest-workflow` | Ciclo de avaliação de segurança autorizado, escopo, ferramentas, relatório |
 | `computer-use` | Loop observar → agir → verificar com `dsh-cua` ou `ocm_desktop`, regras de segurança |
+| `image-generation` | Análise do projeto, escolha de modelo/prompt, inspeção com visão, otimização, destino e integração da imagem |
 
 ## Computer Use (DeepSeek V4.1-Flash-1214)
 
@@ -210,6 +222,45 @@ isso ao OpenCode de três formas (detalhes em [`docs/COMPUTER-USE.md`](docs/COMP
 O agente `computer-use` segue regras rígidas: só apps autorizados, nunca digitar
 senhas/2FA/API keys, sem compras/mensagens externas/exclusões/mudanças de
 segurança sem aprovação, parar em UAC/tela bloqueada/diálogos de permissão.
+
+## Geração de imagens (Gemini 3 e outras APIs)
+
+O OpenCode 2 tem a ferramenta nativa **`generate_image`** (experimental), que
+aparece quando um provedor conectado expõe um modelo de imagem. O OCM configura
+o padrão **`google/gemini-3-pro-image`** (Gemini 3 Pro Image / Nano Banana Pro)
+em `experimental.image_generate.model` e adiciona o fluxo de projeto:
+
+```bash
+ocm install                                                  # padrão Gemini 3 Pro Image
+ocm install --image-model google/gemini-3.1-flash-image      # Nano Banana 2 (rápido)
+ocm install --image-model openai/gpt-image-2                 # OpenAI
+ocm install --image-model xai/grok-imagine-image-2.0         # xAI
+ocm install --no-image-model                                 # não configurar
+```
+
+Conecte o provedor com `/connect` ou a env de API (`GEMINI_API_KEY` /
+`GOOGLE_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`). O `ocm doctor` mostra o
+modelo configurado e avisa se a chave não estiver no ambiente.
+
+Use `/image <pedido>` (ou o orquestrador delega para `image-designer`):
+
+1. O agente **analisa o projeto**: framework, pastas/nomes de assets, design
+   tokens, componente/área onde a imagem entra, tamanho/aspect ratio e tema.
+2. Define **onde a imagem vai ficar** e a spec (dimensões, formato, variantes,
+   paleta, composição, alt text, o que evitar — textos/UI ficam em HTML/CSS/SVG).
+3. Gera com `generate_image` (`prompt`, `path`, `model` opcional, `images` para
+   referência/edição); o `path` já é o destino final no projeto.
+4. Abre o resultado com `read` (visão), verifica se encaixa e refina/regenera
+   até 2–3 vezes ou edita a partir da imagem anterior.
+5. **Otimiza** (formato/compressão/variantes responsivas) e **integra** no
+   código: imports, `alt`, dimensões, lazy loading, `next/image`/`astro:assets`/
+   `<img>` e metadata OG/favicon quando for o caso.
+6. Roda os checks rápidos e reporta caminho, dimensões, modelo, prompt, alt,
+   arquivos alterados e pendências.
+
+Detalhes, tabela de tamanhos e exemplo de prompt em
+[`docs/IMAGE-GENERATION.md`](docs/IMAGE-GENERATION.md) e
+[`examples/opencode.image-models.jsonc`](examples/opencode.image-models.jsonc).
 
 ## Segurança, Pentest e Remediação
 
@@ -278,9 +329,10 @@ ocm help                  Ajuda completa
 
 Opções úteis do `install`: `--scope global|project` (padrão `global`),
 `--dir <path>`, `--dry-run`, `--force`, `--no-config`, `--with-agents-md`,
-`--inherit-model`, `--provider`, `--model`, `--deep-model`, `--mcp <ids>`,
-`--provider-id`, `--provider-name`, `--base-url`, `--api-key-env`, `--model-id`,
-`--model-name`, `--reasoning-field`, `--context-limit`, `--output-limit`.
+`--inherit-model`, `--provider`, `--model`, `--deep-model`, `--image-model`,
+`--no-image-model`, `--mcp <ids>`, `--provider-id`, `--provider-name`,
+`--base-url`, `--api-key-env`, `--model-id`, `--model-name`,
+`--reasoning-field`, `--context-limit`, `--output-limit`.
 
 ## DeepSeek V4.1
 
@@ -298,17 +350,17 @@ Opções úteis do `install`: `--scope global|project` (padrão `global`),
 ```text
 opencode-master/
 ├─ .opencode/
-│  ├─ agents/              # 14 agentes em Markdown (frontmatter V2)
-│  ├─ commands/            # 12 comandos
-│  ├─ skills/              # 9 skills (SKILL.md)
+│  ├─ agents/              # 15 agentes em Markdown (frontmatter V2)
+│  ├─ commands/            # 13 comandos
+│  ├─ skills/              # 10 skills (SKILL.md)
 │  └─ plugins/
 │     ├─ ocm/              # plugin base: ocm_git_summary + lembrete OCM
 │     ├─ ocm-security/     # 6 ferramentas de segurança/pentest
 │     └─ ocm-desktop/      # 12 ferramentas de desktop (computer-use fallback)
 ├─ bin/ocm.mjs             # entrada da CLI
 ├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools
-├─ examples/               # configs de exemplo (provedores e MCPs)
-├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MCP
+├─ examples/               # configs de exemplo (provedores, MCPs e imagem)
+├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MCP, IMAGE-GENERATION, ECC-PARITY
 ├─ test/                   # testes (node --test + tsx)
 ├─ opencode.jsonc          # config V2 padrão do repositório
 ├─ AGENTS.md               # instruções do projeto para o OpenCode

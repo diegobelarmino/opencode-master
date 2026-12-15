@@ -1,0 +1,13 @@
+# Notice
+
+OpenCode Master (OCM) is an independent adaptation for OpenCode 2 of multi-agent
+workflows, agent roles, commands, and skills inspired by
+[affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT License, Copyright (c) 2026
+Affaan Mustafa).
+
+Substantial portions of the agent missions, command templates, and skill
+workflows were adapted from ECC and rewritten for the native OpenCode 2
+configuration format, with DeepSeek V4.1 model routing and orchestration rules.
+
+ECC is an agent harness optimization system; OCM is not affiliated with or
+endorsed by the ECC maintainers.

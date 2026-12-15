@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Default model for this repository. Change with `ocm install --provider ...`
+  // or edit freely to use any OpenCode provider/model.
+  "model": "opencode-go/deepseek-v4.1-flash",
+  // The orchestrator coordinates specialist subagents instead of editing directly.
+  "default_agent": "orchestrator",
+  "experimental": {
+    "todo": true,
+    "subagent_depth": 2
+  },
+  "permissions": [
+    // Keep human approval for remote/history-destructive git operations.
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean -*", "effect": "ask" },
+    // V2 allows external directories by default; ask before leaving the project.
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ]
+}

@@ -1,0 +1,385 @@
+import fs from "node:fs"
+import path from "node:path"
+import {
+  AGENTS_BLOCK,
+  DEEP_AGENTS,
+  DEFAULT_AGENT,
+  MANAGED_BLOCK_END,
+  MANAGED_BLOCK_START,
+} from "./constants.mjs"
+import { parse } from "jsonc-parser"
+import { resolveScope, sourceRoot } from "./paths.mjs"
+import { resolvePreset } from "./presets.mjs"
+import {
+  applyDelete,
+  applySet,
+  deepEqual,
+  getPath,
+  initialConfigText,
+  readConfig,
+  writeConfig,
+} from "./config.mjs"
+import { ensureDir, exists, listFilesRecursive, readText, sha256, toPosix, writeText } from "./fs-utils.mjs"
+
+export function packageVersion() {
+  const pkg = JSON.parse(readText(path.join(sourceRoot(), "package.json")))
+  return pkg.version
+}
+
+export function loadManifest(file) {
+  if (!fs.existsSync(file)) return null
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"))
+    if (!data || typeof data !== "object" || !Array.isArray(data.files)) return null
+    return data
+  } catch {
+    return null
+  }
+}
+
+export function saveManifest(file, manifest) {
+  writeText(file, `${JSON.stringify(manifest, null, 2)}\n`)
+}
+
+export function applyModelsToAgent(content, agentId, models, inheritModel) {
+  const match = content.match(/^---(\r?\n)([\s\S]*?)\r?\n---/)
+  if (!match) return content
+  const eol = match[1]
+  let frontmatter = match[2]
+  if (inheritModel) {
+    frontmatter = frontmatter
+      .split(/\r?\n/)
+      .filter((line) => !/^model:\s*/.test(line))
+      .join(eol)
+  } else {
+    const model = DEEP_AGENTS.has(agentId) ? models.deep : models.standard
+    frontmatter = frontmatter.replace(/^model:.*$/m, `model: ${model}`)
+  }
+  const rest = content.slice(match[0].length)
+  return `---${eol}${frontmatter}${eol}---${rest}`
+}
+
+export function collectAssets(preset, models, inheritModel) {
+  const source = sourceRoot()
+  const assets = []
+
+  const agentsDir = path.join(source, ".opencode", "agents")
+  for (const name of fs.readdirSync(agentsDir).sort()) {
+    if (!name.endsWith(".md")) continue
+    const agentId = name.slice(0, -3)
+    const raw = readText(path.join(agentsDir, name))
+    const content = applyModelsToAgent(raw, agentId, models, inheritModel)
+    assets.push({ kind: "agent", rel: `agents/${name}`, content })
+  }
+
+  const commandsDir = path.join(source, ".opencode", "commands")
+  for (const name of fs.readdirSync(commandsDir).sort()) {
+    if (!name.endsWith(".md")) continue
+    assets.push({
+      kind: "command",
+      rel: `commands/${name}`,
+      content: readText(path.join(commandsDir, name)),
+    })
+  }
+
+  const skillsDir = path.join(source, ".opencode", "skills")
+  for (const file of listFilesRecursive(skillsDir)) {
+    const rel = toPosix(path.relative(source, file)).replace(/^\.opencode\//, "")
+    assets.push({ kind: "skill", rel, content: readText(file) })
+  }
+
+  const pluginDir = path.join(source, ".opencode", "plugins", "ocm")
+  for (const file of listFilesRecursive(pluginDir)) {
+    const rel = `plugins/ocm/${toPosix(path.relative(pluginDir, file))}`
+    assets.push({ kind: "plugin", rel, content: readText(file) })
+  }
+
+  return assets
+}
+
+export function upsertAgentsBlock(content) {
+  const start = content.indexOf(MANAGED_BLOCK_START)
+  const end = content.indexOf(MANAGED_BLOCK_END)
+  if (start !== -1 && end !== -1 && end > start) {
+    const before = content.slice(0, start)
+    const after = content.slice(end + MANAGED_BLOCK_END.length)
+    return { status: "updated", text: `${before}${AGENTS_BLOCK}${after}` }
+  }
+  if (!content.trim()) {
+    return { status: "created", text: `${AGENTS_BLOCK}\n` }
+  }
+  const sep = content.endsWith("\n") ? "\n" : "\n\n"
+  return { status: "appended", text: `${content}${sep}${AGENTS_BLOCK}\n` }
+}
+
+export function removeAgentsBlock(content) {
+  const start = content.indexOf(MANAGED_BLOCK_START)
+  const end = content.indexOf(MANAGED_BLOCK_END)
+  if (start === -1 || end === -1 || end < start) return content
+  const before = content.slice(0, start).replace(/\s+$/, "")
+  const after = content.slice(end + MANAGED_BLOCK_END.length).replace(/^\s+/, "")
+  if (!before && !after) return ""
+  return before && after ? `${before}\n\n${after}\n` : `${before || after}\n`
+}
+
+export function install(options = {}) {
+  const scopeInfo = resolveScope(options.scope, options.dir)
+  const preset = resolvePreset(options)
+  const prevManifest = loadManifest(scopeInfo.manifestFile)
+  const prevFiles = new Map((prevManifest?.files || []).map((f) => [f.path, f]))
+  const prevPreviousConfig = prevManifest?.previousConfig || {}
+  const inheritModel = Boolean(options.inheritModel)
+  const models = { standard: preset.standard, deep: preset.deep }
+  const assets = collectAssets(preset, models, inheritModel)
+  const dryRun = Boolean(options.dryRun)
+  const actions = []
+  const nextFiles = []
+
+  for (const asset of assets) {
+    const target = path.join(scopeInfo.root, asset.rel)
+    const hash = sha256(asset.content)
+    const managed = prevFiles.has(asset.rel)
+    const targetExists = exists(target)
+
+    if (targetExists && !managed && !options.force) {
+      actions.push({
+        type: "conflict",
+        rel: asset.rel,
+        target,
+        message: `already exists and is not managed by OCM (use --force to overwrite)`,
+      })
+      const existing = readText(target)
+      nextFiles.push({ path: asset.rel, sha256: sha256(existing), kind: asset.kind, preserved: true })
+      continue
+    }
+
+    if (targetExists && managed && readText(target) === asset.content) {
+      actions.push({ type: "unchanged", rel: asset.rel, target })
+      nextFiles.push({ path: asset.rel, sha256: hash, kind: asset.kind })
+      continue
+    }
+
+    const verb = targetExists ? "update" : "create"
+    actions.push({ type: verb, rel: asset.rel, target })
+    if (!dryRun) writeText(target, asset.content)
+    nextFiles.push({ path: asset.rel, sha256: hash, kind: asset.kind })
+  }
+
+  const installAgentsBlock = options.withAgentsMd ?? scopeInfo.scope === "project"
+  let agentsMd = prevManifest?.agentsMd || null
+  if (installAgentsBlock) {
+    const current = exists(scopeInfo.agentsMdFile) ? readText(scopeInfo.agentsMdFile) : ""
+    const next = upsertAgentsBlock(current)
+    if (next.status !== "unchanged" && next.text !== current) {
+      actions.push({ type: next.status, rel: "AGENTS.md", target: scopeInfo.agentsMdFile })
+      if (!dryRun) writeText(scopeInfo.agentsMdFile, next.text)
+    } else {
+      actions.push({ type: "unchanged", rel: "AGENTS.md", target: scopeInfo.agentsMdFile })
+    }
+    agentsMd = { path: scopeInfo.agentsMdFile, managed: true }
+  } else if (options.projectOnlyAgentsMd === false) {
+    agentsMd = prevManifest?.agentsMd || null
+  }
+
+  let configInfo = prevManifest?.config || null
+  let previousConfig = { ...prevPreviousConfig }
+  if (!options.noConfig) {
+    const configState = readConfig(scopeInfo.configFile)
+    let originalData = configState.data
+    const originalText = configState.exists ? configState.text : null
+    let createdNow = false
+    if (!configState.exists) {
+      configState.text = initialConfigText()
+      originalData = parse(configState.text)
+      createdNow = true
+    }
+    const finalPath = scopeInfo.configFile
+    const edits = [
+      { path: ["model"], value: preset.standard },
+      { path: ["default_agent"], value: DEFAULT_AGENT },
+    ]
+    if (preset.providerEntry && preset.providerId) {
+      // Merge into an existing custom provider entry if one is already present.
+      const priorProvider = getPath(originalData, ["providers", preset.providerId])
+      let value = preset.providerEntry
+      if (priorProvider.exists && priorProvider.value && typeof priorProvider.value === "object") {
+        value = {
+          ...priorProvider.value,
+          ...preset.providerEntry,
+          settings: { ...(priorProvider.value.settings || {}), ...(preset.providerEntry.settings || {}) },
+          models: { ...(priorProvider.value.models || {}), ...(preset.providerEntry.models || {}) },
+          env: preset.providerEntry.env,
+        }
+      }
+      edits.push({ path: ["providers", preset.providerId], value })
+    }
+
+    for (const edit of edits) {
+      const key = edit.path.join(".")
+      if (!(key in previousConfig)) {
+        const previous = getPath(originalData, edit.path)
+        previousConfig[key] = { path: edit.path, previous, written: edit.value }
+      } else {
+        // Keep the original backup, update what we last wrote.
+        previousConfig[key] = { ...previousConfig[key], written: edit.value }
+      }
+    }
+
+    for (const edit of edits) applySet(configState, edit.path, edit.value)
+    const checkErrors = []
+    parse(configState.text, checkErrors, { allowTrailingComma: true })
+    if (checkErrors.length > 0) {
+      throw new Error("Internal error: generated config is not valid JSONC; aborting without writing")
+    }
+    const configUnchanged = !createdNow && originalText !== null && originalText === configState.text
+    actions.push({
+      type: createdNow ? "create" : configUnchanged ? "unchanged" : "update",
+      rel: "config",
+      target: finalPath,
+    })
+    if (!dryRun && !configUnchanged) writeConfig(finalPath, configState)
+    configInfo = {
+      path: finalPath,
+      created: Boolean(prevManifest?.config?.created || createdNow),
+      keys: edits.map((e) => e.path),
+    }
+  }
+
+  const manifest = {
+    tool: "opencode-master",
+    version: packageVersion(),
+    scope: scopeInfo.scope,
+    root: scopeInfo.root,
+    provider: preset.name,
+    providerId: preset.providerId || null,
+    models,
+    inheritModel,
+    env: preset.env,
+    createdAt: prevManifest?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    files: nextFiles,
+    agentsMd,
+    config: configInfo,
+    previousConfig,
+  }
+
+  if (!dryRun) saveManifest(scopeInfo.manifestFile, manifest)
+
+  return { scopeInfo, preset, manifest, actions, dryRun, models, inheritModel }
+}
+
+export function uninstall(options = {}) {
+  const scopeInfo = resolveScope(options.scope, options.dir)
+  const manifest = loadManifest(scopeInfo.manifestFile)
+  if (!manifest) {
+    return { scopeInfo, manifest: null, actions: [] }
+  }
+  const dryRun = Boolean(options.dryRun)
+  const actions = []
+
+  for (const file of manifest.files) {
+    const target = path.join(scopeInfo.root, file.path)
+    if (!exists(target)) {
+      actions.push({ type: "missing", rel: file.path, target })
+      continue
+    }
+    const currentHash = sha256(readText(target))
+    if (currentHash !== file.sha256 && !options.force) {
+      actions.push({
+        type: "modified",
+        rel: file.path,
+        target,
+        message: "was modified after install; kept (use --force to remove)",
+      })
+      continue
+    }
+    actions.push({ type: "remove", rel: file.path, target })
+    if (!dryRun) {
+      fs.rmSync(target, { force: true })
+      let parent = path.dirname(target)
+      while (
+        path.resolve(parent) !== path.resolve(scopeInfo.root) &&
+        path.resolve(parent).startsWith(path.resolve(scopeInfo.root)) &&
+        fs.existsSync(parent) &&
+        fs.readdirSync(parent).length === 0
+      ) {
+        fs.rmdirSync(parent)
+        parent = path.dirname(parent)
+      }
+    }
+  }
+
+  if (manifest.agentsMd?.path && exists(manifest.agentsMd.path)) {
+    const current = readText(manifest.agentsMd.path)
+    const next = removeAgentsBlock(current)
+    if (next !== current) {
+      actions.push({
+        type: next.trim() ? "update" : "remove",
+        rel: path.basename(manifest.agentsMd.path),
+        target: manifest.agentsMd.path,
+      })
+      if (!dryRun) {
+        if (next.trim()) writeText(manifest.agentsMd.path, next)
+        else fs.rmSync(manifest.agentsMd.path, { force: true })
+      }
+    }
+  }
+
+  if (manifest.config?.path && exists(manifest.config.path) && !options.noConfig) {
+    const configState = readConfig(manifest.config.path)
+    let changed = false
+    for (const entry of Object.values(manifest.previousConfig || {})) {
+      const current = getPath(configState.data, entry.path)
+      if (!current.exists || !deepEqual(current.value, entry.written)) {
+        actions.push({
+          type: "config-kept",
+          rel: entry.path.join("."),
+          target: manifest.config.path,
+          message: "config value changed after install; kept current value",
+        })
+        continue
+      }
+      if (entry.previous?.exists) applySet(configState, entry.path, entry.previous.value)
+      else applyDelete(configState, entry.path)
+      changed = true
+      actions.push({ type: "config-restore", rel: entry.path.join("."), target: manifest.config.path })
+    }
+    // Drop a providers object left empty after restoring a custom provider entry.
+    const parsedAfter = parse(configState.text, [], { allowTrailingComma: true })
+    if (
+      changed &&
+      parsedAfter &&
+      typeof parsedAfter === "object" &&
+      parsedAfter.providers &&
+      typeof parsedAfter.providers === "object" &&
+      Object.keys(parsedAfter.providers).length === 0
+    ) {
+      const providersKey = Object.keys(manifest.previousConfig || {}).some(
+        (k) => Array.isArray(manifest.previousConfig[k].path) && manifest.previousConfig[k].path[0] === "providers",
+      )
+      if (providersKey) applyDelete(configState, ["providers"])
+    }
+    if (changed && !dryRun) {
+      if (manifest.config.created) {
+        const parsed = parse(configState.text, [], { allowTrailingComma: true })
+        const keys = parsed && typeof parsed === "object" ? Object.keys(parsed) : []
+        const onlySchema = keys.length === 0 || (keys.length === 1 && keys[0] === "$schema")
+        if (onlySchema) {
+          fs.rmSync(manifest.config.path, { force: true })
+          actions.push({ type: "remove", rel: "config", target: manifest.config.path })
+        } else {
+          writeConfig(manifest.config.path, configState)
+        }
+      } else {
+        writeConfig(manifest.config.path, configState)
+      }
+    }
+  }
+
+  if (!dryRun) fs.rmSync(scopeInfo.manifestFile, { force: true })
+  actions.push({ type: "remove-manifest", rel: ".ocm-manifest.json", target: scopeInfo.manifestFile })
+
+  return { scopeInfo, manifest, actions, dryRun }
+}
+
+export { ensureDir }

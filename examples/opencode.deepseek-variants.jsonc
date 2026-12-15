@@ -1,0 +1,29 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Optional DeepSeek tuning: variants add request body fields per role.
+  // DeepSeek only applies temperature when thinking is disabled.
+  // Merge this into your opencode.jsonc if your provider accepts the `thinking`
+  // body field (check provider docs first).
+  "providers": {
+    "opencode": {
+      "models": {
+        "deepseek-v4.1-flash": {
+          "variants": [
+            {
+              "id": "review",
+              "body": { "thinking": { "type": "disabled" }, "temperature": 0.2 }
+            },
+            {
+              "id": "strict",
+              "body": { "thinking": { "type": "disabled" }, "temperature": 0.0 }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "agents": {
+    "code-reviewer": { "model": "opencode/deepseek-v4.1-flash#review" },
+    "security-reviewer": { "model": "opencode/deepseek-v4.1-flash#strict" }
+  }
+}

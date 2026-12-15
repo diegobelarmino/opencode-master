@@ -1,0 +1,129 @@
+import fs from "node:fs"
+import path from "node:path"
+import { spawnSync } from "node:child_process"
+import { parse } from "jsonc-parser"
+import { resolveScope } from "./paths.mjs"
+import { getPath, readConfig } from "./config.mjs"
+import { sha256 } from "./fs-utils.mjs"
+import { loadManifest } from "./install.mjs"
+import { DEFAULT_AGENT } from "./constants.mjs"
+
+function findOpencodeCli() {
+  const candidates = []
+  const winDesktop = process.env.APPDATA
+    ? path.join(process.env.APPDATA, "ai.opencode.desktop", "cli")
+    : null
+  if (winDesktop && fs.existsSync(winDesktop)) {
+    const versions = fs
+      .readdirSync(winDesktop, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort()
+      .reverse()
+    for (const v of versions) {
+      const exe = path.join(winDesktop, v, process.platform === "win32" ? "opencode-cli.exe" : "opencode-cli")
+      if (fs.existsSync(exe)) candidates.push(exe)
+    }
+  }
+  candidates.push("opencode", "opencode-cli")
+  for (const cmd of candidates) {
+    try {
+      const res = spawnSync(cmd, ["--version"], { encoding: "utf8", timeout: 8000, windowsHide: true })
+      if (res.status === 0 && res.stdout) return { command: cmd, version: res.stdout.trim() }
+    } catch {
+      // try next candidate
+    }
+  }
+  return null
+}
+
+export function doctor(options = {}) {
+  const scopeInfo = resolveScope(options.scope, options.dir)
+  const checks = []
+  const add = (status, name, detail) => checks.push({ status, name, detail })
+
+  const [major, minor] = process.versions.node.split(".").map(Number)
+  if (major > 18 || (major === 18 && minor >= 17)) {
+    add("ok", "Node.js", `v${process.versions.node}`)
+  } else {
+    add("fail", "Node.js", `v${process.versions.node} (need >=18.17)`)
+  }
+
+  const cli = findOpencodeCli()
+  if (cli) add("ok", "OpenCode CLI", `${cli.version} (${cli.command})`)
+  else add("warn", "OpenCode CLI", "not found on PATH; install OpenCode 2.x to use these agents")
+
+  add("info", "Scope", `${scopeInfo.scope} → ${scopeInfo.root}`)
+
+  const manifest = loadManifest(scopeInfo.manifestFile)
+  if (!manifest) {
+    add("fail", "Install manifest", "not installed — run `ocm install`")
+    return { scopeInfo, checks, ok: false, manifest: null }
+  }
+  add("ok", "Install manifest", `v${manifest.version} (${manifest.provider}${manifest.providerId ? `:${manifest.providerId}` : ""})`)
+
+  let missing = 0
+  let modified = 0
+  let intact = 0
+  for (const file of manifest.files || []) {
+    if (file.preserved) continue
+    const target = path.join(scopeInfo.root, file.path)
+    if (!fs.existsSync(target)) {
+      missing++
+      continue
+    }
+    const hash = sha256(fs.readFileSync(target, "utf8"))
+    if (hash !== file.sha256) modified++
+    else intact++
+  }
+  if (missing > 0) add("fail", "Installed files", `${missing} missing, ${modified} modified, ${intact} intact`)
+  else if (modified > 0) add("warn", "Installed files", `${intact} intact, ${modified} modified locally`)
+  else add("ok", "Installed files", `${intact} intact`)
+
+  if (manifest.agentsMd?.path && manifest.agentsMd?.managed) {
+    const text = fs.existsSync(manifest.agentsMd.path) ? fs.readFileSync(manifest.agentsMd.path, "utf8") : ""
+    if (text.includes("<!-- OCM:START -->")) add("ok", "Instructions block", manifest.agentsMd.path)
+    else add("warn", "Instructions block", `missing OCM block in ${manifest.agentsMd.path}`)
+  }
+
+  const configPath = manifest.config?.path || scopeInfo.configFile
+  if (fs.existsSync(configPath)) {
+    try {
+      const state = readConfig(configPath)
+      const errors = []
+      parse(state.text, errors, { allowTrailingComma: true })
+      if (errors.length) add("fail", "Config JSONC", `syntax error in ${configPath}`)
+      else {
+        const model = getPath(state.data, ["model"])
+        const defaultAgent = getPath(state.data, ["default_agent"])
+        add(
+          model.exists ? "ok" : "warn",
+          "Default model",
+          model.exists ? String(model.value) : "not set in config",
+        )
+        if (defaultAgent.exists && defaultAgent.value === DEFAULT_AGENT) {
+          add("ok", "Default agent", DEFAULT_AGENT)
+        } else {
+          add("warn", "Default agent", defaultAgent.exists ? `${defaultAgent.value} (expected ${DEFAULT_AGENT})` : "not set")
+        }
+        if (manifest.provider === "openai-compatible" && manifest.providerId) {
+          const provider = getPath(state.data, ["providers", manifest.providerId])
+          if (provider.exists) add("ok", "Custom provider", `providers.${manifest.providerId} present`)
+          else add("warn", "Custom provider", `providers.${manifest.providerId} not found in config`)
+        }
+      }
+    } catch (error) {
+      add("fail", "Config JSONC", error.message)
+    }
+  } else {
+    add("warn", "Config JSONC", `not found at ${configPath}`)
+  }
+
+  for (const envName of manifest.env || []) {
+    if (process.env[envName]) add("ok", `Env ${envName}`, "set in this shell")
+    else add("warn", `Env ${envName}`, "not set in this shell (connect via /connect or set it before starting OpenCode)")
+  }
+
+  const ok = !checks.some((c) => c.status === "fail")
+  return { scopeInfo, checks, ok, manifest }
+}

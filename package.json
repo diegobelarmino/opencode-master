@@ -1,0 +1,66 @@
+{
+  "name": "opencode-master",
+  "version": "0.1.0",
+  "description": "OCM — ECC-inspired multi-agent orchestration for OpenCode 2, tuned for DeepSeek and other LLMs.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Diego Belarmino",
+  "homepage": "https://github.com/diegobelarmino/opencode-master#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/diegobelarmino/opencode-master.git"
+  },
+  "bugs": {
+    "url": "https://github.com/diegobelarmino/opencode-master/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "multi-agent",
+    "deepseek",
+    "agents",
+    "ecc",
+    "llm",
+    "orchestration"
+  ],
+  "bin": {
+    "ocm": "./bin/ocm.mjs"
+  },
+  "exports": {
+    ".": "./.opencode/plugins/ocm/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    ".opencode/agents",
+    ".opencode/commands",
+    ".opencode/skills",
+    ".opencode/plugins/ocm",
+    "examples",
+    "docs",
+    "AGENTS.md",
+    "opencode.jsonc",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test",
+    "pack:dry": "npm pack --dry-run"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.4",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

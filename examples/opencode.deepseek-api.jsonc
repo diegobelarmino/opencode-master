@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Official DeepSeek API preset. Connect with `DEEPSEEK_API_KEY` or `/connect`.
+  // Install with: ocm install --provider deepseek
+  "model": "deepseek/deepseek-flash",
+  "default_agent": "orchestrator",
+  "agents": {
+    // Optional reminder: OCM agent markdown files can override `model` per agent.
+    "planner": { "model": "deepseek/deepseek-v4-pro" },
+    "architect": { "model": "deepseek/deepseek-v4-pro" }
+  },
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ]
+}

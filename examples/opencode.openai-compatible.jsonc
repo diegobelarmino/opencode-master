@@ -1,0 +1,43 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Generic OpenAI-compatible gateway (OpenRouter-style, LiteLLM, vLLM, etc.).
+  // Install with:
+  //   ocm install --provider openai-compatible \
+  //     --provider-id gateway --base-url https://gateway.example.com/v1 \
+  //     --api-key-env GATEWAY_API_KEY --model gateway/deepseek-v4.1 \
+  //     --model-id deepseek-v4.1 --deep-model gateway/deepseek-v4.1
+  "model": "gateway/deepseek-v4.1",
+  "default_agent": "orchestrator",
+  "providers": {
+    "gateway": {
+      "name": "Custom gateway",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "env": ["GATEWAY_API_KEY"],
+      "settings": {
+        "baseURL": "https://gateway.example.com/v1"
+      },
+      "models": {
+        "deepseek-v4.1": {
+          "modelID": "deepseek-v4.1",
+          "name": "DeepSeek V4.1 (gateway)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content"
+          },
+          "limit": {
+            "context": 128000,
+            "output": 16000
+          }
+        }
+      }
+    }
+  },
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ]
+}

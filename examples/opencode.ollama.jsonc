@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Local models with Ollama. OpenCode discovers installed models automatically
+  // from http://127.0.0.1:11434. Install with:
+  //   ocm install --provider ollama --model ollama/qwen3-coder
+  "model": "ollama/qwen3-coder",
+  "default_agent": "orchestrator",
+  "providers": {
+    "ollama": {
+      "settings": {
+        "baseURL": "http://127.0.0.1:11434/v1"
+      }
+    }
+  },
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ]
+}

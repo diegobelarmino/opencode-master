@@ -31,10 +31,10 @@
     "gemini"
   ],
   "bin": {
-    "ocm": "./bin/ocm.mjs",
-    "ocm-memory-mcp": "./bin/ocm-memory-mcp.mjs",
-    "ocm-plan-canvas": "./scripts/plan-canvas.js",
-    "ocm-ui-canvas": "./scripts/ui-canvas.js"
+    "ocm": "bin/ocm.mjs",
+    "ocm-memory-mcp": "bin/ocm-memory-mcp.mjs",
+    "ocm-plan-canvas": "scripts/plan-canvas.js",
+    "ocm-ui-canvas": "scripts/ui-canvas.js"
   },
   "exports": {
     ".": "./.opencode/plugins/ocm/index.ts",

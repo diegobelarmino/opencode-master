@@ -13,11 +13,13 @@ Anthropic, OpenAI...).
 > OpenCode 2, além de agentes/skills/comandos/plugins extras do OCM — **80
 > agentes, 333 skills e 107 comandos** no total. Onde o ID já existia (8 agentes,
 > 5 skills, 5 comandos), a versão OCM aprimorada é mantida. Também foram
-> trazidos **hooks de guardrail** (`ocm-hooks`), **22 rules packs opcionais**,
-> **perfis de contexto para as 333 skills** e os comandos `multi-*`/`astra-review`
-> reescritos para orquestração nativa + `cross-reviewer`. Veja
-> [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para detalhes e para o que ainda
-> falta do runtime do ECC (instintos, memory vault, AgentShield, canvases etc.).
+> trazidos **hooks de guardrail + hookify** (`ocm-hooks`), **22 rules packs
+> opcionais**, **perfis de contexto para as 333 skills**, **vault local de
+> memória/sessões/instintos** (`ocm memory`, `ocm sessions`, `ocm instincts`),
+> **AgentShield adaptado ao OpenCode** (`ocm agentshield`) e os comandos
+> `multi-*`/`astra-review` reescritos para orquestração nativa + `cross-reviewer`.
+> Veja [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) para detalhes e para o que
+> ainda falta (canvas/orquestração de worktrees/GAN, MCPs externos etc.).
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo e verifica o resultado
@@ -36,7 +38,8 @@ plan → delegate → implement/test → review + security → verify → report
 | Agentes | 80 | `orchestrator` + 79 especialistas: 16 agentes OCM (inclui `pentester`, `computer-use`, `image-designer`, `cross-reviewer`) + 64 agentes ECC portados (revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer` etc.) |
 | Comandos | 107 | Os 13 comandos OCM abaixo + 94 comandos ECC portados (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
 | Skills | 333 | 10 skills OCM + 323 skills ECC portadas com arquivos de apoio (perfil `core` esconde as 323 ECC do auto-anúncio por padrão, mantendo-as carregáveis via `@skill-id`) |
-| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (6 ferramentas), `ocm-desktop` (12 ferramentas), `ocm-hooks` (guardas pré-ferramenta) |
+| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (13 guardas/avisos + hookify) |
+| Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm agentshield`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm doctor`, `ocm tools` |
 | Rules packs | 22 | `common`, `typescript`, `python`, `react`, `golang`, `rust`, `java`, ... opcionais via `ocm rules add` |
 | MCPs curados | 9 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
@@ -349,6 +352,76 @@ O `ocm doctor` agora avisa quando faltam MCPs úteis para skills/agentes
 portados: `ocm mcp add context7` (docs-lookup/documentation-lookup) e
 `ocm mcp add playwright` (e2e-runner/browser-qa).
 
+## Fase 2: memória, sessões, instintos, AgentShield e hooks extras
+
+### Memória, sessões e instintos (vault local)
+
+CLI embutida (padrão `project` → `.ocm/` no repositório; `--scope global` →
+`~/.config/opencode/ocm/`):
+
+```bash
+ocm memory save --title "Auth design" --content "JWT com rotação..." --kind decision --tags auth
+ocm memory search "rotação" --json
+ocm memory list | show <id> | remove <id>
+
+ocm sessions save --title "OAuth" --content "Feito: ...; Pendente: ..."
+ocm sessions resume latest
+ocm sessions list | show <id> | remove <id>
+
+ocm instincts add "Validar input na borda" --trigger "quando receber input externo" \
+  --action "validar e rejeitar formatos inválidos na fronteira" --domain security --confidence 0.6
+ocm instincts list | status | reinforce <id> | promote <id> | remove <id>
+ocm instincts export --file instincts.json
+ocm instincts import instincts.json
+ocm instincts evolve --json
+```
+
+Os comandos `/save-session`, `/resume-session`, `/sessions`, `/learn`,
+`/evolve`, `/instinct-status`, `/instinct-export`, `/instinct-import`,
+`/promote` e `/projects` foram reescritos para usar essa CLI (sem scripts
+Python/Claude antigos). Use `--content`, `--file <arquivo>` ou `--stdin`.
+
+### AgentShield adaptado ao OpenCode
+
+`ocm agentshield [path] [--json]` (e a ferramenta de plugin
+`ocm_security_agent_config`) audita `.opencode/agents`, `.opencode/commands`,
+`.opencode/skills`, `.opencode/plugins`, `AGENTS.md`, `opencode.jsonc`/`.mcp.json`
+e servidores MCP:
+
+- segredos hardcoded (valores redigidos), Unicode invisível e frases de
+  prompt-injection em instruções (negações como "do not/never/off-limits" são
+  ignoradas para reduzir falsos positivos);
+- agentes sem `permissions` explícitas, revisores read-only que permitem edição,
+  campos V1 legados;
+- comandos apontando para agentes inexistentes ou com campos legados;
+- MCPs com `npx -y` sem versão fixada, URL `http://`, credenciais literais em
+  `environment`/`headers`;
+- permissão `external_directory * allow` e plugins usando `eval`/`new Function`.
+
+O comando `/security-scan` agora usa essa auditoria nativa (e o `ocm-security`
+segue com `ocm_security_audit`, segredos, deps, headers e recon).
+
+### Hooks extras e Hookify
+
+O plugin `ocm-hooks` (perfil `standard`/`strict`) agora inclui também:
+
+- `pre:edit:doc-file-warning` (aviso sobre `.md`/`.txt` fora de `docs/`/`skills/`),
+  `pre:edit:suggest-compact` (sugere checkpoint após many edits),
+  `post:edit:debug-code-warning` (`console.log`/`debugger` após edição);
+- `pre:edit:config-protection` (strict: bloqueia edição de configs de
+  eslint/prettier/biome/ruff/flake8/stylelint);
+- `pre:edit:read-before-edit` (strict gateguard: exige `read` do arquivo
+  existente antes de editar);
+- `project:hookify`: regras de projeto em `.opencode/hookify/*.md` ou
+  `.ocm/hookify/*.md` (ou `.claude/hookify.*.local.md`), com frontmatter
+  `name`, `enabled`, `event: bash|file|all`, `action: warn|block`, `pattern` ou
+  `conditions` (`field`, `operator`, `pattern`) e mensagem no corpo.
+
+Avisos (warn/doc/suggest-compact/hookify warn) são injetados como notas no
+próximo contexto do modelo; bloqueios (block) lançam erro antes da ferramenta
+executar. Perfis/disable continuam via `OCM_HOOK_PROFILE` e
+`OCM_DISABLED_HOOKS`.
+
 ## Segurança, Pentest e Remediação
 
 Detalhes em [`docs/SECURITY.md`](docs/SECURITY.md).
@@ -411,6 +484,10 @@ ocm doctor [--json]       Verifica instalação, config, MCP, env e ferramentas
 ocm mcp <list|add|remove> Gerencia servidores MCP do catálogo
 ocm rules <list|add|remove> Gerencia rules packs ECC opcionais no AGENTS.md
 ocm skills <list|profile|enable|disable> Controla visibilidade/contexto das skills
+ocm memory <save|search|list|show|remove> Vault local de memórias
+ocm sessions <save|list|show|resume|remove> Checkpoints de sessão
+ocm instincts <add|list|status|reinforce|promote|remove|export|import|evolve> Instintos aprendidos
+ocm agentshield [path] [--json] Auditoria AgentShield de configs/agentes do OpenCode
 ocm tools [--json]        Detecta ferramentas externas (segurança/computer-use/core)
 ocm list [--json]         Lista agentes, comandos e skills incluídos
 ocm models [--json]       Mostra presets de provedor e modelos padrão

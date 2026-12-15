@@ -1,100 +1,171 @@
 ---
 name: Security Review
-description: Security checklist for OCM reviewers covering secrets, input validation, injection, auth, XSS/CSRF, rate limiting, sensitive data, dependencies, and OWASP Top 10 2025.
+description: OCM security checklist for reviewers covering secrets, input validation, injection, auth/authz, sessions/JWT, XSS/CSRF/CSP, SSRF, uploads, crypto, rate limiting, supply chain, sensitive data, logging, and OWASP Top 10 2025.
 ---
 
-# Security Review
+# OCM Security Review
 
 Use before commits and releases, especially when changes touch authentication,
-input handling, API endpoints, database queries, file uploads, payments,
-webhooks, external requests, or dependencies.
+authorization, input handling, API endpoints, database queries, file uploads,
+payments, webhooks, external requests, cryptography, or dependencies. The
+`security-reviewer` agent applies this skill; writers use it as a preventive
+checklist.
+
+## 0. Map the attack surface first
+
+Identify trust boundaries (where untrusted input enters), credentials/secrets,
+sensitive assets, externally reachable routes/jobs, and privileged operations.
+Review changed code in the context of its callers, middleware, framework
+defaults, and deployment configuration.
 
 ## Checklist
 
 ### 1. Secrets
 
 - No API keys, passwords, tokens, private keys, or connection strings in
-  source, tests, logs, or fixtures.
+  source, tests, fixtures, logs, or build output.
 - `.env` files are gitignored; `.env.example` contains only placeholders.
 - When a secret is found, report only `file:line` and kind — never the value.
-  Rotation is required if a real secret was committed.
+  A real committed secret requires rotation first, then history purge
+  (`git filter-repo`), then prevention (pre-commit scanning).
+- Use environment variables or a secret manager; apply least privilege.
 
 ### 2. Input validation
 
-- Validate all external input at the boundary: type, length, format, range.
+- Validate all external input at the boundary: type, shape, length, format,
+  range, allowed values.
 - Reject unknown fields where it matters; do not trust client-side checks.
 - Canonicalize file paths and verify they stay inside an allowed base
-  directory.
+  directory (path traversal / symlink escape).
+- Validate redirect URLs and outbound fetch targets; reject internal/metadata
+  addresses (SSRF).
+- Avoid mass assignment: explicitly allow-list writable fields.
 
 ### 3. Injection
 
 - SQL: parameterized queries or safe ORM bindings; never string concatenation.
-- Shell: use argument arrays and safe APIs; never interpolate user input into
-  a shell string.
-- NoSQL/LDAP/template injection: validate operators and escape output.
+- Shell: use argument arrays and safe APIs (`execFile`); never interpolate
+  user input into a shell string.
+- NoSQL/LDAP: validate operators and escape input.
+- Templates: escape by default; never render untrusted input as raw templates.
+- HTML/DOM: use `textContent` or framework escaping; sanitize allowed HTML with
+  a maintained library.
 
 ### 4. Authentication and authorization
 
-- Every protected route/object checks authentication and ownership (IDOR).
-- Sessions: secure cookie flags (HttpOnly, Secure, SameSite), rotation on
-  login, expiry.
+- Every protected route/object checks authentication and ownership/role
+  server-side (IDOR, broken access control, privilege escalation).
+- Sessions: HttpOnly, Secure, SameSite cookies; rotation on login; absolute
+  and idle expiry; logout invalidation.
 - Passwords: bcrypt/argon2/scrypt with sane cost; constant-time comparison for
   secrets and tokens.
-- JWTs: verify signature, algorithm, issuer, audience, and expiry.
-- Add rate limiting / lockout on login and expensive or abusable endpoints.
+- JWTs: verify signature, algorithm (reject `none`/algorithm confusion),
+  issuer, audience, and expiry; do not trust unverified claims.
+- Rate limiting/lockout on login, registration, password reset, OTP, and
+  expensive/abusive endpoints.
+- Password reset and email verification tokens are random, single-use, and
+  expiring.
 
 ### 5. Output and browser security (XSS / CSRF)
 
-- Escape output; use `textContent` / framework escaping rather than raw HTML.
-  Sanitize allowed HTML with a maintained library.
-- Set a Content Security Policy where applicable.
+- Escape output; avoid raw HTML (`dangerouslySetInnerHTML`, `innerHTML`,
+  `v-html`) unless sanitized with a maintained library.
+- Set a Content Security Policy where applicable; avoid unsafe-inline.
 - State-changing endpoints need CSRF protection when browser credentials are
-  sent automatically.
+  sent automatically (SameSite + token/middleware).
+- Set security headers: HSTS, X-Content-Type-Options, frame-ancestors/CSP,
+  Referrer-Policy, Permissions-Policy.
 
-### 6. Transport and data protection
+### 6. Transport, crypto, and data protection
 
-- HTTPS/TLS enforced; HSTS where applicable.
-- Sensitive data encrypted at rest and in transit; PII minimized.
-- Crypto: use vetted libraries, secure randomness for tokens, no broken
-  hashes (MD5/SHA1) for passwords.
+- HTTPS/TLS enforced; HSTS where applicable; secure TLS configuration.
+- Sensitive data encrypted at rest and in transit; minimize PII collection and
+  retention.
+- Use vetted crypto libraries; secure randomness for tokens/nonces; no broken
+  hashes (MD5/SHA1) for passwords or signatures.
+- Do not roll custom cryptography; manage key rotation and secrets properly.
 
 ### 7. Server-side request forgery
 
-- `fetch` / HTTP clients with user-provided URLs need an allowlist or strict
-  validation; block link-local/private metadata endpoints.
+- `fetch`/HTTP clients with user-provided URLs need an allowlist or strict
+  validation; block loopback, link-local, and cloud metadata endpoints; handle
+  redirects safely.
 
-### 8. Dependencies and supply chain
+### 8. File uploads and file handling
 
-- Run the project's audit tool (`npm audit --audit-level=high`,
-  `pip-audit`, `cargo audit`, `govulncheck`).
+- Validate content type, extension, size, and magic bytes/content.
+- Store outside web root or with non-executable permissions; generate safe
+  server-side names; scan or isolate untrusted files when appropriate.
+- Serve with safe `Content-Type`/`Content-Disposition`; avoid path traversal
+  in download/delete endpoints.
+
+### 9. Dependencies and supply chain
+
+- Run the project's audit tool (`npm audit --audit-level=high`, `pip-audit`,
+  `cargo audit`, `govulncheck`, `ocm_security_deps`).
 - Lockfiles committed; avoid unpinned CI actions and unknown packages.
-- Review new dependencies for maintenance and license before adding.
+- Review new dependencies for maintenance, license, scripts, and typosquatting
+  before adding.
 
-### 9. Logging and error handling
+### 10. Logging, errors, and integrity
 
-- Security events are logged without secrets, tokens, or full PII.
+- Security events are logged without secrets, tokens, or full PII; alert on
+  suspicious activity.
 - Errors fail closed; stack traces and internal details are not returned to
   clients.
-- No unsafe deserialization of untrusted data; verify webhook signatures.
+- No unsafe deserialization of untrusted data; verify webhook signatures and
+  timestamps; validate update/artifact integrity.
+
+### 11. Abuse and business logic
+
+- Check for race conditions (double-spend, duplicate redemption), missing
+  limits on expensive flows, and logic that trusts client-supplied prices,
+  roles, or ownership.
+- Ensure idempotency and replay protection where relevant.
+
+## OWASP Top 10 (2025) mapping
+
+A01 Broken Access Control · A02 Security Misconfiguration · A03 Software Supply
+Chain Failures · A04 Cryptographic Failures · A05 Injection · A06 Insecure
+Design · A07 Authentication Failures · A08 Software or Data Integrity Failures
+· A09 Logging & Alerting Failures · A10 Mishandling of Exceptional Conditions
 
 ## False positives to verify before flagging
 
 - Clearly marked test credentials and `.env.example` placeholders.
-- Checksums (SHA256/MD5 used only as integrity checksum).
+- Checksums (SHA256/MD5 used only as integrity checksums).
 - Public identifiers intentionally exposed to the browser.
 - Framework defaults that already escape output or enforce auth.
+- `dangerouslySetInnerHTML`/`v-html` fed only by sanitized/trusted static data.
+
+## Severity and evidence
+
+- **CRITICAL** — exploitable now, auth bypass, live secret exposed, RCE, SQLi
+  with data access, data loss.
+- **HIGH** — needs fix before release (XSS, IDOR, SSRF, broken access control).
+- **MEDIUM** — defense-in-depth gap with plausible impact.
+- **LOW / INFO** — hardening and best-practice notes.
+
+Each finding needs `file:line` or endpoint, issue, exploit scenario, impact, and
+a concrete fix. Provide a short safe code sketch when useful.
 
 ## Report
 
 ```markdown
+## Security Review: <scope>
+### Attack surface
 ### CRITICAL
 - `path:line` — issue, exploit scenario, fix
 ### HIGH
 - ...
 ### MEDIUM / LOW
 - ...
+### Checks run
+| Command | Result | Notes |
+| --- | --- | --- |
 ### Verdict
 BLOCK | APPROVE WITH NOTES — reason
 ```
 
 Security findings are blockers until the user explicitly accepts the risk.
+Never print secret values; report only location and kind.

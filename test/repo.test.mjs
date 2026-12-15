@@ -247,6 +247,7 @@ test("plugins, package metadata and examples are consistent", () => {
     "ocm_security_headers",
     "ocm_pentest_recon",
     "ocm_security_tools",
+    "ocm_security_agent_config",
   ]) {
     assert.ok(security.includes(`name: "${tool}"`), `missing security tool ${tool}`)
   }
@@ -277,7 +278,7 @@ test("plugins, package metadata and examples are consistent", () => {
 
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.5.0")
+  assert.equal(pkg.version, "0.6.0")
   assert.equal(pkg.bin.ocm, "./bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

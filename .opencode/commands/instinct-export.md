@@ -1,64 +1,21 @@
 ---
-description: "Export instincts from project/global scope to a file"
+description: Export OCM instincts to a portable JSON file for sharing or backup.
 ---
 
-# Instinct Export Command
+# Instinct Export
 
-Exports instincts to a shareable format. Perfect for:
-- Sharing with teammates
-- Transferring to a new machine
-- Contributing to project conventions
+Export instincts: $ARGUMENTS
 
-## Usage
+Run the OCM CLI:
 
-```
-/instinct-export                           # Export all personal instincts
-/instinct-export --domain testing          # Export only testing instincts
-/instinct-export --min-confidence 0.7      # Only export high-confidence instincts
-/instinct-export --output team-instincts.yaml
-/instinct-export --scope project --output project-instincts.yaml
+```bash
+ocm instincts export --file <path-or-json-file>
+# default scope is project; use --scope global to export global instincts
 ```
 
-## What to Do
+If `ocm` is not on PATH use `npx opencode-master instincts export ...` or
+`node <opencode-master>/bin/ocm.mjs instincts export ...`.
 
-1. Detect current project context
-2. Load instincts by selected scope:
-   - `project`: current project only
-   - `global`: global only
-   - `all`: project + global merged (default)
-3. Apply filters (`--domain`, `--min-confidence`)
-4. Write YAML-style export to file (or stdout if no output path provided)
-
-## Output Format
-
-Creates a YAML file:
-
-```yaml
-# Instincts Export
-# Generated: 2025-01-22
-# Source: personal
-# Count: 12 instincts
-
----
-id: prefer-functional-style
-trigger: "when writing new functions"
-confidence: 0.8
-domain: code-style
-source: session-observation
-scope: project
-project_id: a1b2c3d4e5f6
-project_name: my-app
----
-
-# Prefer Functional Style
-
-## Action
-Use functional patterns over classes.
-```
-
-## Flags
-
-- `--domain <name>`: Export only specified domain
-- `--min-confidence <n>`: Minimum confidence threshold
-- `--output <file>`: Output file path (prints to stdout when omitted)
-- `--scope <project|global|all>`: Export scope (default: `all`)
+Report the destination path and number of instincts exported. Do not include
+secrets or private data — review the exported entries if the user asks to share
+them.

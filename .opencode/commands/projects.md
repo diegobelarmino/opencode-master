@@ -1,37 +1,24 @@
 ---
-description: "List known projects and their instinct statistics"
+description: Summarize OCM memory, session checkpoints, rules packs and instincts across current project and global scope.
 ---
 
-# Projects Command
+# Projects & Vault Overview
 
-List project registry entries and per-project instinct/observation counts for continuous-learning-v2.
+Summarize saved knowledge and configuration: $ARGUMENTS
 
-## Implementation
-
-Run the instinct CLI using the plugin root path:
-
-```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/continuous-learning-v2/scripts/instinct-cli.py" projects
-```
-
-Or if `CLAUDE_PLUGIN_ROOT` is not set (manual installation):
+Run the OCM CLI (use `ocm ...`, or `npx opencode-master ...` /
+`node <opencode-master>/bin/ocm.mjs ...` if `ocm` is not on PATH):
 
 ```bash
-python3 ~/.claude/skills/continuous-learning-v2/scripts/instinct-cli.py projects
+ocm memory list --json
+ocm memory list --scope global --json
+ocm sessions list --json
+ocm sessions list --scope global --json
+ocm instincts list --json
+ocm rules list --json
 ```
 
-## Usage
-
-```bash
-/projects
-```
-
-## What to Do
-
-1. Read `~/.claude/homunculus/projects.json`
-2. For each project, display:
-   - Project name, id, root, remote
-   - Personal and inherited instinct counts
-   - Observation event count
-   - Last seen timestamp
-3. Also display global instinct totals
+Present a compact overview: project memory count, global memory count, latest
+session checkpoint ID/title, project/global instinct counts, installed rules
+packs. Include global directory paths from `ocm doctor` if helpful. Do not
+invent entries.

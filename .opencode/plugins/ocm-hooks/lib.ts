@@ -3,6 +3,8 @@
  * OpenCode 2's tool.execute.before hook. No shell execution here: fast, local,
  * deterministic checks only.
  */
+import fs from "node:fs"
+import path from "node:path"
 
 export type HookProfile = "minimal" | "standard" | "strict"
 
@@ -47,6 +49,36 @@ export const HOOK_CATALOG: Array<{ id: string; profile: HookProfile; description
     id: "pre:shell:privilege-guard",
     profile: "strict",
     description: "Strict profile: blocks privilege escalation commands (sudo, doas, pkexec, runas).",
+  },
+  {
+    id: "pre:edit:doc-file-warning",
+    profile: "standard",
+    description: "Warns when writing non-standard .md/.txt files outside docs/, skills/, or standard doc names.",
+  },
+  {
+    id: "pre:edit:suggest-compact",
+    profile: "standard",
+    description: "Suggests a context checkpoint/compaction after many edit operations.",
+  },
+  {
+    id: "post:edit:debug-code-warning",
+    profile: "standard",
+    description: "Warns after edits when written content contains console.log or debugger statements.",
+  },
+  {
+    id: "pre:edit:config-protection",
+    profile: "strict",
+    description: "Strict profile: blocks edits to linter/formatter config files (eslint/prettier/biome/ruff/flake8/stylelint).",
+  },
+  {
+    id: "pre:edit:read-before-edit",
+    profile: "strict",
+    description: "Strict gateguard: requires existing files to have been read in this session before editing/writing them.",
+  },
+  {
+    id: "project:hookify",
+    profile: "minimal",
+    description: "Evaluates project-local Hookify rules (.opencode/hookify/*.md, .ocm/hookify/*.md, .claude/hookify.*.local.md).",
   },
 ]
 
@@ -168,6 +200,27 @@ export function extractPaths(input: unknown): string[] {
     while ((match = re.exec(patchText)) !== null) paths.push(match[1].trim())
   }
   return [...new Set(paths)]
+}
+
+export function extractOldContent(input: unknown): string {
+  const obj = asRecord(input)
+  const parts: string[] = []
+  for (const key of ["oldString", "old_string"]) {
+    const value = obj[key]
+    if (typeof value === "string" && value) parts.push(value)
+  }
+  for (const key of ["patchText", "patch"]) {
+    const value = obj[key]
+    if (typeof value === "string" && value) {
+      const removed = value
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith("-") && !line.startsWith("---"))
+        .map((line) => line.slice(1))
+        .join("\n")
+      if (removed) parts.push(removed)
+    }
+  }
+  return parts.join("\n")
 }
 
 export function extractWritableContent(input: unknown): string {
@@ -301,6 +354,29 @@ export function checkEditInput(tool: string, input: unknown, profile?: unknown, 
     }
   }
 
+  if (active("pre:edit:config-protection")) {
+    for (const rawPath of paths) {
+      const base = rawPath.replace(/\\/g, "/").split("/").pop() || ""
+      if (
+        /^\.eslintrc(?:\.|$)/i.test(base) ||
+        /^eslint\.config\./i.test(base) ||
+        /^\.prettierrc(?:\.|$)/i.test(base) ||
+        /^prettier\.config\./i.test(base) ||
+        /^biome\.jsonc?$/i.test(base) ||
+        /^ruff\.toml$/i.test(base) ||
+        /^\.flake8$/i.test(base) ||
+        /^\.stylelintrc(?:\.|$)/i.test(base) ||
+        /^stylelint\.config\./i.test(base)
+      ) {
+        return block(
+          "pre:edit:config-protection",
+          "strict",
+          `refusing to edit linter/formatter config (${base}) in strict mode; fix the code instead or disable pre:edit:config-protection`,
+        )
+      }
+    }
+  }
+
   if (active("pre:edit:secret-write-guard")) {
     if (paths.length > 0 && paths.every((p) => isTestLikePath(p))) return null
     const content = extractWritableContent(input)
@@ -314,6 +390,289 @@ export function checkEditInput(tool: string, input: unknown, profile?: unknown, 
     }
   }
   return null
+}
+
+export function isNonStandardDocFile(filePath: string): boolean {
+  const normalized = filePath.replace(/\\/g, "/")
+  if (!/\.(?:md|mdx|txt)$/i.test(normalized)) return false
+  const lower = normalized.toLowerCase()
+  const base = lower.split("/").pop() || ""
+  if (
+    /^(?:readme|agents|claude|contributing|changelog|license|licence|security|notice|skill|todo|code_of_conduct)(?:\.(?:md|mdx|txt))?$/i.test(base)
+  ) {
+    return false
+  }
+  if (/(^|\/)(?:docs?|skills?|\.opencode)(\/|$)/.test(lower)) return false
+  return true
+}
+
+export function collectEditWarnings(
+  tool: string,
+  input: unknown,
+  profile?: unknown,
+  disabled?: unknown,
+): string[] {
+  if (!isEditTool(tool)) return []
+  if (!isHookActive("pre:edit:doc-file-warning", profile, disabled)) return []
+  const warnings: string[] = []
+  for (const rawPath of extractPaths(input)) {
+    if (isNonStandardDocFile(rawPath)) {
+      warnings.push(
+        `doc-file-warning: "${rawPath}" is a non-standard documentation file; prefer docs/, skills/, or an existing README/AGENTS file.`,
+      )
+    }
+  }
+  return warnings
+}
+
+export function collectPostEditWarnings(
+  tool: string,
+  input: unknown,
+  profile?: unknown,
+  disabled?: unknown,
+): string[] {
+  if (!isEditTool(tool)) return []
+  if (!isHookActive("post:edit:debug-code-warning", profile, disabled)) return []
+  if (extractPaths(input).some((p) => isTestLikePath(p))) return []
+  const content = extractWritableContent(input)
+  const warnings: string[] = []
+  if (/(^|\n)\s*(?:console\.log|debugger)\b/.test(content)) {
+    warnings.push("debug-code-warning: written content contains console.log/debugger; remove debug statements before finishing.")
+  }
+  return warnings
+}
+
+export function checkReadBeforeEdit(
+  tool: string,
+  input: unknown,
+  readPaths: Set<string>,
+  cwd: string,
+  profile?: unknown,
+  disabled?: unknown,
+): HookDecision | null {
+  if (!isEditTool(tool)) return null
+  if (!isHookActive("pre:edit:read-before-edit", profile, disabled)) return null
+  for (const rawPath of extractPaths(input)) {
+    const resolved = path.resolve(cwd, rawPath)
+    let exists = false
+    try {
+      exists = fs.existsSync(resolved) && fs.statSync(resolved).isFile()
+    } catch {
+      exists = false
+    }
+    if (exists && !readPaths.has(path.resolve(resolved))) {
+      return block(
+        "pre:edit:read-before-edit",
+        "strict",
+        `read "${rawPath}" with the read tool before editing it (strict gateguard; disable with OCM_DISABLED_HOOKS=pre:edit:read-before-edit)`,
+      )
+    }
+  }
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// Hookify project-local rules
+// ---------------------------------------------------------------------------
+
+export interface HookifyCondition {
+  field: string
+  operator: string
+  pattern: string
+}
+
+export interface HookifyRule {
+  name: string
+  enabled: boolean
+  event: string
+  action: "warn" | "block"
+  pattern?: string
+  conditions: HookifyCondition[]
+  message: string
+  file: string
+  regex?: RegExp
+}
+
+function stripQuotes(value: string): string {
+  const v = value.trim()
+  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+    return v.slice(1, -1)
+  }
+  return v
+}
+
+export function parseHookifyRule(text: string, file: string): HookifyRule | null {
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n?/)
+  if (!match) return null
+  const lines = match[1].split(/\r?\n/)
+  const data: Record<string, string> = {}
+  const conditions: HookifyCondition[] = []
+  let inConditions = false
+  let currentCondition: Partial<HookifyCondition> | null = null
+  for (const line of lines) {
+    if (/^conditions:\s*$/.test(line)) {
+      inConditions = true
+      continue
+    }
+    if (inConditions) {
+      if (/^\s+-\s*field:\s*(.+)$/.test(line)) {
+        if (currentCondition) conditions.push(currentCondition as HookifyCondition)
+        currentCondition = { field: stripQuotes(line.replace(/^\s+-\s*field:\s*/, "")) }
+        continue
+      }
+      if (/^\s+operator:\s*(.+)$/.test(line) && currentCondition) {
+        currentCondition.operator = stripQuotes(line.replace(/^\s+operator:\s*/, ""))
+        continue
+      }
+      if (/^\s+pattern:\s*(.+)$/.test(line) && currentCondition) {
+        currentCondition.pattern = stripQuotes(line.replace(/^\s+pattern:\s*/, ""))
+        continue
+      }
+      if (/^\S/.test(line) && line.trim() !== "") inConditions = false
+    }
+    const m = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+    if (m && !inConditions) data[m[1]] = stripQuotes(m[2])
+  }
+  if (currentCondition) conditions.push(currentCondition as HookifyCondition)
+  const body = text.slice(match[0].length).trim()
+  const name = data.name || path.basename(file).replace(/\.md$/i, "")
+  const enabled = data.enabled === undefined ? true : !/^false$/i.test(data.enabled)
+  const event = (data.event || "all").toLowerCase()
+  const action = /^block$/i.test(data.action || "") ? "block" : "warn"
+  const pattern = data.pattern
+  if (!pattern && conditions.length === 0) return null
+  if (conditions.some((c) => !c.field || !c.operator || c.pattern === undefined)) return null
+  if (pattern && /(\([^)]*[+*][^)]*\)[+*]|\(\.\*\)\+)/.test(pattern)) return null
+  let regex: RegExp | undefined
+  if (pattern) {
+    try {
+      regex = new RegExp(pattern, "i")
+    } catch {
+      return null
+    }
+  }
+  for (const condition of conditions) {
+    if (!(condition.operator === "regex_match" || condition.operator === "contains" || condition.operator === "equals" || condition.operator === "not_contains" || condition.operator === "starts_with" || condition.operator === "ends_with")) {
+      return null
+    }
+    if (condition.operator === "regex_match") {
+      try {
+        new RegExp(condition.pattern, "i")
+      } catch {
+        return null
+      }
+    }
+  }
+  if (!body) return null
+  return { name, enabled, event, action, pattern, conditions, message: body, file, regex }
+}
+
+export function loadHookifyRules(root: string): HookifyRule[] {
+  const rules: HookifyRule[] = []
+  const addDir = (dir: string, filter: (name: string) => boolean) => {
+    let entries: fs.Dirent[]
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (!entry.isFile() || !filter(entry.name)) continue
+      const full = path.join(dir, entry.name)
+      try {
+        if (fs.lstatSync(full).isSymbolicLink()) continue
+        if (fs.statSync(full).size > 64 * 1024) continue
+        const rule = parseHookifyRule(fs.readFileSync(full, "utf8"), full)
+        if (rule && rule.enabled) rules.push(rule)
+      } catch {
+        // fail open for malformed/unreadable rule files
+      }
+    }
+  }
+  addDir(path.join(root, ".opencode", "hookify"), (name) => name.endsWith(".md"))
+  addDir(path.join(root, ".ocm", "hookify"), (name) => name.endsWith(".md"))
+  addDir(path.join(root, ".claude"), (name) => /^hookify\..*\.local\.md$/i.test(name))
+  return rules
+}
+
+function conditionMatches(value: string, condition: HookifyCondition): boolean {
+  const actual = value || ""
+  switch (condition.operator) {
+    case "regex_match":
+      try {
+        return new RegExp(condition.pattern, "i").test(actual)
+      } catch {
+        return false
+      }
+    case "contains":
+      return actual.toLowerCase().includes(condition.pattern.toLowerCase())
+    case "equals":
+      return actual === condition.pattern
+    case "not_contains":
+      return !actual.toLowerCase().includes(condition.pattern.toLowerCase())
+    case "starts_with":
+      return actual.toLowerCase().startsWith(condition.pattern.toLowerCase())
+    case "ends_with":
+      return actual.toLowerCase().endsWith(condition.pattern.toLowerCase())
+    default:
+      return false
+  }
+}
+
+export function checkHookifyCall(
+  tool: string,
+  input: unknown,
+  rules: HookifyRule[],
+  profile?: unknown,
+  disabled?: unknown,
+): { decision: HookDecision | null; warnings: string[] } {
+  const warnings: string[] = []
+  if (rules.length === 0 || !isHookActive("project:hookify", profile, disabled)) {
+    return { decision: null, warnings }
+  }
+  let kind: "bash" | "file" | null = null
+  let context: Record<string, string> = {}
+  if (isShellTool(tool)) {
+    kind = "bash"
+    context = { command: extractCommand(input) }
+  } else if (isEditTool(tool)) {
+    kind = "file"
+    const paths = extractPaths(input)
+    context = {
+      file_path: paths.join("\n"),
+      path: paths.join("\n"),
+      new_text: extractWritableContent(input),
+      content: extractWritableContent(input),
+      old_text: extractOldContent(input),
+    }
+  }
+  if (!kind) return { decision: null, warnings }
+  for (const rule of rules) {
+    if (!(rule.event === kind || rule.event === "all")) continue
+    let matched = false
+    if (rule.conditions.length > 0) {
+      matched = rule.conditions.every((condition) => {
+        const value = context[condition.field] ?? ""
+        return conditionMatches(value, condition)
+      })
+    } else if (rule.regex) {
+      const fields = kind === "bash" ? ["command"] : ["file_path", "new_text", "content"]
+      matched = fields.some((field) => rule.regex!.test(context[field] || ""))
+    }
+    if (!matched) continue
+    if (rule.action === "block") {
+      return {
+        decision: block("project:hookify", normalizeProfile(profile), `blocked by project hookify rule "${rule.name}": ${collapseMessage(rule.message)}`),
+        warnings,
+      }
+    }
+    warnings.push(`hookify[${rule.name}]: ${collapseMessage(rule.message)}`)
+  }
+  return { decision: null, warnings }
+}
+
+function collapseMessage(message: string): string {
+  return message.replace(/\s+/g, " ").trim().slice(0, 500)
 }
 
 export function checkToolCall(tool: string, input: unknown, profile?: unknown, disabled?: unknown): HookDecision | null {

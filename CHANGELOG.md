@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.6.0 — 2026-12-15
+
+- Phase 2 runtime port:
+  - **ocm-hooks expanded (13 hooks):** new advisory hooks
+    `pre:edit:doc-file-warning`, `pre:edit:suggest-compact`,
+    `post:edit:debug-code-warning`; strict hooks `pre:edit:config-protection`
+    and `pre:edit:read-before-edit` (gateguard using session read tracking);
+    project-local **Hookify** rules (`project:hookify`) loaded from
+    `.opencode/hookify/*.md`, `.ocm/hookify/*.md` and
+    `.claude/hookify.*.local.md` with `pattern` or `conditions`
+    (`field`, `operator`, `pattern`), `action: warn|block`. Warn/doc/compact/
+    hookify-warn notes are injected into the next model context; blocks throw
+    before the tool runs.
+  - **Memory vault CLI:** `ocm memory save|search|list|show|remove` (project
+    `.ocm/memory/`; global `~/.config/opencode/ocm/memory/`).
+  - **Session checkpoints CLI:** `ocm sessions save|list|show|resume|remove`
+    (`.ocm/sessions/` or global), with `resume latest`.
+  - **Instincts CLI:** `ocm instincts add|list|status|reinforce|promote|remove|export|import|evolve`
+    (project `.ocm/instincts.json`, global `~/.config/opencode/ocm/instincts.json`).
+  - Rewrote commands `/save-session`, `/resume-session`, `/sessions`, `/learn`,
+    `/evolve`, `/instinct-status`, `/instinct-export`, `/instinct-import`,
+    `/promote`, `/projects` to use the OCM CLI; added OCM notes to ported
+    `unified-memory`, `continuous-learning-v2` and `security-scan` skills.
+  - **AgentShield adapted to OpenCode:** shared `agentshield.mjs` module, CLI
+    `ocm agentshield [path] [--json]` and plugin tool
+    `ocm_security_agent_config`; audits agents/commands/skills/plugins/
+    AGENTS.md/opencode configs/MCP servers for secrets (redacted), hidden
+    Unicode, prompt-injection phrases, missing permissions, legacy V1 fields,
+    unpinned npx MCPs, plain http MCPs, literal credentials, broad external
+    directory permissions and dynamic code execution. `/security-scan`
+    rewritten to use it.
+  - 60 tests; version 0.6.0.
+
 ## 0.5.0 — 2026-12-15
 
 - New `ocm-hooks` plugin (OpenCode V2 `tool.execute.before` guardrails):

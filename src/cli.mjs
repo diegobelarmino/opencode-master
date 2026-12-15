@@ -1,3 +1,5 @@
+import fs from "node:fs"
+import path from "node:path"
 import { doctor } from "./doctor.mjs"
 import { install, loadManifest, packageVersion, saveManifest, uninstall } from "./install.mjs"
 import { buildCatalog } from "./catalog.mjs"
@@ -15,6 +17,27 @@ import {
   listInstalledSkills,
   setSkillsEnabled,
 } from "./skills.mjs"
+import {
+  addInstinct,
+  evolveInstincts,
+  exportInstincts,
+  getMemory,
+  getSession,
+  importInstincts,
+  listInstincts,
+  listMemories,
+  listSessions,
+  loadInstincts,
+  normalizeDataScope,
+  promoteInstinct,
+  reinforceInstinct,
+  removeInstinct,
+  removeMemory,
+  removeSession,
+  saveMemory,
+  saveSession,
+  searchMemories,
+} from "./vault.mjs"
 
 const BOOLEAN_FLAGS = new Set([
   "dry-run",
@@ -24,6 +47,7 @@ const BOOLEAN_FLAGS = new Set([
   "with-agents-md",
   "disabled",
   "no-image-model",
+  "stdin",
   "json",
   "help",
   "version",
@@ -47,6 +71,17 @@ const VALUE_FLAGS = new Set([
   "mcp",
   "image-model",
   "skills-profile",
+  "title",
+  "content",
+  "file",
+  "kind",
+  "tags",
+  "trigger",
+  "action",
+  "confidence",
+  "domain",
+  "evidence",
+  "id",
 ])
 
 function camel(name) {
@@ -107,6 +142,10 @@ Commands:
   mcp           Manage curated MCP servers (list, add, remove)
   rules         Manage optional ECC rules packs (list, add, remove)
   skills        Control skill visibility/context profile (list, profile, enable, disable)
+  memory        Local memory vault (save, search, list, show, remove)
+  sessions      Session checkpoints (save, list, show, resume, remove)
+  instincts     Learned instincts (add, list, reinforce, promote, export, import, evolve)
+  agentshield   Audit OpenCode agent/config security surfaces
   tools         Detect installed external security and computer-use tools
   list          List the bundled agents, commands and skills
   models        Show provider presets and their default models
@@ -158,6 +197,20 @@ skills options (context budget for the 333 skills):
   Profiles: minimal (4 core skills advertised), core (10 OCM skills advertised,
   ECC skills hidden by default but loadable via @skill-id), full (all 333 advertised)
 
+memory / sessions / instincts (default scope: project; use --scope global for cross-project):
+  ocm memory save --title <text> (--content <text> | --file <path> | --stdin) [--kind note] [--tags a,b]
+  ocm memory search [query] [--json] | list [--json] | show <id> | remove <id>
+  ocm sessions save --title <text> (--content <text> | --file <path> | --stdin)
+  ocm sessions list [--json] | show <id> | resume [latest|<id>] | remove <id>
+  ocm instincts add <title> --trigger <when> --action <what> [--confidence 0.5] [--domain general] [--evidence <text>]
+  ocm instincts list|status [--json] | reinforce <id> | promote <id> | remove <id>
+  ocm instincts export [--file <path>] | import <file> | evolve [--json]
+  Scope for memory/sessions/instincts defaults to project (.ocm/ in the repo/cwd);
+  use --scope global to store under ~/.config/opencode/ocm/ and --dir <path> for another project.
+
+agentshield:
+  ocm agentshield [path] [--json]   Audit agents/commands/skills/plugins/AGENTS.md/opencode config
+
 openai-compatible options:
   --provider-id <id>         Provider id used in providers.<id> (default: custom)
   --provider-name <name>     Display name
@@ -183,6 +236,11 @@ Examples:
   ocm mcp list
   ocm rules add common,typescript
   ocm skills profile core
+  ocm memory save --title "Auth design" --content "Use JWT with rotating keys" --tags auth,decision
+  ocm sessions save --title "OAuth work" --content "Done: endpoints; Pending: refresh token tests"
+  ocm sessions resume latest
+  ocm instincts add "Validate input at boundaries" --trigger "when handling external input" --action "validate at the boundary" --domain security
+  ocm agentshield
   ocm tools
   ocm doctor
   ocm uninstall --dry-run`
@@ -609,6 +667,310 @@ function runSkillsCli(positionals, opts) {
   return 2
 }
 
+function parseCsv(value) {
+  return String(value || "")
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+function dataScope(opts) {
+  return normalizeDataScope(opts.scope || "project")
+}
+
+function dataDir(opts) {
+  return path.resolve(opts.dir || process.cwd())
+}
+
+function readBodyOption(opts) {
+  if (typeof opts.content === "string") return opts.content
+  if (typeof opts.file === "string") return fs.readFileSync(path.resolve(process.cwd(), opts.file), "utf8")
+  if (opts.stdin) return fs.readFileSync(0, "utf8")
+  return ""
+}
+
+function runMemoryCli(positionals, opts) {
+  const sub = positionals[1] || "list"
+  const scope = dataScope(opts)
+  const dir = dataDir(opts)
+  if (sub === "save") {
+    const entry = saveMemory(scope, dir, {
+      title: opts.title || positionals.slice(2).join(" "),
+      content: readBodyOption(opts),
+      kind: opts.kind || "note",
+      tags: parseCsv(opts.tags),
+    })
+    if (opts.json) console.log(JSON.stringify(entry, null, 2))
+    else {
+      console.log(ok(`memory saved: ${entry.id}`))
+      console.log(`  title: ${entry.title} | kind: ${entry.kind} | scope: ${scope}`)
+      console.log(`  file:  ${entry.file}`)
+    }
+    return 0
+  }
+  if (sub === "list" || sub === "ls") {
+    const entries = listMemories(scope, dir)
+    if (opts.json) {
+      console.log(JSON.stringify(entries.map(({ file, text, ...rest }) => rest), null, 2))
+      return 0
+    }
+    if (entries.length === 0) {
+      console.log(info(`No memories saved in ${scope} scope (${dir}).`))
+      return 0
+    }
+    console.log(color.bold(`\nMemory vault — ${scope} (${entries.length})\n`))
+    for (const entry of entries) {
+      console.log(`  ${color.cyan(entry.id)}`)
+      console.log(`    ${entry.title} ${color.dim(`[${entry.kind}${entry.tags ? `, ${entry.tags}` : ""}]`)} — ${entry.createdAt}`)
+    }
+    return 0
+  }
+  if (sub === "search") {
+    const query = positionals.slice(2).join(" ") || opts.content || ""
+    const results = searchMemories(scope, dir, query)
+    if (opts.json) {
+      console.log(JSON.stringify(results.map(({ file, text, ...rest }) => rest), null, 2))
+      return 0
+    }
+    console.log(color.bold(`\nMemory search — ${scope}: "${query}" (${results.length} result(s))\n`))
+    for (const r of results) {
+      console.log(`  ${color.cyan(r.id)} — ${r.title} ${color.dim(`[${r.kind}${r.tags ? `, ${r.tags}` : ""}]`)}`)
+      console.log(color.dim(`    ${r.snippet.slice(0, 200)}`))
+    }
+    return 0
+  }
+  if (sub === "show" || sub === "read") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing memory id. Example: ocm memory show <id>"))
+      return 2
+    }
+    const entry = getMemory(scope, dir, id)
+    if (!entry) {
+      console.error(fail(`Memory "${id}" not found in ${scope} scope.`))
+      return 1
+    }
+    if (opts.json) console.log(JSON.stringify(entry, null, 2))
+    else console.log(entry.text.trim())
+    return 0
+  }
+  if (sub === "remove" || sub === "rm") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing memory id. Example: ocm memory remove <id>"))
+      return 2
+    }
+    const removed = removeMemory(scope, dir, id)
+    console.log(removed ? ok(`memory removed: ${id}`) : warn(`memory "${id}" not found in ${scope} scope`))
+    return removed ? 0 : 1
+  }
+  if (opts.help || sub === "help") {
+    console.log(HELP)
+    return 0
+  }
+  console.error(fail(`Unknown memory subcommand "${sub}". Use: ocm memory save|list|search|show|remove`))
+  return 2
+}
+
+function runSessionsCli(positionals, opts) {
+  const sub = positionals[1] || "list"
+  const scope = dataScope(opts)
+  const dir = dataDir(opts)
+  if (sub === "save") {
+    const entry = saveSession(scope, dir, {
+      title: opts.title || positionals.slice(2).join(" "),
+      content: readBodyOption(opts),
+      tags: parseCsv(opts.tags),
+    })
+    if (opts.json) console.log(JSON.stringify(entry, null, 2))
+    else {
+      console.log(ok(`session checkpoint saved: ${entry.id}`))
+      console.log(`  title: ${entry.title} | scope: ${scope}`)
+      console.log(`  file:  ${entry.file}`)
+    }
+    return 0
+  }
+  if (sub === "list" || sub === "ls") {
+    const entries = listSessions(scope, dir)
+    if (opts.json) {
+      console.log(JSON.stringify(entries.map(({ file, text, ...rest }) => rest), null, 2))
+      return 0
+    }
+    if (entries.length === 0) {
+      console.log(info(`No session checkpoints in ${scope} scope (${dir}).`))
+      return 0
+    }
+    console.log(color.bold(`\nSession checkpoints — ${scope} (${entries.length})\n`))
+    for (const entry of entries) {
+      console.log(`  ${color.cyan(entry.id)} — ${entry.title} — ${entry.createdAt}`)
+    }
+    return 0
+  }
+  if (sub === "show" || sub === "read" || sub === "resume") {
+    const idOrLatest = sub === "resume" ? positionals[2] || "latest" : positionals[2] || "latest"
+    const entry = getSession(scope, dir, idOrLatest)
+    if (!entry) {
+      console.error(fail(`Session checkpoint "${idOrLatest}" not found in ${scope} scope.`))
+      return 1
+    }
+    if (opts.json) console.log(JSON.stringify(entry, null, 2))
+    else {
+      if (sub === "resume") {
+        console.log(color.bold(`# Resuming session checkpoint: ${entry.title} (${entry.id})\n`))
+      }
+      console.log(entry.text.trim())
+    }
+    return 0
+  }
+  if (sub === "remove" || sub === "rm") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing session id. Example: ocm sessions remove <id>"))
+      return 2
+    }
+    const removed = removeSession(scope, dir, id)
+    console.log(removed ? ok(`session removed: ${id}`) : warn(`session "${id}" not found in ${scope} scope`))
+    return removed ? 0 : 1
+  }
+  if (opts.help || sub === "help") {
+    console.log(HELP)
+    return 0
+  }
+  console.error(fail(`Unknown sessions subcommand "${sub}". Use: ocm sessions save|list|show|resume|remove`))
+  return 2
+}
+
+function runInstinctsCli(positionals, opts) {
+  const sub = positionals[1] || "list"
+  const scope = dataScope(opts)
+  const dir = dataDir(opts)
+  if (sub === "add") {
+    const title = opts.title || positionals.slice(2).join(" ")
+    const result = addInstinct(scope, dir, {
+      id: opts.id,
+      title,
+      trigger: opts.trigger,
+      action: opts.action,
+      confidence: opts.confidence,
+      domain: opts.domain,
+      evidence: opts.evidence,
+    })
+    if (opts.json) console.log(JSON.stringify(result, null, 2))
+    else {
+      console.log(ok(`instinct added: ${result.instinct.id}`))
+      console.log(`  confidence: ${result.instinct.confidence} | domain: ${result.instinct.domain} | scope: ${scope}`)
+      console.log(`  trigger: ${result.instinct.trigger}`)
+      console.log(`  action:  ${result.instinct.action}`)
+    }
+    return 0
+  }
+  if (sub === "list" || sub === "ls" || sub === "status") {
+    const project = listInstincts("project", dir).map((i) => ({ ...i, scope: "project" }))
+    const global = listInstincts("global", dir).map((i) => ({ ...i, scope: "global" }))
+    const rows = [...project, ...global].sort((a, b) => Number(b.confidence || 0) - Number(a.confidence || 0))
+    if (opts.json) {
+      console.log(JSON.stringify(rows, null, 2))
+      return 0
+    }
+    console.log(color.bold(`\nInstincts — project + global (${rows.length})\n`))
+    if (rows.length === 0) console.log("  (none yet — add with: ocm instincts add <title> --trigger ... --action ...)")
+    for (const i of rows) {
+      console.log(
+        `  ${color.cyan(i.id.padEnd(28))} ${color.dim(`[${i.scope}]`)} conf=${Number(i.confidence).toFixed(2)} domain=${i.domain || "general"} uses=${i.uses || 0}`,
+      )
+      console.log(`    when: ${i.trigger}`)
+      console.log(`    do:   ${i.action}`)
+    }
+    return 0
+  }
+  if (sub === "reinforce") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing instinct id. Example: ocm instincts reinforce <id>"))
+      return 2
+    }
+    const result = reinforceInstinct(scope, dir, id)
+    console.log(ok(`instinct reinforced: ${id} → confidence ${result.instinct.confidence} (uses ${result.instinct.uses})`))
+    return 0
+  }
+  if (sub === "promote") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing instinct id. Example: ocm instincts promote <id>"))
+      return 2
+    }
+    const result = promoteInstinct(dir, id)
+    console.log(ok(`instinct promoted to global scope: ${result.instinct.id}`))
+    console.log(`  file: ${result.file}`)
+    return 0
+  }
+  if (sub === "remove" || sub === "rm") {
+    const id = positionals[2]
+    if (!id) {
+      console.error(fail("Missing instinct id. Example: ocm instincts remove <id>"))
+      return 2
+    }
+    const removed = removeInstinct(scope, dir, id)
+    console.log(removed ? ok(`instinct removed: ${id}`) : warn(`instinct "${id}" not found in ${scope} scope`))
+    return removed ? 0 : 1
+  }
+  if (sub === "export") {
+    const data = exportInstincts(scope, dir)
+    if (opts.file) {
+      const out = path.resolve(process.cwd(), opts.file)
+      fs.mkdirSync(path.dirname(out), { recursive: true })
+      fs.writeFileSync(out, `${JSON.stringify(data, null, 2)}\n`, "utf8")
+      console.log(ok(`exported ${data.instincts.length} instinct(s) to ${out}`))
+    } else {
+      console.log(JSON.stringify(data, null, 2))
+    }
+    return 0
+  }
+  if (sub === "import") {
+    const file = positionals[2] || opts.file
+    if (!file) {
+      console.error(fail("Missing import file. Example: ocm instincts import instincts.json"))
+      return 2
+    }
+    const resolved = path.resolve(process.cwd(), file)
+    let data
+    try {
+      data = JSON.parse(fs.readFileSync(resolved, "utf8"))
+    } catch (error) {
+      console.error(fail(`Could not read import file ${resolved}: ${error.message}`))
+      return 1
+    }
+    const result = importInstincts(scope, dir, data)
+    console.log(ok(`imported instincts into ${scope} scope: +${result.added} added, ${result.updated} updated, ${result.total} total`))
+    return 0
+  }
+  if (sub === "evolve") {
+    const clusters = evolveInstincts(dir)
+    if (opts.json) {
+      console.log(JSON.stringify(clusters, null, 2))
+      return 0
+    }
+    console.log(color.bold(`\nInstinct evolution suggestions (${clusters.length} domain cluster(s))\n`))
+    if (clusters.length === 0) console.log("  (no instincts found — add instincts first)")
+    for (const cluster of clusters) {
+      console.log(
+        `  ${color.cyan(cluster.domain)} — ${cluster.count} instinct(s), avg confidence ${cluster.averageConfidence} → suggested skill: ${cluster.suggestedSkill}`,
+      )
+      for (const top of cluster.top) {
+        console.log(`    - ${top.title} (${top.id}, conf ${top.confidence}, ${top.scope})`)
+      }
+    }
+    console.log("\nUse `ocm instincts list --json` for full details. Evolutions are suggestions only.")
+    return 0
+  }
+  if (opts.help || sub === "help") {
+    console.log(HELP)
+    return 0
+  }
+  console.error(fail(`Unknown instincts subcommand "${sub}". Use: ocm instincts add|list|status|reinforce|promote|remove|export|import|evolve`))
+  return 2
+}
+
 export async function runCli(argv) {
   let parsed
   try {
@@ -669,6 +1031,25 @@ export async function runCli(argv) {
       }
       case "skills": {
         return runSkillsCli(positionals, opts)
+      }
+      case "memory": {
+        return runMemoryCli(positionals, opts)
+      }
+      case "sessions":
+      case "session": {
+        return runSessionsCli(positionals, opts)
+      }
+      case "instincts":
+      case "instinct": {
+        return runInstinctsCli(positionals, opts)
+      }
+      case "agentshield": {
+        const { auditAgentConfig, formatAuditReport } = await import("../.opencode/plugins/ocm-security/agentshield.mjs")
+        const target = positionals[1] ? path.resolve(process.cwd(), positionals[1]) : process.cwd()
+        const result = auditAgentConfig(target)
+        if (opts.json) console.log(JSON.stringify(result, null, 2))
+        else console.log(formatAuditReport(result))
+        return 0
       }
       case "tools": {
         if (opts.help) {

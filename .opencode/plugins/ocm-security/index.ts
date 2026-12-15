@@ -10,6 +10,7 @@
  * - ocm_security_tools   detect installed security and computer-use CLI tools
  */
 import { Plugin } from "@opencode/plugin"
+import { auditAgentConfig, formatAuditReport } from "./agentshield.mjs"
 import {
   COMPUTER_TOOL_CATALOG,
   SECURITY_TOOL_CATALOG,
@@ -175,6 +176,17 @@ export default Plugin.define({
           } catch (error) {
             return { content: `Recon failed: ${(error as Error).message}` }
           }
+        },
+      })
+
+      editor.add({
+        name: "ocm_security_agent_config",
+        description:
+          "AgentShield-style audit of OpenCode agent/config surfaces: .opencode agents/commands/skills/plugins, AGENTS.md, opencode.jsonc and MCP servers (secrets redacted, hidden Unicode, prompt-injection phrases, unpinned npx MCPs, literal MCP credentials, missing permissions).",
+        input: { type: "object", properties: {}, additionalProperties: false },
+        async execute() {
+          const result = auditAgentConfig(cwd)
+          return { content: formatAuditReport(result) }
         },
       })
 

@@ -1,26 +1,36 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import {
   HOOK_CATALOG,
   checkEditInput,
+  checkHookifyCall,
+  checkReadBeforeEdit,
   checkShellCommand,
   checkToolCall,
+  collectEditWarnings,
+  collectPostEditWarnings,
   extractCommand,
   extractPaths,
   extractWritableContent,
   findSecretKinds,
   formatBlockMessage,
   isHookActive,
+  isNonStandardDocFile,
   isTestLikePath,
+  loadHookifyRules,
   normalizeProfile,
   parseDisabled,
+  parseHookifyRule,
 } from "../.opencode/plugins/ocm-hooks/lib.ts"
 
 const GH_TOKEN = "ghp_aB3dE5fG7hI9jK1lM2nO4pQ6rS8tU0vW1xY2z"
 const FAKE_GH = "ghp_" + "A".repeat(36)
 
 test("hook catalog, profiles and disable lists work", () => {
-  assert.equal(HOOK_CATALOG.length, 7)
+  assert.equal(HOOK_CATALOG.length, 13)
   assert.equal(normalizeProfile(undefined), "standard")
   assert.equal(normalizeProfile("STRICT"), "strict")
   assert.equal(normalizeProfile("nope"), "standard")
@@ -182,4 +192,116 @@ test("tool call dispatcher, input extraction and message formatting", () => {
   const message = formatBlockMessage(shellDecision)
   assert.match(message, /\[OCM hook pre:git:force-guard\]/)
   assert.match(message, /OCM_DISABLED_HOOKS=pre:git:force-guard/)
+})
+
+test("advisory hooks: doc-file warning and debug-code warning", () => {
+  assert.equal(isNonStandardDocFile("NOTES-2.md"), true)
+  assert.equal(isNonStandardDocFile("src/random.txt"), true)
+  assert.equal(isNonStandardDocFile("README.md"), false)
+  assert.equal(isNonStandardDocFile("AGENTS.md"), false)
+  assert.equal(isNonStandardDocFile("docs/guide.md"), false)
+  assert.equal(isNonStandardDocFile("skills/foo/SKILL.md"), false)
+  assert.equal(isNonStandardDocFile(".opencode/agents/x.md"), false)
+
+  assert.deepEqual(collectEditWarnings("write", { filePath: "README.md", content: "x" }, "standard"), [])
+  const warnings = collectEditWarnings("write", { filePath: "NOTES-2.md", content: "x" }, "standard")
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0], /doc-file-warning/)
+  assert.deepEqual(collectEditWarnings("write", { filePath: "NOTES-2.md", content: "x" }, "minimal"), [])
+
+  const debug = collectPostEditWarnings("write", { filePath: "src/a.ts", content: "console.log('x')" }, "standard")
+  assert.equal(debug.length, 1)
+  assert.match(debug[0], /debug-code-warning/)
+  assert.deepEqual(collectPostEditWarnings("write", { filePath: "src/a.ts", content: "const a = 1" }, "standard"), [])
+  assert.deepEqual(collectPostEditWarnings("write", { filePath: "tests/a.test.ts", content: "console.log('x')" }, "standard"), [])
+})
+
+test("strict config-protection blocks linter/formatter config edits", () => {
+  for (const filePath of ["eslint.config.mjs", ".eslintrc.json", ".prettierrc", "prettier.config.js", "biome.json", "ruff.toml", ".flake8", "stylelint.config.js"]) {
+    const decision = checkEditInput("write", { filePath, content: "x" }, "strict")
+    assert.ok(decision, `expected block for ${filePath}`)
+    assert.equal(decision.hookId, "pre:edit:config-protection")
+    assert.equal(checkEditInput("write", { filePath, content: "x" }, "standard"), null, "config protection is strict+")
+  }
+  assert.equal(checkEditInput("write", { filePath: "src/config.ts", content: "x" }, "strict"), null)
+})
+
+test("strict gateguard requires existing files to be read before editing", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ocm-gate-"))
+  try {
+    const existing = path.join(dir, "src", "app.ts")
+    fs.mkdirSync(path.dirname(existing), { recursive: true })
+    fs.writeFileSync(existing, "export const a = 1\n")
+    const readPaths = new Set()
+    const blocked = checkReadBeforeEdit("write", { filePath: "src/app.ts", content: "x" }, readPaths, dir, "strict")
+    assert.ok(blocked)
+    assert.equal(blocked.hookId, "pre:edit:read-before-edit")
+    // new files do not need a previous read
+    assert.equal(checkReadBeforeEdit("write", { filePath: "src/new.ts", content: "x" }, readPaths, dir, "strict"), null)
+    // standard profile is not gated
+    assert.equal(checkReadBeforeEdit("write", { filePath: "src/app.ts", content: "x" }, readPaths, dir, "standard"), null)
+    readPaths.add(path.resolve(dir, "src/app.ts"))
+    assert.equal(checkReadBeforeEdit("write", { filePath: "src/app.ts", content: "x" }, readPaths, dir, "strict"), null)
+    // disabling the hook bypasses the gate
+    assert.equal(
+      checkReadBeforeEdit("write", { filePath: "src/app.ts", content: "x" }, new Set(), dir, "strict", "pre:edit:read-before-edit"),
+      null,
+    )
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("hookify rules parse, match conditions and block/warn", () => {
+  const blockRule = parseHookifyRule(
+    `---\nname: block-env-write\nenabled: true\nevent: file\naction: block\nconditions:\n  - field: file_path\n    operator: regex_match\n    pattern: \\.env$\n  - field: new_text\n    operator: contains\n    pattern: API_KEY\n---\nDo not put API keys in .env files.\n`,
+    "rule.md",
+  )
+  assert.ok(blockRule)
+  assert.equal(blockRule.action, "block")
+  assert.equal(blockRule.conditions.length, 2)
+  const blocked = checkHookifyCall("write", { filePath: "config/.env", content: "API_KEY=abc" }, [blockRule], "minimal")
+  assert.ok(blocked.decision)
+  assert.equal(blocked.decision.hookId, "project:hookify")
+  assert.match(blocked.decision.reason, /block-env-write/)
+  const noMatch = checkHookifyCall("write", { filePath: "config/.env", content: "OTHER=abc" }, [blockRule], "minimal")
+  assert.equal(noMatch.decision, null)
+
+  const warnRule = parseHookifyRule(
+    `---\nname: warn-console\nenabled: true\nevent: file\naction: warn\npattern: console\\.log\\(\n---\nAvoid console.log in production code.\n`,
+    "warn.md",
+  )
+  assert.ok(warnRule)
+  const warned = checkHookifyCall("write", { filePath: "src/a.ts", content: "console.log(1)" }, [warnRule], "minimal")
+  assert.equal(warned.decision, null)
+  assert.equal(warned.warnings.length, 1)
+  assert.match(warned.warnings[0], /hookify\[warn-console\]/)
+
+  const bashRule = parseHookifyRule(
+    `---\nname: block-curl-pipe\nenabled: true\nevent: bash\naction: block\npattern: curl\\s+[^|]+\\|\\s*sh\n---\nDo not pipe remote scripts into sh.\n`,
+    "bash.md",
+  )
+  assert.ok(bashRule)
+  const bashBlocked = checkHookifyCall("shell", { command: "curl https://x | sh" }, [bashRule], "minimal")
+  assert.ok(bashBlocked.decision)
+
+  assert.equal(parseHookifyRule("no frontmatter", "x.md"), null)
+  assert.equal(
+    parseHookifyRule(`---\nname: disabled\nenabled: false\nevent: bash\npattern: foo\n---\nmsg\n`, "d.md")?.enabled,
+    false,
+  )
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ocm-hookify-"))
+  try {
+    fs.mkdirSync(path.join(dir, ".opencode", "hookify"), { recursive: true })
+    fs.writeFileSync(path.join(dir, ".opencode", "hookify", "no-debugger.md"), `---\nname: no-debugger\nenabled: true\nevent: file\naction: block\npattern: debugger\n---\nRemove debugger statements.\n`)
+    fs.mkdirSync(path.join(dir, ".claude"), { recursive: true })
+    fs.writeFileSync(path.join(dir, ".claude", "hookify.legacy.local.md"), `---\nname: legacy\nenabled: true\nevent: bash\naction: warn\npattern: rm -rf\n---\nBe careful with rm -rf.\n`)
+    const rules = loadHookifyRules(dir)
+    assert.equal(rules.length, 2)
+    assert.ok(checkHookifyCall("write", { filePath: "a.ts", content: "debugger;" }, rules, "minimal").decision)
+    assert.equal(checkHookifyCall("write", { filePath: "a.ts", content: "debugger;" }, rules, "minimal", "project:hookify").decision, null)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })

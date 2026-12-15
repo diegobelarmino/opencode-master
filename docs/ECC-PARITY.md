@@ -1,6 +1,6 @@
 # Paridade ECC × OCM
 
-Atualizado em **2026-12-15** para o **OpenCode Master 0.5.0**. O catálogo foi
+Atualizado em **2026-12-15** para o **OpenCode Master 0.6.0**. O catálogo foi
 comparado com a árvore `main` do [affaan-m/ECC](https://github.com/affaan-m/ECC)
 (`agents/`, `skills/`, `commands/`, `rules/`).
 
@@ -13,13 +13,13 @@ portados ou substituídos por versões OCM aprimoradas quando o ID já existia.
 Além disso, o OCM adicionou agentes, skills, comandos, plugins, MCPs e recursos
 próprios.
 
-| Catálogo | ECC (canônico) | OCM 0.5.0 | Composição do OCM |
+| Catálogo | ECC (canônico) | OCM 0.6.0 | Composição do OCM |
 | --- | ---: | ---: | --- |
 | Agentes | 72 | **80** | 8 IDs do ECC com versão OCM aprimorada + 64 agentes ECC portados + 8 agentes novos OCM (`orchestrator`, `explorer`, `implementer`, `test-runner`, `pentester`, `computer-use`, `image-designer`, `cross-reviewer`) |
 | Skills | 328 | **333** | 5 IDs do ECC com versão OCM aprimorada + 323 skills ECC portadas + 5 skills novas OCM |
 | Comandos (`commands/`) | 99 | **107** | 5 IDs do ECC com versão OCM aprimorada + 94 comandos ECC portados + 8 comandos OCM extras/adaptados do adapter OpenCode do ECC |
 | Rules packs (`rules/`) | 22 | **22** | Todos portados; instalação opcional via `ocm rules add <packs>` |
-| Plugins OpenCode V2 | adapter parcial | **4** | `ocm` (git summary/lembrete), `ocm-security` (6 ferramentas), `ocm-desktop` (12 ferramentas), `ocm-hooks` (7 guardas pré-ferramenta) |
+| Plugins OpenCode V2 | adapter parcial | **4** | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (13 guardas/avisos + hookify) |
 | Presets MCP com CLI | catálogo/configs | **9** | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `pentest-anything`, `pentest-method` |
 
 ### Nomes com versão OCM aprimorada (mantidos em vez do arquivo ECC)
@@ -96,40 +96,53 @@ próprios.
 - Referências a comandos `\/ecc:<nome>` normalizadas para `/<nome>`.
 - Comandos com ID coincidente mantêm a versão OCM.
 
-## O que já foi trazido do runtime do ECC (0.5.0)
+## O que já foi trazido do runtime do ECC (0.5.0 → 0.6.0)
 
-- **Hooks (subset curado):** `ocm-hooks` porta 7 guardas de `PreToolUse` via
-  `tool.execute.before`: destructive shell guard, git force guard, `.env`/`.git`
-  write guard, secret command guard, secret write guard, recursive delete guard
-  (strict) e privilege guard (strict), com perfis `minimal`/`standard`/`strict`
-  e `OCM_DISABLED_HOOKS`.
+- **Hooks + Hookify:** `ocm-hooks` porta 13 hooks: destructive shell guard, git
+  force guard, `.env`/`.git` write guard, secret command/write guards, recursive
+  delete guard (strict), privilege guard (strict), `doc-file-warning`,
+  `suggest-compact`, `debug-code-warning`, `config-protection` (strict),
+  `read-before-edit` gateguard (strict) e `project:hookify` (regras markdown
+  `pattern`/`conditions`, `warn`/`block`), com perfis
+  `minimal`/`standard`/`strict`, `OCM_DISABLED_HOOKS` e avisos injetados no
+  próximo contexto do modelo.
 - **Rules packs:** os 22 pacotes de `rules/` do ECC são instaláveis por
   `ocm rules add`.
 - **Skills em perfis:** `minimal`/`core`/`full` com autoinvoke off para as 323
   skills ECC por padrão.
+- **Memória/sessões/instintos:** CLI local `ocm memory`, `ocm sessions`,
+  `ocm instincts` (save/search/list/show/remove/resume/reinforce/promote/
+  export/import/evolve) com vault em `.ocm/` (projeto) ou
+  `~/.config/opencode/ocm/` (global); comandos `/save-session`,
+  `/resume-session`, `/sessions`, `/learn`, `/evolve`, `/instinct-*`,
+  `/promote`, `/projects` reescritos para usar a CLI.
+- **AgentShield adaptado:** `ocm agentshield [path] [--json]` + tool
+  `ocm_security_agent_config` auditam agentes, comandos, skills, plugins,
+  `AGENTS.md`, configs OpenCode/MCP (segredos redigidos, Unicode invisível,
+  prompt-injection, permissões, campos V1, MCPs sem versão/http/credencial
+  literal, permissões amplas, execução dinâmica). `/security-scan` reescrito.
 - **`multi-*` e `astra-review` nativos:** sem `ccg-workflow`/Codex CLI —
   orquestração via subagentes OCM + agente `cross-reviewer` (configurável para
   outro provedor).
 
 ## O que ainda não tem paridade total (runtime/harness do ECC)
 
-O **catálogo** está completo, mas estes recursos de runtime do ECC ainda não
-foram portados integralmente para o OpenCode:
+O **catálogo** está completo e boa parte do runtime já foi trazida, mas ainda
+falta no OpenCode:
 
-- **Hooks restantes do ECC:** além dos 7 guardas já portados, ainda faltam os
-  hooks de formatação/typecheck pós-edit, `doc-file-warning`, `suggest-compact`,
-  `context-monitor/context-gate`, `gateguard`, `hookify` rules (regras
-  customizadas em markdown), hooks de memória/sessão (`SessionStart`,
-  `SessionEnd`, `PreCompact`), lembrete de `git push`/tmux e automações de stop
-  assíncronas.
-- **Aprendizado contínuo e instintos:** `/learn`, `/evolve`, `/instinct-*`,
-  `/promote` foram portados como comandos/prompts, mas dependem do runtime de
-  instintos/arquivos do ECC (não há engine própria no OCM).
-- **Memória e sessões:** memory vault (`ecc memory`), `/save-session`,
-  `/resume-session` e `/sessions` não têm equivalente de runtime no OCM.
-- **AgentShield:** scanner de prompts/hooks/MCP/permissões/segredos
-  (`ecc-agentshield@1.6.0`); o `ocm-security` cobre segredos/deps/headers/recon,
-  não a auditoria de configuração de agentes.
+- **Hooks restantes do ECC:** formatação/typecheck pós-edit (`post-edit-format`,
+  `post-edit-typecheck`, `stop-format-typecheck`), `context-monitor`/
+  `context-gate` em modo enforce, `hookify` para eventos `prompt`/`stop`
+  (o OCM cobre `bash`/`file`/`all`), hooks de ciclo de vida
+  (`SessionStart`/`SessionEnd`/`PreCompact`) e persistência automática de
+  memória, observação automática de instintos, lembretes tmux/dev-server/
+  MCP-health/governance-capture/cost-tracker e automações de stop assíncronas.
+- **Aprendizado contínuo automático:** a CLI de instintos e os comandos
+  existem, mas a captura automática por hooks (observações de ferramentas →
+  instintos com confiança) ainda é manual via `/learn`/`ocm instincts add`.
+- **Memória/sessões:** vault local funciona, mas ainda não há MCP
+  (`ecc-memory-mcp`) nem integração com o banco de sessões do OpenCode
+  (`session-inspect`/`sessions-cli` adaptados).
 - **Canvas e utilitários:** `plan-canvas`/`ui-canvas` (servidores locais),
   scripts de worktrees/loops (`orchestrate-worktrees.js`,
   `worktree-lifecycle.js`), `dmux-workflows` (tmux externo), GAN

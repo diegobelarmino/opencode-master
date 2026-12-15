@@ -1,31 +1,35 @@
 ---
 name: Image Generation
-description: Project-aware image creation with OpenCode generate_image (Gemini 3 Pro Image default, plus OpenAI/xAI/other image APIs): analyze the project, design the asset spec and prompt, generate, inspect with vision, optimize and place it at the right path, and wire it into the code.
+description: Project-aware OCM image creation with OpenCode generate_image (Gemini 3 Pro Image default, plus OpenAI/xAI/other image APIs): analyze the project, design the asset spec and prompt, generate, inspect with vision, optimize and place it at the right path, wire it into code, and verify.
 ---
 
-# Image Generation
+# OCM Image Generation
 
-Use when a programming task needs a new visual asset: hero/banner, illustration,
-icon, app icon/favicon, OG/social image, background/texture/pattern, card or
-blog cover, empty-state/onboarding art, mockup/reference art, or editing an
-existing project image.
+Use when a programming task needs a new visual asset: hero/banner,
+illustration, icon, app icon/favicon, OG/social image, background/texture/
+pattern, card or blog cover, empty-state/onboarding art, mockup/reference art,
+or editing an existing project image. The `image-designer` agent owns this
+workflow.
 
 ## 1. Analyze the project before generating
 
 Read the codebase first; never drop images in a random folder.
 
-1. **Framework & layout** — Next.js (`public/`, `src/assets/`, `app/`), Vite/React
-   (`src/assets/`), Astro (`src/assets/`, `public/`), Svelte/Vue, Django/Flask
-   (`static/`, `staticfiles/`), plain HTML (`assets/`, `img/`), docs (`docs/`).
-2. **Existing images** — list them (`glob` for `**/*.{png,jpg,jpeg,webp,svg,gif,ico}`),
-   note folder conventions, naming (`kebab-case`, size suffixes like `@2x`,
-   `-dark`), formats, and where they are referenced.
+1. **Framework & layout** — Next.js (`public/`, `src/assets/`, `app/`),
+   Vite/React (`src/assets/`), Astro (`src/assets/`, `public/`), Svelte/Vue,
+   Django/Flask (`static/`, `staticfiles/`), plain HTML (`assets/`, `img/`),
+   docs (`docs/`).
+2. **Existing images** — list them (`glob` for
+   `**/*.{png,jpg,jpeg,webp,svg,gif,ico}`), note folder conventions, naming
+   (`kebab-case`, size suffixes like `@2x`, `-dark`), formats, and where they
+   are referenced.
 3. **Design system** — read CSS variables, Tailwind/theme config, tokens, fonts,
    spacing, border radii, light/dark mode support, and a few existing components
    near the target slot.
 4. **Where the image will live** — identify the exact component/page/file that
    will use it and how assets are imported or served (e.g. `next/image` with
-   `/images/hero.webp` from `public/images/`, or `import hero from "../assets/hero.png"`).
+   `/images/hero.webp` from `public/images/`, or
+   `import hero from "../assets/hero.png"`).
 5. **Constraints** — responsive breakpoints, aspect ratio of the placeholder,
    max file size, LCP/performance (hero images should be optimized), required
    alt text, license/brand rules, and `AGENTS.md` project rules.
@@ -112,6 +116,21 @@ Prompt tips:
   rest intact; provide the source path in `images`.
 - If a design needs a headline, button, logo, or crisp UI, generate the
   background/illustration **without text** and build the text/UI in HTML/CSS/SVG.
+- Generate a couple of options only when the slot is high-impact or the user
+  asked for exploration; otherwise keep the loop tight (2–3 attempts max).
+
+### Example prompt (dashboard hero, dark theme)
+
+```text
+Subject: abstract 3D dashboard analytics illustration with floating glass panels
+Composition: right-aligned focal cluster, generous empty space on left for headline, 2:1 hero crop
+Style: clean modern SaaS, soft depth, subtle glassmorphism, crisp geometry
+Palette: deep navy #0f172a background, cyan #22d3ee highlights, indigo #6366f1 accents, warm orange #f97316 tiny accent
+Lighting: soft studio rim light, gentle glow, no harsh shadows
+Background: dark navy gradient with faint grid
+Quality: high detail, clean edges, crisp, no artifacts
+Avoid: text, letters, numbers, logos, watermarks, signatures, borders, people, clutter
+```
 
 ## 5. Generate with `generate_image`
 
@@ -141,6 +160,15 @@ project is clearly a placeholder-only mockup.
 3. If quality/content is off, refine the prompt and regenerate (2–3 attempts
    max) or edit the previous image via `images` + a change-only prompt. Keep the
    best result.
+
+Inspection checklist:
+
+- [ ] Subject matches the requested purpose and style
+- [ ] Composition leaves safe space for overlay text/UI if needed
+- [ ] Colors match project design tokens and theme contrast
+- [ ] No stray letters, watermarks, signatures, borders, or artifacts
+- [ ] Focal point remains visible after expected crop/resize
+- [ ] File looks good at the rendered size and on light/dark backgrounds
 
 ## 7. Optimize and place
 
@@ -177,6 +205,17 @@ project is clearly a placeholder-only mockup.
   text, code files updated, checks run, and any follow-up (e.g. dark-mode
   variant).
 
+## Troubleshooting
+
+| Symptom | Check / action |
+| --- | --- |
+| `generate_image` tool missing | Set `experimental.image_generate.model` and connect provider; reinstall config with `ocm install --image-model ...` |
+| Tool returns auth/provider error | Verify the matching env key or `/connect`; confirm the model ID is available for that provider |
+| Output has garbled text | Regenerate with explicit "no text" negative prompt; build copy in HTML/CSS/SVG |
+| Style inconsistent across assets | Pass an approved existing asset via `images` and reuse the same style/palette block |
+| File too large for web | Convert to WebP/AVIF/JPEG and resize with available local tools; re-check dimensions |
+| Wrong crop on mobile | Inspect rendered slot/aspect ratio, regenerate with focal point centered/safe margins |
+
 ## Safety and licensing
 
 - Do not generate sexual content, hateful/harassing imagery, real people's
@@ -185,3 +224,4 @@ project is clearly a placeholder-only mockup.
 - Do not put secrets, private data, or confidential screenshots into prompts or
   reference images sent to external APIs.
 - Note any provider terms/attribution requirements for generated assets.
+- Report generated files and any license considerations in your final handoff.

@@ -4,6 +4,9 @@ description: "Share durable, inspectable context and handoffs between Claude, Co
 metadata:
   opencode/autoinvoke: false
 ---
+
+> **OCM / OpenCode note:** In OpenCode Master the working local vault commands are `ocm memory save|search|list|show|remove` (project default `.ocm/memory/`; `--scope global` stores in `~/.config/opencode/ocm/memory/`), and session checkpoints use `ocm sessions save|list|show|resume|remove`. The upstream ECC `ecc memory` / `ecc-memory-mcp` commands below remain reference only.
+
 # Unified Memory
 
 Use the ECC Memory Vault as the common context layer between harnesses. The

@@ -4,6 +4,9 @@ description: "Scan your Claude Code configuration (.claude/ directory) for secur
 metadata:
   opencode/autoinvoke: false
 ---
+
+> **OCM / OpenCode note:** For OpenCode projects use `ocm agentshield` (CLI) or the `ocm_security_agent_config` plugin tool instead of the Claude-only external scanner. It audits `.opencode/agents`, `.opencode/commands`, `.opencode/skills`, `.opencode/plugins`, `AGENTS.md`, `opencode.jsonc`/`.mcp.json` and MCP servers.
+
 # Security Scan Skill
 
 Audit your Claude Code configuration for security issues using [AgentShield](https://github.com/affaan-m/agentshield).

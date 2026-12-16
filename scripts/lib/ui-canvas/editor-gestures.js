@@ -14,7 +14,7 @@ function editorGesturesJs() {
     var rect = selected.getBoundingClientRect();
     gesture = { kind: 'resize', dir: dir, el: selected, x0: event.clientX, y0: event.clientY, w0: rect.width, h0: rect.height, inlineBefore: captureInline(selected, ['width', 'height', 'flex', 'max-width']), ratio: rect.height ? rect.width / rect.height : 1, moved: false };
     document.documentElement.style.cursor = getComputedStyle(root.querySelector('.handle[data-dir="' + dir + '"]')).cursor;
-    document.documentElement.setAttribute('data-ecc-ui-canvas-noselect', '');
+    document.documentElement.setAttribute('data-ocm-ui-canvas-noselect', '');
   }
   function doResize(event) {
     var g = gesture;
@@ -40,7 +40,7 @@ function editorGesturesJs() {
   }
   function endResize(g) {
     document.documentElement.style.cursor = '';
-    document.documentElement.removeAttribute('data-ecc-ui-canvas-noselect');
+    document.documentElement.removeAttribute('data-ocm-ui-canvas-noselect');
     if (!g.moved) return;
     var rect = g.el.getBoundingClientRect();
     var edit = newEdit('resize', g.el, { width: g.width !== undefined ? Math.round(rect.width) : undefined, height: g.height !== undefined ? Math.round(rect.height) : undefined, before: { width: Math.round(g.w0), height: Math.round(g.h0) } });
@@ -125,7 +125,7 @@ function editorGesturesJs() {
       selBox.classList.add('dragging');
       post({ type: 'uc:status', text: 'Reordering · drop between siblings or into a container · hold Alt to nudge instead' });
     }
-    document.documentElement.setAttribute('data-ecc-ui-canvas-noselect', '');
+    document.documentElement.setAttribute('data-ocm-ui-canvas-noselect', '');
     event.preventDefault();
   }
   function doDrag(event) {
@@ -142,7 +142,7 @@ function editorGesturesJs() {
     if (plan && plan.indicator) place(dropEl, plan.indicator); else dropEl.style.display = 'none';
   }
   function endDrag(g) {
-    document.documentElement.removeAttribute('data-ecc-ui-canvas-noselect');
+    document.documentElement.removeAttribute('data-ocm-ui-canvas-noselect');
     post({ type: 'uc:status', text: '' });
     if (g.kind === 'nudge') {
       var dx = px(g.el.style.left) - g.baseLeft, dy = px(g.el.style.top) - g.baseTop;

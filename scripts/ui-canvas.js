@@ -49,7 +49,7 @@ function usage() {
     '',
     'Finish payloads name <file>.edited.html (final markup) and <file>.edits.json (edit log) next to the artifact;',
     'each Apply batch writes its own <file>.apply-<batch>.edited.html and .edits.json pair.',
-    'Environment: ECC_PLAN_CANVAS_PORT, ECC_PLAN_CANVAS_STATE_DIR, ECC_PLAN_CANVAS_IDLE_MS, ECC_CANVAS_AGENT'
+    'Environment: OCM_PLAN_CANVAS_PORT, OCM_PLAN_CANVAS_STATE_DIR, OCM_PLAN_CANVAS_IDLE_MS, OCM_CANVAS_AGENT'
   ].join('\n');
 }
 

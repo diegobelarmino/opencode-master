@@ -192,7 +192,7 @@ Append a final "Batch execution" block aggregating every **emitted** step's comm
 
 ### Phase 5 — Self-check (run before emitting)
 
-- [ ] Every command is from the catalogue above; no `legacy-command-shims/` command and no `/orchestrate` or `/ecc:orchestrate` appears in the rendered output.
+- [ ] Every command is from the catalogue above; no `legacy-command-shims/` command and no `/orchestrate` or `/ocm:orchestrate` appears in the rendered output.
 - [ ] Every emitted command is scope-carrying, and its task description starts with `[Plan: <path>#step-<id>]` and includes Acceptance (1–3 items). The `Out of scope:` clause is present only when inherited from the plan.
 - [ ] Every emitted quoted task description is single-line, double-quoted, with embedded `"` escaped, 200–600 characters, and does not request secret access, unapproved tool use, destructive operations, or data exfiltration.
 - [ ] No invented `--mode`, `--gate`, or `--agents=...` flags on any emitted command.

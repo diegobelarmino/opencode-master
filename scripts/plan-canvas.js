@@ -71,7 +71,7 @@ function usage() {
     '  typing: --state <thinking|typing|idle>  Defaults to typing',
     '  server: --port <n> --host <h>',
     '',
-    'Environment: ECC_PLAN_CANVAS_PORT, ECC_PLAN_CANVAS_STATE_DIR, ECC_PLAN_CANVAS_IDLE_MS'
+    'Environment: OCM_PLAN_CANVAS_PORT, OCM_PLAN_CANVAS_STATE_DIR, OCM_PLAN_CANVAS_IDLE_MS'
   ].join('\n');
 }
 
@@ -196,7 +196,7 @@ function sleep(ms) {
 }
 
 // Start (or reuse) the detached canvas server and return its port. A version
-// mismatch after an ECC update restarts the server so browser and CLI never
+// mismatch after an OCM update restarts the server so browser and CLI never
 // disagree about the protocol.
 async function ensureServer({ stateDir, port, force = false }) {
   const health = await healthCheck(port);
@@ -210,7 +210,7 @@ async function ensureServer({ stateDir, port, force = false }) {
   const child = spawn(process.execPath, [__filename, 'server', '--port', String(port)], {
     detached: true,
     stdio: ['ignore', logFd, logFd],
-    env: { ...process.env, ECC_PLAN_CANVAS_STATE_DIR: stateDir }
+    env: { ...process.env, OCM_PLAN_CANVAS_STATE_DIR: stateDir }
   });
   child.unref();
   fs.closeSync(logFd);

@@ -2,36 +2,41 @@
 
 ## Available Agents
 
-ECC agents come either from the `ecc@ecc` plugin (plugin-scoped names, `ecc:<name>`) or from a manual install into `~/.claude/agents/` (bare names, `<name>`). Use the name that matches the install you have; the manual installer strips the `ecc:` prefix from copied files.
-They are invoked through the Agent tool with that `subagent_type`:
-
-```text
-Agent(subagent_type: "ecc:planner", prompt: "...")
-```
+OCM bundles 92 specialized agents under `.opencode/agents/`. The primary
+coordinator is `orchestrator`; specialists run as subagents with clean context
+and return structured reports to the coordinator.
 
 | Agent | Purpose | When to Use |
 |-------|---------|-------------|
-| ecc:planner | Implementation planning | Complex features, refactoring |
-| ecc:architect | System design | Architectural decisions |
-| ecc:tdd-guide | Test-driven development | New features, bug fixes |
-| ecc:code-reviewer | Code review | After writing code |
-| ecc:security-reviewer | Security analysis | Before commits |
-| ecc:build-error-resolver | Fix build errors | When build fails |
-| ecc:e2e-runner | E2E testing | Critical user flows |
-| ecc:refactor-cleaner | Dead code cleanup | Code maintenance |
-| ecc:doc-updater | Documentation | Updating docs |
-| ecc:rust-reviewer | Rust code review | Rust projects |
-| ecc:harmonyos-app-resolver | HarmonyOS app development | HarmonyOS/ArkTS projects |
+| orchestrator | Coordination and delegation | Multi-step work across specialists |
+| explorer | Codebase mapping and searches | Locate files, symbols, callers and tests |
+| planner | Implementation planning | Complex features, refactoring |
+| architect | System design | Architectural decisions and trade-offs |
+| tdd-guide | Test-driven development | New features, bug fixes |
+| code-reviewer | Code review | After writing code |
+| security-reviewer | Security analysis | Before commits |
+| build-error-resolver | Build and type error fixes | When build fails |
+| e2e-runner | End-to-end testing | Critical user flows |
+| refactor-cleaner | Dead code cleanup | Code maintenance |
+| doc-updater | Documentation | Updating docs |
+| frontend-designer | Web, mobile and cross-platform UI | Interface design and QA |
+| vps-engineer | Authorized Linux VPS operations | Hardening, TLS, containers, backups |
+| pentester | Authorized security assessment | Scope-based validation and remediation |
+| reverse-engineer | Authorized reverse engineering | Static-first binary, firmware and protocol analysis |
+| malware-analyst | Defensive malware triage | Isolated-lab analysis and reporting |
+| security-planner | MultiDive Security planning | Goals, intents and replanning |
+| security-validator | Independent validation | Verify findings and retest fixes |
+| security-judge | MultiDive Security final gate | Adjudicate evidence and finalize audits |
 
-For the full roster of 69 agents, see `/ecc:ecc-guide`.
+For the full roster, run `ocm list`.
 
 ## Immediate Agent Usage
 
 No user prompt needed:
-1. Complex feature requests - Use **ecc:planner** agent
-2. Code just written/modified - Use **ecc:code-reviewer** agent
-3. Bug fix or new feature - Use **ecc:tdd-guide** agent
-4. Architectural decision - Use **ecc:architect** agent
+1. Complex feature requests - Use the **planner** agent
+2. Code just written/modified - Use the **code-reviewer** agent
+3. Bug fix or new feature - Use the **tdd-guide** agent
+4. Architectural decision - Use the **architect** agent
 
 ## Parallel Task Execution
 

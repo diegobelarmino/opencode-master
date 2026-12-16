@@ -249,23 +249,22 @@ any OpenCode provider/model.
   `vps-provisioning`, `vps-reverse-proxy-tls`, `vps-process-and-containers`,
   `vps-operations-backup-monitoring`. Details in `docs/VPS.md`.
 
-## Catálogo completo (ECC portado)
+## Catálogo completo
 
-Todo o catálogo canônico do ECC foi portado e melhorado para OpenCode 2:
-**92 agentes** (28 OCM incluindo o orquestrador + 64 agentes ECC adicionais),
-**386 skills** (37 OCM-origem visíveis no perfil `core` + 349 ocultas/carregáveis
-via `@skill-id` ou perfil `full`) e **122 comandos** (28 comandos OCM + 94
-comandos ECC), além de **6 plugins OpenCode V2** (`ocm`, `ocm-security`,
-`ocm-desktop`, `ocm-hooks`, `ocm-re`, `multidive-security`) e **21 presets MCP**.
-As 38 skills OCM-origem novas são: 3 MultiDive Security, 5 VPS e 30
+O catálogo OCM para OpenCode 2 reúne **92 agentes** (orquestrador + 91
+especialistas), **386 skills** (37 visíveis no perfil `core` + 349
+ocultas/carregáveis via `@skill-id` ou perfil `full`) e **122 comandos**, além
+de **6 plugins OpenCode V2** (`ocm`, `ocm-security`, `ocm-desktop`, `ocm-hooks`,
+`ocm-re`, `multidive-security`) e **21 presets MCP**.
+
+As 38 skills OCM-origem adicionais são: 3 MultiDive Security, 5 VPS e 30
 frontend/UI (sendo 3 de entrada do frontend visíveis no `core`, com as outras
-27 carregáveis via `@skill-id`). Os 8 agentes novos são a equipe MultiDive
-Security (6), `frontend-designer` e `vps-engineer`; os 3 comandos novos são
+27 carregáveis via `@skill-id`). A equipe MultiDive Security reúne 6 agentes
+(`security-planner`, `security-recon-worker`, `security-code-worker`,
+`security-web-worker`, `security-validator`, `security-judge`), além de
+`frontend-designer` e `vps-engineer`; os 3 comandos dedicados são
 `/security-audit`, `/frontend` e `/vps`. Rode `ocm list` para ver todos os IDs e
-descrições. Os 8 agentes, 5 skills e 5 comandos com o mesmo ID do ECC usam as
-versões OCM aprimoradas. Todos os subagentes portados estão liberados no
-orquestrador. Alguns comandos avançados do ECC (ex.: `multi-*`, `plan-canvas`)
-ainda dependem de runtimes externos opcionais — veja `docs/ECC-PARITY.md`.
+descrições. Todos os subagentes estão liberados no orquestrador.
 
 ## Guardrails, rules packs e perfis de skills
 

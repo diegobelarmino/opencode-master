@@ -118,9 +118,9 @@ test("skills profiles control auto-advertised skills and keep manifest hashes va
   const scopeInfo = resolveScope("project", project)
   const manifest = loadManifest(scopeInfo.manifestFile)
   assert.equal(manifest.skillsProfile, "core")
-  // Imported ECC skills are hidden by default; OCM core skills are visible.
-  const eccSkill = fs.readFileSync(path.join(project, ".opencode", "skills", "accessibility", "SKILL.md"), "utf8")
-  assert.equal(isSkillHidden(eccSkill), true)
+  // Extended skills are hidden by default; OCM core skills are visible.
+  const hiddenSkill = fs.readFileSync(path.join(project, ".opencode", "skills", "accessibility", "SKILL.md"), "utf8")
+  assert.equal(isSkillHidden(hiddenSkill), true)
   const coreSkill = fs.readFileSync(path.join(project, ".opencode", "skills", "tdd-workflow", "SKILL.md"), "utf8")
   assert.equal(isSkillHidden(coreSkill), false)
 

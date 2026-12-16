@@ -340,7 +340,7 @@ security (MultiDive Security engine):
 canvas (local browser review/editing; also available as bins ocm-plan-canvas / ocm-ui-canvas):
   ocm canvas plan <open|await|pending|typing|end|stop> <artifact> [options]
   ocm canvas ui   <open|await|pending|typing|end|stop> <mockup.html> [options]
-  State lives under ~/.config/opencode/ocm/plan-canvas (override: ECC_PLAN_CANVAS_STATE_DIR).
+  State lives under ~/.config/opencode/ocm/plan-canvas (override: OCM_PLAN_CANVAS_STATE_DIR).
 
 openai-compatible options:
   --provider-id <id>         Provider id used in providers.<id> (default: custom)
@@ -1654,8 +1654,8 @@ export async function runCli(argv) {
         }
         const script = path.join(sourceRoot(), "scripts", mode === "plan" ? "plan-canvas.js" : "ui-canvas.js")
         const env = { ...process.env }
-        if (!env.ECC_PLAN_CANVAS_STATE_DIR) {
-          env.ECC_PLAN_CANVAS_STATE_DIR = path.join(process.env.USERPROFILE || process.env.HOME || "", ".config", "opencode", "ocm", "plan-canvas")
+        if (!env.OCM_PLAN_CANVAS_STATE_DIR) {
+          env.OCM_PLAN_CANVAS_STATE_DIR = path.join(process.env.USERPROFILE || process.env.HOME || "", ".config", "opencode", "ocm", "plan-canvas")
         }
         const scriptArgs = positionals.slice(2)
         if (opts.help && !scriptArgs.includes("--help") && !scriptArgs.includes("-h")) scriptArgs.push("--help")

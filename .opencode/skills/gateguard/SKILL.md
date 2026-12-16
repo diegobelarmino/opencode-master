@@ -624,7 +624,7 @@ The hook at `scripts/hooks/gateguard-fact-force.js` is included in this plugin. 
 
 If GateGuard blocks setup or repair work, start the session with
 `ECC_GATEGUARD=off`. For hook-level control, keep using
-`ECC_DISABLED_HOOKS` with the GateGuard hook ID.
+`OCM_DISABLED_HOOKS` with the GateGuard hook ID.
 
 In long sessions, only the first `GATEGUARD_FACT_FORCE_FULL_DENIALS`
 fact-force denials (default 3) emit the full fact block; later
@@ -704,7 +704,7 @@ first touches, routine read-only passes, and the most-asked question ids.
 | `ECC_GATEGUARD=off` | Disables GateGuard for the session. Accepts `0`, `false`, `off`, `disabled`, or `disable`. |
 | `GATEGUARD_DISABLED=1` | Same effect. Recognises `1` only — the spellings above do **not** apply here. |
 
-For hook-level control, keep using `ECC_DISABLED_HOOKS` with the GateGuard hook ID.
+For hook-level control, keep using `OCM_DISABLED_HOOKS` with the GateGuard hook ID.
 
 #### Glob semantics for `GATEGUARD_EXEMPT_GLOBS`
 

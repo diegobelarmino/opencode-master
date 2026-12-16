@@ -66,7 +66,7 @@ test("cursor project install uses native rules, agents, skills, commands and MCP
   const skillDir = path.join(project, ".cursor", "skills")
   assert.ok(fs.existsSync(path.join(skillDir, "tdd-workflow", "SKILL.md")))
   assert.ok(fs.existsSync(path.join(skillDir, "secrets-vault", "SKILL.md")))
-  assert.ok(!fs.existsSync(path.join(skillDir, "accessibility")), "core profile must not copy hidden ECC skills")
+  assert.ok(!fs.existsSync(path.join(skillDir, "accessibility")), "core profile must not copy hidden extended skills")
   const skillFm = frontmatter(fs.readFileSync(path.join(skillDir, "tdd-workflow", "SKILL.md"), "utf8"))
   assert.match(skillFm, /^name: tdd-workflow$/m)
   assert.ok(!/opencode\/autoinvoke/.test(skillFm), "OpenCode metadata must be stripped for Cursor skills")

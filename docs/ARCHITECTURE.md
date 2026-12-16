@@ -2,8 +2,8 @@
 
 ## Visão geral
 
-O OCM adapta o modelo "orquestrador + especialistas" do ECC para o formato
-nativo do **OpenCode 2**:
+O OCM adota o modelo "orquestrador + especialistas" no formato nativo do
+**OpenCode 2**:
 
 ```text
                     ┌──────────────────────────────┐
@@ -54,9 +54,8 @@ quem planeja, quem executa e quem revisa.
 - Configuração V2 em `opencode.jsonc` (`model`, `default_agent`, `permissions`,
   `providers`, `experimental.todo`).
 
-O `src/llm` Python do ECC não é usado pelo OpenCode (ele tem runtime de
-provedores próprio), então a adaptação usa o runtime nativo — sem ponte, sem
-processo extra.
+O OCM usa diretamente o runtime nativo de provedores do OpenCode — sem ponte
+externa e sem processo extra.
 
 ## Modelo de permissões
 

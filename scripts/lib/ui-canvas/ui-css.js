@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * UI Canvas shell stylesheet: Plan Canvas and dashboard tokens with the ECC
+ * UI Canvas shell stylesheet: Plan Canvas and dashboard tokens with the OCM
  * green accent, the device frames, and the inspector rows.
  */
 

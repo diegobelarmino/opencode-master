@@ -199,7 +199,7 @@ Plankton's `.claude/hooks/config.json` controls all behavior:
 Set strict quality behavior:
 
 ```bash
-export ECC_HOOK_PROFILE=strict
+export OCM_HOOK_PROFILE=strict
 export ECC_QUALITY_GATE_FIX=true
 export ECC_QUALITY_GATE_STRICT=true
 ```

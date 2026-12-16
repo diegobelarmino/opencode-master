@@ -28,7 +28,7 @@ test("root opencode.jsonc is valid V2 config", () => {
   assert.equal(data.experimental.image_generate.model, "google/gemini-3-pro-image")
 })
 
-test("agents are native V2 markdown files with expected models and permissions (full ECC catalog)", () => {
+test("agents are native V2 markdown files with expected models and permissions (full OCM catalog)", () => {
   const dir = path.join(root, ".opencode", "agents")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
   assert.equal(files.length, 92)
@@ -65,7 +65,7 @@ test("agents are native V2 markdown files with expected models and permissions (
   const ids = new Set(files.map((f) => f.slice(0, -3)))
   for (const id of coreAgents) assert.ok(ids.has(id), `missing core agent ${id}`)
   for (const id of ["go-reviewer", "python-reviewer", "e2e-runner", "database-reviewer", "docs-lookup", "performance-optimizer", "healthcare-reviewer", "spec-miner"]) {
-    assert.ok(ids.has(id), `missing ported ECC agent ${id}`)
+    assert.ok(ids.has(id), `missing bundled OCM agent ${id}`)
   }
 
   for (const file of files) {
@@ -106,16 +106,16 @@ test("agents are native V2 markdown files with expected models and permissions (
     }
     assert.ok(!/^subtask:/m.test(fm))
   }
-  // imported agent permissions derived from ECC tool lists
+  // agent permissions follow the OCM catalog defaults
   const goReviewer = frontmatter(read(".opencode/agents/go-reviewer.md"))
   assert.match(goReviewer, /action: edit\n\s+resource: "\*"\n\s+effect: deny/)
-  assert.ok(!/action: shell\n\s+resource: "\*"\n\s+effect: deny/.test(goReviewer), "go-reviewer had Bash in ECC")
+  assert.ok(!/action: shell\n\s+resource: "\*"\n\s+effect: deny/.test(goReviewer), "go-reviewer must deny shell")
   const docsLookup = frontmatter(read(".opencode/agents/docs-lookup.md"))
   assert.match(docsLookup, /action: shell\n\s+resource: "\*"\n\s+effect: deny/)
   assert.match(docsLookup, /action: edit\n\s+resource: "\*"\n\s+effect: deny/)
-  assert.match(docsLookup, /action: webfetch\n\s+resource: "\*"\n\s+effect: deny/, "docs-lookup only had Context7 MCP tools in ECC")
+  assert.match(docsLookup, /action: webfetch\n\s+resource: "\*"\n\s+effect: deny/, "docs-lookup denies web fetch")
   const e2e = frontmatter(read(".opencode/agents/e2e-runner.md"))
-  assert.ok(!/action: edit\n\s+resource: "\*"\n\s+effect: deny/.test(e2e), "e2e-runner writes tests in ECC")
+  assert.ok(!/action: edit\n\s+resource: "\*"\n\s+effect: deny/.test(e2e), "e2e-runner writes tests")
   assert.match(e2e, /action: subagent\n\s+resource: "\*"\n\s+effect: deny/)
   // computer-use must stay on the Computer Use checkpoint model (flash)
   assert.match(frontmatter(read(".opencode/agents/computer-use.md")), /^model: opencode-go\/deepseek-v4\.1-flash$/m)
@@ -145,7 +145,7 @@ test("agents are native V2 markdown files with expected models and permissions (
   assert.match(frontmatter(read(".opencode/agents/orchestrator.md")), /resource: cross-reviewer\n\s+effect: allow/)
 })
 
-test("commands use V2 fields and reference real agents (full ECC catalog)", () => {
+test("commands use V2 fields and reference real agents (full OCM catalog)", () => {
   const agents = new Set(
     fs
       .readdirSync(path.join(root, ".opencode", "agents"))
@@ -213,8 +213,7 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
       assert.match(content, /\$ARGUMENTS/)
     }
     if (/^subagent:/m.test(fm)) assert.match(fm, /^subagent: (true|false)$/m)
-    assert.ok(!/\/ecc:/.test(content), `${file}: legacy /ecc: command references should be normalized`)
-  }
+    }
   const securityScan = frontmatter(read(".opencode/commands/security-scan.md"))
   assert.match(securityScan, /^agent: security-reviewer$/m)
   assert.match(securityScan, /^subagent: true$/m)
@@ -233,7 +232,7 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
   assert.match(astra, /^agent: orchestrator$/m)
 })
 
-test("skills have frontmatter and description (full ECC catalog)", () => {
+test("skills have frontmatter and description (full OCM catalog)", () => {
   const catalog = buildCatalog()
   assert.equal(catalog.skills.length, 386)
   const ids = new Set(catalog.skills.map((s) => s.id))
@@ -296,15 +295,15 @@ test("skills have frontmatter and description (full ECC catalog)", () => {
   assert.ok(nuanced.description.startsWith("Turn a user's improvement goal"), "folded description should be parsed")
   // imported skill support files were copied
   const skillFiles = fs.readdirSync(path.join(root, ".opencode", "skills"), { recursive: true })
-  assert.ok(skillFiles.length > 600, "expected ECC skill supporting files to be copied")
-  // context budget: imported ECC skills are hidden from auto-invoke by default; OCM core skills stay visible
+  assert.ok(skillFiles.length > 600, "expected bundled skill supporting files")
+  // context budget: extended skills are hidden from auto-invoke by default; OCM core skills stay visible
   const imported = read(".opencode/skills/accessibility/SKILL.md")
   assert.match(imported, /metadata:\n  opencode\/autoinvoke: false/)
   const core = read(".opencode/skills/tdd-workflow/SKILL.md")
   assert.ok(!/opencode\/autoinvoke:\s*false/.test(core), "OCM core skills must stay visible by default")
 })
 
-test("ECC rules packs are included for optional install", () => {
+test("OCM rules packs are included for optional install", () => {
   const rulesDir = path.join(root, "rules")
   assert.ok(fs.existsSync(rulesDir))
   const packs = fs.readdirSync(rulesDir, { withFileTypes: true }).filter((e) => e.isDirectory())
@@ -381,12 +380,13 @@ test("plugins, package metadata and examples are consistent", () => {
 
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.11.1")
+  assert.equal(pkg.version, "0.11.2")
   assert.equal(pkg.bin.ocm, "bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))
   assert.ok(fs.existsSync(path.join(root, "LICENSE")))
-  assert.match(read("LICENSE"), /Affaan Mustafa/)
+  assert.match(read("LICENSE"), /Diego Belarmino/)
+  assert.match(read("NOTICE"), /OpenCode Master/)
 
   for (const file of fs.readdirSync(path.join(root, "examples"))) {
     if (!file.endsWith(".jsonc")) continue

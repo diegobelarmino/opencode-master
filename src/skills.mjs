@@ -94,7 +94,7 @@ export function listInstalledSkills(scopeInfo) {
       name: data.name || entry.name,
       description: data.description || "",
       hidden: isSkillHidden(content),
-      origin: CORE_SKILLS.includes(entry.name) ? "ocm" : "ecc",
+      origin: "ocm",
       path: file,
     })
   }

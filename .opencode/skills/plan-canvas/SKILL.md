@@ -137,7 +137,7 @@ flowchart LR
 Diagrams render in the ECC dark theme with the accent palette. Mermaid loads in
 the browser from a pinned CDN; if that is unavailable (offline), the block
 degrades to showing its source, so the review is never blocked. Point a local
-mirror at `ECC_PLAN_CANVAS_MERMAID_URL` for air-gapped use.
+mirror at `OCM_PLAN_CANVAS_MERMAID_URL` for air-gapped use.
 
 ## Rules
 
@@ -154,8 +154,8 @@ mirror at `ECC_PLAN_CANVAS_MERMAID_URL` for air-gapped use.
 - Sibling assets (images, CSS) must sit next to the artifact and be
   referenced by relative path.
 - The server is loopback-only and exits after 30 idle minutes
-  (`ECC_PLAN_CANVAS_IDLE_MS`); `stop` shuts it down explicitly. State lives
-  in `~/.config/opencode/ocm/plan-canvas/` (`ECC_PLAN_CANVAS_STATE_DIR`).
+  (`OCM_PLAN_CANVAS_IDLE_MS`); `stop` shuts it down explicitly. State lives
+  in `~/.config/opencode/ocm/plan-canvas/` (`OCM_PLAN_CANVAS_STATE_DIR`).
 
 ## Examples
 

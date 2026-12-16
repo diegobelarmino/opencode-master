@@ -11,7 +11,7 @@
  * down only when the stage is too small, so media queries behave exactly as
  * they would in production.
  *
- * Same design tokens as Plan Canvas and the ECC dashboard. Everything is
+ * Same design tokens as Plan Canvas and the OCM dashboard. Everything is
  * served inline; no CDNs.
  */
 

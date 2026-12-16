@@ -62,11 +62,9 @@ test("plan-canvas command/skill use OCM binary names", () => {
   for (const rel of [".opencode/commands/plan-canvas.md", ".opencode/skills/plan-canvas/SKILL.md"]) {
     const text = fs.readFileSync(path.join(root, rel), "utf8")
     assert.match(text, /ocm-plan-canvas/)
-    assert.ok(!text.includes("ecc-plan-canvas"), `${rel} should not reference ecc-plan-canvas`)
   }
   for (const rel of [".opencode/commands/ui-canvas.md", ".opencode/skills/ui-canvas/SKILL.md"]) {
     const text = fs.readFileSync(path.join(root, rel), "utf8")
     assert.match(text, /ocm-ui-canvas/)
-    assert.ok(!text.includes("ecc-ui-canvas"), `${rel} should not reference ecc-ui-canvas`)
   }
 })

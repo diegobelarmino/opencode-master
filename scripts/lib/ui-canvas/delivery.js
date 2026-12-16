@@ -9,7 +9,7 @@ function deliveryFingerprint(items, endSession) {
 
 // A retry carries the original immutable snapshot, not a newer preview that
 // happens to contain some of the same edit IDs. This is local UI transport
-// state, separate from ECC execution evidence and canonical task state.
+// state, separate from OCM execution evidence and canonical task state.
 function deliveryClientJs() {
   return String.raw`  function validDelivery(value) {
     return value && typeof value.id === 'string' && /^[a-f0-9]{32}$/.test(value.id) && ['edits', 'finish'].includes(value.kind)

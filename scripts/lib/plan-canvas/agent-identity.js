@@ -6,7 +6,7 @@
  * The browser shows "Claude Code · listening" instead of an anonymous pill so
  * the human can tell which terminal to look at. Detection is best effort and
  * environment-based: every harness exports at least one distinctive variable
- * into the shells it spawns. `ECC_CANVAS_AGENT` overrides the guess outright.
+ * into the shells it spawns. `OCM_CANVAS_AGENT` overrides the guess outright.
  */
 
 const path = require('path');
@@ -23,7 +23,7 @@ const HARNESS_MARKERS = [
 ];
 
 function detectAgentName(env = process.env) {
-  const override = env.ECC_CANVAS_AGENT;
+  const override = env.OCM_CANVAS_AGENT;
   if (typeof override === 'string' && override.trim()) return override.trim().slice(0, 60);
   for (const [name, markers] of HARNESS_MARKERS) {
     if (markers.some(marker => typeof env[marker] === 'string' && env[marker] !== '')) return name;

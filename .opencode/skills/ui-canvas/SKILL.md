@@ -190,8 +190,8 @@ never the other way, so media queries are honest.
   code. Do not commit them unless the repo keeps previews; delete the
   `.apply-*` pairs once the mockup is updated.
 - The server is loopback-only, idles out after 30 minutes
-  (`ECC_PLAN_CANVAS_IDLE_MS`), and keeps state in `~/.config/opencode/ocm/plan-canvas/`
-  (`ECC_PLAN_CANVAS_STATE_DIR`). `ECC_CANVAS_AGENT` overrides the detected
+  (`OCM_PLAN_CANVAS_IDLE_MS`), and keeps state in `~/.config/opencode/ocm/plan-canvas/`
+  (`OCM_PLAN_CANVAS_STATE_DIR`). `OCM_CANVAS_AGENT` overrides the detected
   harness name shown in the browser.
 
 ## Examples

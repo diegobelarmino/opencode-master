@@ -26,8 +26,8 @@ function uiEditorJs() {
   return String.raw`'use strict';
 (() => {
   if (window.parent === window) return;
-  if (window.__eccUiCanvasEditor) return;
-  window.__eccUiCanvasEditor = true;
+  if (window.__ocmUiCanvasEditor) return;
+  window.__ocmUiCanvasEditor = true;
 
   var sourceRevision = document.currentScript && document.currentScript.getAttribute('data-source-sha256');
   var post = function (msg) { window.parent.postMessage(msg, '*'); };
@@ -56,7 +56,7 @@ function uiEditorJs() {
 
   // ---- overlay host --------------------------------------------------------
   var host = document.createElement('div');
-  host.setAttribute('data-ecc-ui-canvas', 'overlay');
+  host.setAttribute('data-ocm-ui-canvas', 'overlay');
   host.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;z-index:2147483647;pointer-events:none';
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML = '' +
@@ -95,7 +95,7 @@ function uiEditorJs() {
   var ghostEl = root.querySelector('.ghost');
   var toastEl = root.querySelector('.toast');
   var pauseStyle = document.createElement('style');
-  pauseStyle.setAttribute('data-ecc-ui-canvas', 'pause');
+  pauseStyle.setAttribute('data-ocm-ui-canvas', 'pause');
   pauseStyle.textContent = '*,*::before,*::after{animation-play-state:paused!important;transition:none!important}';
 
   function attachHost() { if (document.body && !host.isConnected) document.body.appendChild(host); }
@@ -111,7 +111,7 @@ function uiEditorJs() {
 
   // ---- element helpers ---------------------------------------------------------
   function isOurs(node) {
-    return node === host || (node && node.getRootNode && node.getRootNode() === root) || (node && node.hasAttribute && node.hasAttribute('data-ecc-ui-canvas'));
+    return node === host || (node && node.getRootNode && node.getRootNode() === root) || (node && node.hasAttribute && node.hasAttribute('data-ocm-ui-canvas'));
   }
   function isElement(node) { return node && node.nodeType === 1; }
   function selectable(node) {
@@ -551,7 +551,7 @@ function uiEditorJs() {
     if (editing) commitTextEdit();
     editing = { el: el, before: el.innerText, htmlBefore: el.innerHTML };
     el.setAttribute('contenteditable', 'true');
-    el.setAttribute('data-ecc-ui-canvas-editing', '');
+    el.setAttribute('data-ocm-ui-canvas-editing', '');
     el.focus();
     try {
       var range = document.createRange();
@@ -567,7 +567,7 @@ function uiEditorJs() {
     if (!editing) return;
     var el = editing.el;
     el.removeAttribute('contenteditable');
-    el.removeAttribute('data-ecc-ui-canvas-editing');
+    el.removeAttribute('data-ocm-ui-canvas-editing');
     selBox.classList.remove('editing');
     var state = editing;
     editing = null;
@@ -589,21 +589,21 @@ ${editorGesturesJs()}
   function exportHtml() {
     if (editing) commitTextEdit();
     var clone = document.documentElement.cloneNode(true);
-    var junk = clone.querySelectorAll('[data-ecc-ui-canvas],[data-ecc-plan-canvas]');
+    var junk = clone.querySelectorAll('[data-ocm-ui-canvas],[data-ocm-plan-canvas]');
     for (var i = 0; i < junk.length; i++) junk[i].remove();
     var scripts = clone.querySelectorAll('script[src*="/ui-editor.js"],script[src*="/sdk.js"]');
     for (var j = 0; j < scripts.length; j++) scripts[j].remove();
-    var marked = clone.querySelectorAll('[contenteditable],[data-ecc-ui-canvas-editing]');
-    for (var k = 0; k < marked.length; k++) { marked[k].removeAttribute('contenteditable'); marked[k].removeAttribute('data-ecc-ui-canvas-editing'); }
-    clone.removeAttribute('data-ecc-ui-canvas-noselect');
+    var marked = clone.querySelectorAll('[contenteditable],[data-ocm-ui-canvas-editing]');
+    for (var k = 0; k < marked.length; k++) { marked[k].removeAttribute('contenteditable'); marked[k].removeAttribute('data-ocm-ui-canvas-editing'); }
+    clone.removeAttribute('data-ocm-ui-canvas-noselect');
     var doctype = document.doctype ? '<!DOCTYPE ' + document.doctype.name + '>\n' : '<!DOCTYPE html>\n';
     return doctype + clone.outerHTML + '\n';
   }
 
   // ---- DOM events ----------------------------------------------------------------
   var noSelectStyle = document.createElement('style');
-  noSelectStyle.setAttribute('data-ecc-ui-canvas', 'noselect');
-  noSelectStyle.textContent = '[data-ecc-ui-canvas-noselect] *{user-select:none!important;cursor:inherit}';
+  noSelectStyle.setAttribute('data-ocm-ui-canvas', 'noselect');
+  noSelectStyle.textContent = '[data-ocm-ui-canvas-noselect] *{user-select:none!important;cursor:inherit}';
   document.head && document.head.appendChild(noSelectStyle);
 
   document.addEventListener('mousemove', function (e) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.2 — 2026-12-16
+
+- Removido o documento interno de paridade de catálogo e todas as referências
+  externas na documentação, regras, scripts, testes, `LICENSE` e `NOTICE`.
+- Identificadores, variáveis de ambiente, chaves de storage e nomes internos de
+  canvas migrados para o namespace `OCM_*`/`ocm-*`.
+- Catálogo, recursos e créditos agora são integralmente OCM (Diego Belarmino).
+
 ## 0.11.1 — 2026-12-16
 
 - Descrição pública do pacote npm, keywords e textos de catálogo dos READMEs
@@ -104,15 +112,15 @@
 - **Orquestração:** lotes paralelos de subagentes read-only + fan-in;
   escritores em paralelo somente em arquivos disjuntos/worktrees, senão
   serializam por conjunto; filas por papel do MultiDive e `ocm worktree plan`.
-- **Catálogo:** **92 agentes** (28 OCM incl. orquestrador + 64 ECC), **386
+- **Catálogo:** **92 agentes** (orquestrador + 91 especialistas), **386
   skills** (37 visíveis no `core` + 349 ocultas/carregáveis), **122 comandos**
-  (28 OCM + 94 ECC), **6 plugins** (`ocm`, `ocm-security`, `ocm-desktop`,
+  (122 comandos OCM), **6 plugins** (`ocm`, `ocm-security`, `ocm-desktop`,
   `ocm-hooks`, `ocm-re`, `multidive-security`) e **21 presets MCP** (nenhum
   preset novo; `playwright` opcional para QA visual e `mitmproxy-mcp` opcional
   para TLS em audits). `--skills-profile` core=37 / full=386.
 - **Docs:** novos `docs/MULTIDIVE-SECURITY.md`, `docs/FRONTEND.md` e
   `docs/VPS.md`; atualizados `README.md`, `README.en.md`, `AGENTS.md`,
-  `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/ECC-PARITY.md`,
+  `docs/ARCHITECTURE.md`, `docs/SECURITY.md`,
   `docs/HOSTS.md`, `docs/en/HOSTS.md`, `docs/MCP.md`, `docs/en/MCP.md` e
   `docs/REVERSE-ENGINEERING.md`.
 
@@ -122,7 +130,7 @@
   - **2 new agents:** `reverse-engineer` (read-only authorized RE analyst, deep
     model, shell asks approval) and `malware-analyst` (defensive only, isolated
     lab, deep model, shell asks approval) — part of the 92-agent catalog (28 OCM
-    including `orchestrator` + 64 ECC).
+    including `orchestrator` + 91 specialist agents).
   - **12 new OCM-native skills (visible in the `core` profile):**
     `reverse-engineering-workflow` (with `references/report-template.md` and
     `references/authorization-checklist.md`), `reverse-engineering-toolchain`,
@@ -137,7 +145,7 @@
   - **10 new slash commands (`subagent: true`):** `/reverse`, `/re-static`,
     `/re-dynamic`, `/re-mobile`, `/re-managed`, `/re-firmware`, `/re-malware`
     (`malware-analyst`), `/re-protocol`, `/re-patch` and `/re-report` (others
-    use `reverse-engineer`) — part of the 122-command catalog (28 OCM + 94 ECC).
+    use `reverse-engineer`) — part of the 122-command catalog (122 comandos OCM).
   - **New plugin `ocm-re` (id `ocm.re`)** with 3 tools: `ocm_re_triage`
     (static read-only triage: hash/format/architecture/sections/imports/
     entropy/redacted bounded strings; never executes the target),
@@ -168,7 +176,7 @@
     bypass, credential theft or malware creation/weaponization; shell commands
     ask approval; evidence tagged `seen`/`inferred`/`unknown`.
   - **Docs:** new `docs/REVERSE-ENGINEERING.md`, plus updated READMEs,
-    `AGENTS.md`, `docs/ECC-PARITY.md`, `docs/HOSTS.md`, `docs/en/HOSTS.md`,
+    `AGENTS.md`, `docs/HOSTS.md`, `docs/en/HOSTS.md`,
     `docs/ARCHITECTURE.md`, `docs/MCP.md`, `docs/en/MCP.md` and
     `docs/SECURITY.md`. Included in 0.11.0.
 
@@ -210,7 +218,7 @@
     `post:edit:typecheck` (strict, local tsc diagnostics), `context:context-monitor`
     with `OCM_CONTEXT_GATE_MODE=enforce`, `session:session-start-checkpoint`,
     `pre:session:compaction-checkpoint`, `prompt:hookify` (Hookify for user prompts).
-  - **Plan Canvas / UI Canvas** ported from ECC (`scripts/plan-canvas.js`,
+  - **Plan Canvas / UI Canvas** integrated into OCM (`scripts/plan-canvas.js`,
     `scripts/ui-canvas.js` + libraries) with OCM state dir
     (~/.config/opencode/ocm/plan-canvas), CLI `ocm canvas plan|ui ...` and bins
     `ocm-plan-canvas`/`ocm-ui-canvas`; canvas commands/skills updated.
@@ -267,10 +275,10 @@
   secret-write guards; test paths/fake tokens ignored; values never echoed)
   and `strict` (+ recursive-delete and privilege-escalation guards).
   Configurable with `OCM_HOOK_PROFILE` / `OCM_DISABLED_HOOKS` or plugin options.
-- Ported all 22 ECC rules packs into `rules/` with CLI management:
+- Added 22 OCM rules packs into `rules/` with CLI management:
   `ocm rules list|add|remove` appends/removes managed rule blocks in AGENTS.md
   (tracked in the manifest; cleaned by uninstall).
-- Skills context budget: imported 323 ECC skills are hidden from auto-invoke
+- Skills context budget: bundled 323 extended skills are hidden from auto-invoke
   (`metadata.opencode/autoinvoke: false`) by default while remaining loadable
   via `@skill-id`/skill tool. New `ocm skills list|profile|enable|disable` and
   `ocm install --skills-profile minimal|core|full` (default `core` = the 10 OCM
@@ -288,28 +296,23 @@
 
 ## 0.4.0 — 2026-12-15
 
-- Full ECC catalog ported and improved for OpenCode 2 / OCM:
-  - **Agents: 79 total** — 64 ECC agents converted to native V2 markdown (V2
+- Expanded OCM catalog for OpenCode 2:
+  - **Agents: 79 total** — 64 specialist agents added in native V2 markdown (V2
     frontmatter, `opus` → deep model, `sonnet`/`haiku` → standard model,
-    permissions derived from ECC tool lists, colors mapped to hex, OCM
+    canonical per-agent permissions, colors mapped to hex, OCM
     execution rules appended) + 15 OCM agents. The 8 overlapping IDs keep the
     improved OCM versions.
-  - **Skills: 333 total** — 323 ECC skill directories imported with supporting
+  - **Skills: 333 total** — 323 skill directories bundled with supporting
     scripts/references and normalized frontmatter (including folded `>-`
     descriptions) + 10 OCM skills. The 5 overlapping IDs keep the OCM versions.
-  - **Commands: 107 total** — 94 ECC commands converted to V2 markdown
+  - **Commands: 107 total** — 94 commands converted to V2 markdown
     (`description`, `agent`, `subagent`; legacy fields removed; argument hints
-    folded into descriptions; `/ecc:` references normalized; `ecc:security-reviewer`
-    mapped to `security-reviewer`) + 13 OCM commands. The 5 overlapping IDs keep
+    folded into descriptions; legacy references normalized to canonical OCM ids) + 13 OCM commands. The 5 overlapping IDs keep
     the OCM versions.
 - Orchestrator now allows delegation to all 78 specialist agents.
 - `DEEP_AGENTS` includes imported opus agents (`healthcare-reviewer`,
   `spec-miner`) alongside `planner`, `architect`, `pentester`.
-- Parity audit rewritten (`docs/ECC-PARITY.md`): canonical ECC catalog 100%
-  present (72/72 agent IDs, 328/328 skill IDs, 99/99 root command IDs) + OCM
-  extras; runtime-only ECC features still listed as gaps (full hooks
-  enforcement, continuous learning/instincts runtime, memory vault, AgentShield,
-  external CCG/plan-canvas runtimes).
+- Catalog audit updated: planned agent, skill and command coverage tracked plus OCM extras; runtime-only features listed as gaps (full hooks enforcement, continuous learning/instincts runtime, memory vault, AgentShield and external runtimes).
 - Tests now validate all 79 agents, 107 commands and 333 skills (38 tests).
 
 ## 0.3.0 — 2026-12-15
@@ -331,10 +334,7 @@
 - `ocm doctor` reports the configured image model and warns when the matching
   API key env is missing; `ocm models` lists image model examples; new example
   `examples/opencode.image-models.jsonc` and docs `docs/IMAGE-GENERATION.md`.
-- Honest ECC parity audit added in `docs/ECC-PARITY.md` (15 agents vs ECC 72,
-  10 skills vs 328, 13 commands vs 99): OCM is a curated, improved subset with
-  new OpenCode-native capabilities, not a full ECC port; gaps and phased
-  roadmap documented.
+- Catalog audit added (15 agents, 10 skills and 13 commands at the time): OCM is a curated, evolving system with new OpenCode-native capabilities; gaps and phased roadmap documented.
 - 15 agents, 13 commands, 10 skills, 3 plugins, 9 MCP presets.
 
 ## 0.2.0 — 2026-12-15

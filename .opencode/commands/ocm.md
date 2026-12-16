@@ -24,4 +24,10 @@ Follow the OCM orchestrator workflow:
 6. Return a concise report: what changed (files), checks run and results,
    unresolved findings, recommended next step.
 
-Simple questions should be answered directly without spawning agents.
+Simple questions, greetings, quick lookups, small summaries, and trivial
+requests must be answered directly without spawning agents. For a trivial
+single-file edit, use one flash writer and the narrowest relevant check; never
+create planner/explorer/reviewer fan-out just to look busy. Spawn a subagent
+only when isolated context, parallel independent work, a writing specialist, or
+specialized review clearly pays for its own tokens. Prefer flash specialists;
+use deep `pro` roles only when the task needs deeper reasoning or risk review.

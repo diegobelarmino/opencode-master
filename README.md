@@ -690,7 +690,11 @@ Os comandos `/learn`, `/evolve` e `/instinct-*` continuam disponíveis; instinto
 ocm sessions inspect --limit 10
 ocm sessions inspect --query "auth" --json
 ocm sessions inspect --db C:\caminho\opencode.db --limit 5
+ocm sessions stats                  # custo, tokens, taxa de acerto de cache e consumo por agente/modelo
+ocm sessions stats --json
 ```
+
+`ocm sessions stats` lê o mesmo banco em modo somente leitura e mostra um resumo de eficiência sem listar sessões: custo, tokens totais e por categoria (`input`, `output`, `reasoning`, `cacheRead`, `cacheWrite`), taxa de acerto de cache (`cacheRead / (input + cacheRead + cacheWrite)`) e consumo agrupado por agente e por modelo. Use para decidir onde vale reduzir delegações, revisões extras ou trocar de modelo.
 
 ### Plan Canvas e UI Canvas locais
 
@@ -1047,7 +1051,7 @@ ocm mcp <list|add|remove> Gerencia servidores MCP do catálogo
 ocm rules <list|add|remove> Gerencia rules packs opcionais no AGENTS.md
 ocm skills <list|profile|enable|disable> Controla visibilidade/contexto das skills
 ocm memory <save|search|list|show|remove> Vault local de memórias
-ocm sessions <save|list|show|resume|remove|inspect> Checkpoints + inspeção do DB do OpenCode
+ocm sessions <save|list|show|resume|remove|inspect|stats> Checkpoints + inspeção/estatísticas do DB do OpenCode
 ocm instincts <add|list|status|suggest|reinforce|promote|remove|export|import|evolve> Instintos aprendidos
 ocm secrets <backend|list|show|reveal|add|update|remove|exec> Cofre de credenciais do SO
 ocm worktree <status|create|remove|plan|cleanup> Worktrees git nativos + orquestração de workers

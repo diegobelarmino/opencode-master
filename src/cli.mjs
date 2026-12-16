@@ -55,7 +55,11 @@ import {
   searchMemories,
   suggestInstincts,
 } from "./vault.mjs"
-import { formatOpenCodeDbReport, inspectOpenCodeSessions } from "./opencode-db.mjs"
+import {
+  formatOpenCodeDbReport,
+  formatOpenCodeStatsReport,
+  inspectOpenCodeSessions,
+} from "./opencode-db.mjs"
 import {
   buildOrchestrationPlan,
   buildWorktreeReport,
@@ -294,6 +298,7 @@ memory / sessions / instincts (default scope: project; use --scope global for cr
   ocm sessions save --title <text> (--content <text> | --file <path> | --stdin)
   ocm sessions list [--json] | show <id> | resume [latest|<id>] | remove <id>
   ocm sessions inspect [--db <path>] [--limit 10] [--query <text>] [--json]   Inspect the real OpenCode sessions database
+  ocm sessions stats [--db <path>] [--json]   Token/cache efficiency stats from the OpenCode sessions database
   ocm instincts add <title> --trigger <when> --action <what> [--confidence 0.5] [--domain general] [--evidence <text>]
   ocm instincts list|status [--json] | suggest [--min-count 2] [--apply] [--json]
   ocm instincts reinforce <id> | promote <id> | remove <id>
@@ -377,6 +382,7 @@ Examples:
   ocm instincts add "Validate input at boundaries" --trigger "when handling external input" --action "validate at the boundary" --domain security
   ocm instincts suggest --apply
   ocm sessions inspect --limit 5
+  ocm sessions stats
   ocm worktree status --cleanup-plan
   printf "%s" "$N8N_API_KEY" | ocm secrets add n8n-api --env N8N_API_KEY --label "n8n API" --purpose "manage n8n workflows" --source "n8n UI > API" --value-stdin
   ocm secrets list
@@ -1038,7 +1044,7 @@ async function runSessionsCli(positionals, opts) {
     console.log(removed ? ok(`session removed: ${id}`) : warn(`session "${id}" not found in ${scope} scope`))
     return removed ? 0 : 1
   }
-  if (sub === "inspect" || sub === "db" || sub === "stats") {
+  if (sub === "inspect" || sub === "db") {
     const report = await inspectOpenCodeSessions({
       dbPath: opts.db,
       limit: opts.limit,
@@ -1055,11 +1061,27 @@ async function runSessionsCli(positionals, opts) {
     console.log(formatOpenCodeDbReport(report))
     return 0
   }
+  if (sub === "stats") {
+    const report = await inspectOpenCodeSessions({
+      dbPath: opts.db,
+      includeSessions: false,
+    })
+    if (opts.json) {
+      console.log(JSON.stringify(report, null, 2))
+      return report.available ? 0 : 1
+    }
+    if (!report.available) {
+      console.error(fail(report.reason))
+      return 1
+    }
+    console.log(formatOpenCodeStatsReport(report))
+    return 0
+  }
   if (opts.help || sub === "help") {
     console.log(HELP)
     return 0
   }
-  console.error(fail(`Unknown sessions subcommand "${sub}". Use: ocm sessions save|list|show|resume|remove|inspect`))
+  console.error(fail(`Unknown sessions subcommand "${sub}". Use: ocm sessions save|list|show|resume|remove|inspect|stats`))
   return 2
 }
 

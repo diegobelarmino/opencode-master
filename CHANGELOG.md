@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.11.7 — 2026-12-16
+
+- **`ocm sessions stats`:** novo subcomando somente leitura que resume eficiência
+  de tokens a partir do SQLite do OpenCode: custo, sessões raiz/filhas, tokens
+  totais e por categoria (`input`, `output`, `reasoning`, `cacheRead`,
+  `cacheWrite`), **taxa de acerto de cache** (`cacheRead / (input + cacheRead +
+  cacheWrite)`) e consumo agrupado por agente e por modelo. `inspect` também
+  ganhou `cacheWrite`, total de tokens e taxa de cache no resumo.
+- **Orquestração econômica (sem agentes para tarefas triviais):** orquestrador,
+  comando `/orchestrate` e alias `/ocm`, skills `context-budget`,
+  `multi-agent-orchestration` e `deepseek-playbook`, `AGENTS.md` e bloco
+  instalado passam a exigir triagem pelo caminho mais barato: responder
+  diretamente saudações/perguntas/lookups simples, usar um único escritor
+  `flash` para edição trivial (sem `explorer`/`planner`/fan-out de revisão),
+  preferir especialistas `flash` e reservar papéis `pro`/revisões extras para
+  risco real; medir com `ocm sessions stats`.
+- **Testes:** cobertura de `sessions stats` (JSON, humano, taxa de cache,
+  agrupamento por agente/modelo) e do contrato de delegação econômica em
+  `test/phase4.test.mjs` e `test/cost-efficiency.test.mjs`.
+
 ## 0.11.6 — 2026-12-16
 
 - **Alias `/ocm` para o orquestrador:** novo comando `.opencode/commands/ocm.md`

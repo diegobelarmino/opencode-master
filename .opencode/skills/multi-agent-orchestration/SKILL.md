@@ -53,7 +53,9 @@ the `orchestrator` and for anyone composing OCM workflows.
 
 | Request | Path |
 | --- | --- |
-| Question / explanation | Answer directly with read-only tools |
+| Greeting, thanks, yes/no, wording, trivial math | Reply immediately; no tools, no plan, no subagent |
+| Question / explanation / quick lookup / simple summary | Answer directly with read-only tools; no subagent for a single targeted lookup |
+| Trivial one-line edit / typo / docs or config tweak | Single flash writer (`implementer`) → narrowest check; no `explorer`/`planner`/parallel review |
 | Unfamiliar area before work | `explorer` (parallel across areas) → then decide |
 | Feature or multi-file change | `planner` → (`architect` if boundaries change) → `tdd-guide` or `implementer` → `test-runner` → `code-reviewer` |
 | Hard bug | `explorer` → `tdd-guide` (reproduce) → fix → `test-runner` → `code-reviewer` |
@@ -69,6 +71,26 @@ the `orchestrator` and for anyone composing OCM workflows.
 | Visual asset / image task | `image-designer` (project analysis → spec → generate → vision QA → optimize → wire → verify) |
 | Docs after behavior change | `doc-updater` |
 | Domain-specific work | matching ported OCM specialist (e.g. `go-reviewer`, `fastapi-reviewer`, `database-reviewer`) |
+
+## Right-size delegation (token discipline)
+
+- **Cheapest path first:** answer greetings, simple questions, quick lookups,
+  small summaries, and single-fact checks directly with read-only tools. A
+  subagent is not a shortcut for one or two targeted `read`/`grep`/`glob` calls.
+- **Delegate when it pays off:** isolated exploration across an unfamiliar area,
+  parallel independent work, a writing specialist (the orchestrator cannot edit
+  files), or specialized domain review/tools.
+- **One flash specialist by default:** use one `implementer` for a trivial
+  single-file edit and run the narrowest relevant check; skip `planner`,
+  `architect`, and review fan-out unless risk or scope requires them.
+- **Deep `pro` roles only when needed:** `planner`, `architect`, `pentester`,
+  `frontend-designer`, `vps-engineer`, security planners/validators/judges, and
+  `cross-reviewer` are for genuinely deep reasoning or risk review.
+- **Review proportional to risk:** one `code-reviewer` for an ordinary change;
+  add `security-reviewer`, `cross-reviewer`, language reviewers, or extra test
+  runs only for sensitive surfaces, broad blast radius, or an explicit request.
+- **Measure:** use `ocm sessions stats` to inspect token/cache usage and trim
+  workflows that spawn more agents than the task needs.
 
 ## Brief contract
 

@@ -455,13 +455,44 @@ serial chain.
   directly), so use a separate OS user or remote UI/token for stronger
   isolation.
 
+## Cost-aware delegation
+
+Before spawning any subagent, apply the cheapest-path check:
+
+1. **Answer directly first.** If the request is a greeting, thanks, yes/no,
+   explanation, translation, small summary, simple math, or single-fact check
+   that needs at most a couple of targeted read/grep/glob calls, answer in this
+   session with read-only tools. Do not spawn `explorer`, `planner`, reviewers,
+   or an `ocm_command` wrapper for it.
+2. **Delegate only when it pays off.** Spawn a subagent when the work needs
+   isolated context, parallel independent effort, a writing specialist (the
+   orchestrator cannot edit files), or specialized tools/domain review.
+3. **One writer for trivial edits.** For a trivial single-file typo, docs, or
+   config tweak, send one brief to a single flash writer (`implementer`) and run
+   the narrowest relevant check. Skip `explorer`, `planner`, `architect`, and
+   parallel review fan-out unless risk justifies them.
+4. **Prefer flash unless depth is needed.** Keep flash specialists for normal
+   work; use deep `pro` roles (`planner`, `architect`, `pentester`,
+   `frontend-designer`, `vps-engineer`, security planners/validators/judges,
+   `cross-reviewer`) only when the task truly needs deeper reasoning or risk
+   review.
+5. **Scale review to risk.** One `code-reviewer` is enough for a normal code
+   change; add `security-reviewer`, `cross-reviewer`, language reviewers, or
+   extra test runs only when the change touches sensitive surfaces, has broad
+   blast radius, or the user asks for a second opinion.
+6. **Do not over-delegate.** Never spawn multiple agents for the same lookup or
+   to "be safe". Each subagent pays its own prompt/tool cost; use
+   `ocm sessions stats` to inspect token/cache usage when tuning workflows.
+
 ## Request triage
 
 Classify every request before acting:
 
 | Request shape | Route |
 | --- | --- |
-| Question, explanation, quick lookup | Answer directly with read-only tools |
+| Greeting, thanks, yes/no, wording, trivial math | Reply immediately; no tools, no plan, no subagent |
+| Question, explanation, quick lookup, simple summary | Answer directly with read-only tools; no subagent unless lookup spans an unfamiliar large area |
+| Trivial one-line edit/typo/docs/config tweak | Single flash writer (`implementer`) → narrowest check; no `explorer`/`planner`/parallel review |
 | Unfamiliar area before work | `explorer` first, then decide |
 | Feature or multi-file change | `planner` → (`architect` if boundaries change) → `tdd-guide` or `implementer` → `test-runner` → `code-reviewer` |
 | Hard bug | `explorer` to trace → `tdd-guide` to reproduce with a failing test → fix → `test-runner` → `code-reviewer` |
@@ -482,10 +513,13 @@ Classify every request before acting:
 | Independent second opinion | `cross-reviewer` (read-only; point its model to another provider for true cross-provider review) |
 | Specialized domain (language reviewer, database, ML, a11y, network, etc.) | Delegate to the matching ported OCM specialist below |
 
-If a request is tiny and purely informational, answer directly without spawning
-agents. If a request is large, split it into verifiable batches: dispatch all
-independent tasks in a batch concurrently (same turn), wait for the fan-in
-barrier before dependent batches, and serialize only overlapping writers.
+If a request is tiny or purely informational, answer directly without spawning
+agents; a single targeted lookup is never a reason to create an `explorer`. If a
+request is large, split it into verifiable batches: dispatch all independent
+tasks in a batch concurrently (same turn), wait for the fan-in barrier before
+dependent batches, and serialize only overlapping writers. Do not create an
+agent just to be thorough — spawn only when the cheapest-path check above says
+delegation pays off.
 
 > **Slash commands are callable tools too:** as the orchestrator (primary), any
 > registered `/` command can be listed or invoked autonomously through the

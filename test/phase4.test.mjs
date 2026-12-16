@@ -18,7 +18,7 @@ import {
   readObservations,
   suggestInstincts,
 } from "../src/vault.mjs"
-import { formatOpenCodeDbReport, inspectOpenCodeSessions } from "../src/opencode-db.mjs"
+import { formatOpenCodeDbReport, formatOpenCodeStatsReport, inspectOpenCodeSessions } from "../src/opencode-db.mjs"
 import {
   buildOrchestrationPlan,
   buildWorktreeReport,
@@ -260,10 +260,19 @@ test("OpenCode session database introspection handles real schema and missing da
   assert.equal(report.sessions[0].tokens.input, 5000)
   assert.equal(report.stats.sessionCount, 3)
   assert.equal(report.stats.rootCount, 2)
+  assert.equal(report.stats.childCount, 1)
   assert.equal(report.stats.cost, 1.75)
+  assert.equal(report.stats.tokens.cacheWrite, 10)
+  assert.equal(report.stats.totalTokens, 9670)
+  assert.equal(report.stats.cacheHitRate, 0.2735)
   assert.equal(report.stats.topAgents.length, 3)
+  assert.ok(report.stats.byAgent.some((row) => row.agent === "orchestrator" && row.count === 1))
+  assert.equal(report.stats.byModel.length, 2)
+  assert.ok(report.stats.byModel.some((row) => row.model === "opencode-go/deepseek-v4.1-flash" && row.count === 2))
+  assert.ok(report.stats.byModel.some((row) => row.model === "deepseek/deepseek-chat" && row.count === 1))
   assert.match(formatOpenCodeDbReport(report), /OpenCode sessions database/)
   assert.match(formatOpenCodeDbReport(report), /Newest session/)
+  assert.match(formatOpenCodeDbReport(report), /cache hit 27\.4%/)
 
   const cliInspect = cli(["sessions", "inspect", "--db", dbPath, "--limit", "5", "--json"])
   assert.equal(cliInspect.status, 0, cliInspect.stderr)
@@ -282,6 +291,30 @@ test("OpenCode session database introspection handles real schema and missing da
   const missingReport = JSON.parse(missing.stdout)
   assert.equal(missingReport.available, false)
   assert.match(missingReport.reason, /not found/)
+
+  const statsCli = cli(["sessions", "stats", "--db", dbPath, "--json"])
+  assert.equal(statsCli.status, 0, statsCli.stderr)
+  const statsReport = JSON.parse(statsCli.stdout)
+  assert.equal(statsReport.available, true)
+  assert.equal(statsReport.sessions.length, 0)
+  assert.equal(statsReport.stats.sessionCount, 3)
+  assert.equal(statsReport.stats.childCount, 1)
+  assert.equal(statsReport.stats.tokens.cacheWrite, 10)
+  assert.equal(statsReport.stats.totalTokens, 9670)
+  assert.equal(statsReport.stats.cacheHitRate, 0.2735)
+  assert.equal(statsReport.stats.byModel.length, 2)
+  assert.match(formatOpenCodeStatsReport(statsReport), /OpenCode sessions stats/)
+  assert.match(formatOpenCodeStatsReport(statsReport), /cache hit rate: 27\.4%/)
+  assert.match(formatOpenCodeStatsReport(statsReport), /by agent/)
+  assert.match(formatOpenCodeStatsReport(statsReport), /by model/)
+
+  const humanStats = cli(["sessions", "stats", "--db", dbPath])
+  assert.equal(humanStats.status, 0, humanStats.stderr)
+  assert.match(humanStats.stdout, /OpenCode sessions stats/)
+  assert.match(humanStats.stdout, /cache hit rate: 27\.4%/)
+  assert.match(humanStats.stdout, /by agent \(3\)/)
+  assert.match(humanStats.stdout, /by model \(2\)/)
+  assert.doesNotMatch(humanStats.stdout, /Newest session/)
 })
 
 test("native worktree create/status/cleanup and orchestration plan work end to end", (t) => {

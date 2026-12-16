@@ -643,6 +643,7 @@ ocm memory search "rotation" --json
 ocm sessions save --title "OAuth work" --content "Done: endpoints; Pending: refresh tests"
 ocm sessions resume latest
 ocm sessions inspect --limit 5                   # read-only OpenCode sessions DB view
+ocm sessions stats                               # cost, tokens, cache hit rate and usage by agent/model
 ocm instincts add "Validate input at boundary" --trigger "external input" --action "validate and reject invalid shapes" --domain security
 ocm instincts list|status|suggest [--apply]|export|import|evolve
 ocm worktree status|create|remove|plan|cleanup   # native git worktrees/orchestration
@@ -749,7 +750,7 @@ ocm mcp <list|add|remove>  Manage curated MCP servers
 ocm rules <list|add|remove> Manage optional rules packs in AGENTS.md
 ocm skills <list|profile|enable|disable> Control skill visibility/context profile
 ocm memory <save|search|list|show|remove> Local memory vault
-ocm sessions <save|list|show|resume|remove|inspect> Session checkpoints + DB view
+ocm sessions <save|list|show|resume|remove|inspect|stats> Session checkpoints + OpenCode DB inspect/stats
 ocm instincts <add|list|status|reinforce|promote|remove|export|import|evolve|suggest> Learned instincts
 ocm secrets <backend|list|show|reveal|add|update|remove|exec> OS-backed credential vault
 ocm worktree <status|create|remove|plan|cleanup> Native git worktrees/orchestration

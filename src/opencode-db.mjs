@@ -52,6 +52,62 @@ function toIso(ms) {
   return new Date(value).toISOString()
 }
 
+function round4(value) {
+  return Math.round(Number(value || 0) * 10000) / 10000
+}
+
+function summarizeTokens({ input, output, reasoning, cacheRead, cacheWrite }) {
+  const tokens = {
+    input: Number(input || 0),
+    output: Number(output || 0),
+    reasoning: Number(reasoning || 0),
+    cacheRead: Number(cacheRead || 0),
+    cacheWrite: Number(cacheWrite || 0),
+  }
+  const totalTokens = tokens.input + tokens.output + tokens.reasoning + tokens.cacheRead + tokens.cacheWrite
+  const cacheDenominator = tokens.input + tokens.cacheRead + tokens.cacheWrite
+  return {
+    tokens,
+    totalTokens,
+    cacheHitRate: cacheDenominator > 0 ? round4(tokens.cacheRead / cacheDenominator) : 0,
+  }
+}
+
+function accumulateGroup(map, name, row) {
+  const current =
+    map.get(name) || { name, count: 0, cost: 0, input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0 }
+  current.count += Number(row.count || 0)
+  current.cost += Number(row.cost || 0)
+  current.input += Number(row.tokensInput || 0)
+  current.output += Number(row.tokensOutput || 0)
+  current.reasoning += Number(row.tokensReasoning || 0)
+  current.cacheRead += Number(row.tokensCacheRead || 0)
+  current.cacheWrite += Number(row.tokensCacheWrite || 0)
+  map.set(name, current)
+}
+
+function finalizeGroupMap(map, keyName) {
+  return [...map.values()]
+    .map((group) => {
+      const summary = summarizeTokens({
+        input: group.input,
+        output: group.output,
+        reasoning: group.reasoning,
+        cacheRead: group.cacheRead,
+        cacheWrite: group.cacheWrite,
+      })
+      return {
+        [keyName]: group.name,
+        count: group.count,
+        cost: round4(group.cost),
+        tokens: summary.tokens,
+        totalTokens: summary.totalTokens,
+        cacheHitRate: summary.cacheHitRate,
+      }
+    })
+    .sort((a, b) => b.totalTokens - a.totalTokens || b.count - a.count || String(a[keyName]).localeCompare(String(b[keyName])))
+}
+
 function tableExists(db, name) {
   try {
     return Boolean(
@@ -117,7 +173,8 @@ export async function inspectOpenCodeSessions(options = {}) {
     )
     const pick = (name, fallback = "NULL") => (columns.has(name) ? `"${name}"` : fallback)
 
-    const limit = Math.min(100, Math.max(1, Number.parseInt(options.limit, 10) || 10))
+    const includeSessions = options.includeSessions !== false
+    const limit = includeSessions ? Math.min(100, Math.max(1, Number.parseInt(options.limit, 10) || 10)) : 0
     const query = String(options.query || "").trim()
     const columnsSql = [
       "id",
@@ -195,18 +252,54 @@ export async function inspectOpenCodeSessions(options = {}) {
           `SUM(${pick("tokens_output", "0")}) AS tokensOutput, ` +
           `SUM(${pick("tokens_reasoning", "0")}) AS tokensReasoning, ` +
           `SUM(${pick("tokens_cache_read", "0")}) AS tokensCacheRead, ` +
+          `SUM(${pick("tokens_cache_write", "0")}) AS tokensCacheWrite, ` +
           `MAX(${pick("time_updated", "0")}) AS lastUpdated ` +
           `FROM "${table}"`,
       )
       .get()
 
-    const topAgents = db
+    const groupColumns =
+      `COUNT(*) AS count, ` +
+      `SUM(${pick("cost", "0")}) AS cost, ` +
+      `SUM(${pick("tokens_input", "0")}) AS tokensInput, ` +
+      `SUM(${pick("tokens_output", "0")}) AS tokensOutput, ` +
+      `SUM(${pick("tokens_reasoning", "0")}) AS tokensReasoning, ` +
+      `SUM(${pick("tokens_cache_read", "0")}) AS tokensCacheRead, ` +
+      `SUM(${pick("tokens_cache_write", "0")}) AS tokensCacheWrite`
+
+    const agentMap = new Map()
+    for (const row of db
       .prepare(
-        `SELECT COALESCE(${pick("agent", "''")}, '(none)') AS agent, COUNT(*) AS count, ` +
-          `SUM(${pick("cost", "0")}) AS cost FROM "${table}" GROUP BY agent ORDER BY count DESC LIMIT 5`,
+        `SELECT COALESCE(${pick("agent", "''")}, '') AS groupKey, ${groupColumns} FROM "${table}" GROUP BY ${pick("agent", "''")}`,
       )
-      .all()
-      .map((row) => ({ agent: String(row.agent || "(none)"), count: Number(row.count || 0), cost: Number(row.cost || 0) }))
+      .all()) {
+      accumulateGroup(agentMap, String(row.groupKey || "(none)"), row)
+    }
+    const modelMap = new Map()
+    for (const row of db
+      .prepare(
+        `SELECT ${pick("model", "''")} AS groupKey, ${groupColumns} FROM "${table}" GROUP BY ${pick("model", "''")}`,
+      )
+      .all()) {
+      const label = parseModel(row.groupKey)?.label || "(none)"
+      accumulateGroup(modelMap, label, row)
+    }
+
+    const byAgent = finalizeGroupMap(agentMap, "agent")
+    const byModel = finalizeGroupMap(modelMap, "model")
+    const topAgents = [...byAgent]
+      .sort((a, b) => b.count - a.count || a.agent.localeCompare(b.agent))
+      .slice(0, 5)
+      .map((row) => ({ agent: row.agent, count: row.count, cost: row.cost }))
+    const aggregateSummary = summarizeTokens({
+      input: aggregate.tokensInput,
+      output: aggregate.tokensOutput,
+      reasoning: aggregate.tokensReasoning,
+      cacheRead: aggregate.tokensCacheRead,
+      cacheWrite: aggregate.tokensCacheWrite,
+    })
+    const sessionCount = Number(aggregate.count || 0)
+    const rootCount = Number(aggregate.roots || 0)
 
     return {
       available: true,
@@ -216,17 +309,17 @@ export async function inspectOpenCodeSessions(options = {}) {
       query: query || null,
       sessions,
       stats: {
-        sessionCount: Number(aggregate.count || 0),
-        rootCount: Number(aggregate.roots || 0),
-        cost: Math.round(Number(aggregate.cost || 0) * 10000) / 10000,
-        tokens: {
-          input: Number(aggregate.tokensInput || 0),
-          output: Number(aggregate.tokensOutput || 0),
-          reasoning: Number(aggregate.tokensReasoning || 0),
-          cacheRead: Number(aggregate.tokensCacheRead || 0),
-        },
+        sessionCount,
+        rootCount,
+        childCount: Math.max(0, sessionCount - rootCount),
+        cost: round4(aggregate.cost),
+        tokens: aggregateSummary.tokens,
+        totalTokens: aggregateSummary.totalTokens,
+        cacheHitRate: aggregateSummary.cacheHitRate,
         lastUpdatedAt: toIso(aggregate.lastUpdated),
         topAgents,
+        byAgent,
+        byModel,
       },
     }
   } finally {
@@ -246,6 +339,10 @@ function compactNumber(value) {
   return String(n)
 }
 
+function formatPercent(rate) {
+  return `${(Number(rate || 0) * 100).toFixed(1)}%`
+}
+
 export function formatOpenCodeDbReport(report) {
   if (!report.available) {
     return `OpenCode sessions: unavailable — ${report.reason}`
@@ -254,7 +351,7 @@ export function formatOpenCodeDbReport(report) {
   const s = report.stats
   lines.push(`OpenCode sessions database: ${report.db} (table ${report.table})`)
   lines.push(
-    `  ${s.sessionCount} session(s), ${s.rootCount} root, cost $${s.cost} | tokens: in ${compactNumber(s.tokens.input)}, out ${compactNumber(s.tokens.output)}, reasoning ${compactNumber(s.tokens.reasoning)}, cache read ${compactNumber(s.tokens.cacheRead)}`,
+    `  ${s.sessionCount} session(s), ${s.rootCount} root, cost $${s.cost} | tokens: in ${compactNumber(s.tokens.input)}, out ${compactNumber(s.tokens.output)}, reasoning ${compactNumber(s.tokens.reasoning)}, cache read ${compactNumber(s.tokens.cacheRead)}, cache write ${compactNumber(s.tokens.cacheWrite)} | total ${compactNumber(s.totalTokens)} | cache hit ${formatPercent(s.cacheHitRate)}`,
   )
   if (s.topAgents.length > 0) {
     lines.push(`  top agents: ${s.topAgents.map((a) => `${a.agent} (${a.count})`).join(", ")}`)
@@ -271,8 +368,47 @@ export function formatOpenCodeDbReport(report) {
     lines.push(`  ${session.id}`)
     lines.push(`    ${session.title}`)
     lines.push(
-      `    ${session.updatedAt || "(no date)"}${agent}${model}${msgs} | cost $${session.cost} | tokens ${compactNumber(session.tokens.input)} in / ${compactNumber(session.tokens.output)} out${session.directory ? ` | ${session.directory}` : ""}`,
+      `    ${session.updatedAt || "(no date)"}${agent}${model}${msgs} | cost $${session.cost} | tokens ${compactNumber(session.tokens.input)} in / ${compactNumber(session.tokens.output)} out | cache read ${compactNumber(session.tokens.cacheRead)} / write ${compactNumber(session.tokens.cacheWrite)}${session.directory ? ` | ${session.directory}` : ""}`,
     )
   }
+  return lines.join("\n")
+}
+
+function formatGroupSection(title, rows, keyName) {
+  const lines = []
+  if (!rows || rows.length === 0) {
+    lines.push(`  ${title}: (none)`)
+    return lines
+  }
+  lines.push(`  ${title} (${rows.length}):`)
+  for (const row of rows.slice(0, 10)) {
+    lines.push(
+      `    - ${row[keyName]}: ${row.count} session(s) | total ${compactNumber(row.totalTokens)} | in ${compactNumber(row.tokens.input)}, out ${compactNumber(row.tokens.output)}, reasoning ${compactNumber(row.tokens.reasoning)}, cache read ${compactNumber(row.tokens.cacheRead)}, cache write ${compactNumber(row.tokens.cacheWrite)} | cache hit ${formatPercent(row.cacheHitRate)} | cost $${row.cost}`,
+    )
+  }
+  if (rows.length > 10) lines.push(`    ... and ${rows.length - 10} more`)
+  return lines
+}
+
+export function formatOpenCodeStatsReport(report) {
+  if (!report.available) {
+    return `OpenCode sessions stats: unavailable — ${report.reason}`
+  }
+  const s = report.stats
+  const lines = []
+  lines.push(`OpenCode sessions stats: ${report.db} (table ${report.table})`)
+  lines.push(
+    `  sessions: ${s.sessionCount} total (${s.rootCount} root, ${s.childCount} child) | last update: ${s.lastUpdatedAt || "(none)"}`,
+  )
+  lines.push(`  cost: $${s.cost}`)
+  lines.push(
+    `  tokens: total ${compactNumber(s.totalTokens)} | input ${compactNumber(s.tokens.input)}, output ${compactNumber(s.tokens.output)}, reasoning ${compactNumber(s.tokens.reasoning)}, cache read ${compactNumber(s.tokens.cacheRead)}, cache write ${compactNumber(s.tokens.cacheWrite)}`,
+  )
+  lines.push(
+    `  cache hit rate: ${formatPercent(s.cacheHitRate)} (cacheRead / (input + cacheRead + cacheWrite))`,
+  )
+  lines.push("")
+  lines.push(...formatGroupSection("by agent", s.byAgent, "agent"))
+  lines.push(...formatGroupSection("by model", s.byModel, "model"))
   return lines.join("\n")
 }

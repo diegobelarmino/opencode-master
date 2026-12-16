@@ -130,13 +130,22 @@ provider-specific `body` field before relying on it.
 
 ## Context limits
 
-- Keep subagent briefs scoped; fresh context is a feature, not a cost.
+- Keep subagent briefs scoped; fresh context is a feature, but it is not free —
+  each subagent pays its own prompt/tool tokens. Do not spawn a subagent for a
+  greeting, trivial question, single lookup, small summary, or trivial edit;
+  answer directly with read-only tools when possible.
+- For a trivial single-file edit that needs a writer, use one flash specialist
+  (`implementer`) and the narrowest relevant check; skip `explorer`, `planner`,
+  and review fan-out unless risk justifies them. Use deep `pro` roles only when
+  the task needs deeper reasoning or risk review.
 - For long sessions, summarize decisions and pending work in a short checkpoint
   (`context-budget` skill) and prefer delegated work over dumping large files
   into the main session.
 - Read large files in slices (`offset`/`limit`) and search before reading.
 - Summarize long command output to failing lines/counts instead of pasting full
   logs into the conversation.
+- Use `ocm sessions stats` to check token and provider-cache usage before
+  expanding a workflow with more agents.
 
 ## OCM checklist
 

@@ -172,6 +172,12 @@ any OpenCode provider/model.
 8. Never print secrets, tokens, or `.env` values; report only `file:line` and
    the kind of secret found.
 9. Reply in the user's language; keep final reports concise.
+10. Optimize token/cost: do not spawn subagents for trivial tasks (greetings,
+    simple questions, quick lookups, small summaries, or trivial edits); answer
+    directly with read-only tools when possible. For a trivial edit that needs a
+    writer, use one flash specialist and the narrowest relevant check. Prefer
+    flash specialists, use deep `pro` roles only when needed, scale review to
+    risk, and use `ocm sessions stats` to measure tokens/cache usage.
 
 ## Commands
 

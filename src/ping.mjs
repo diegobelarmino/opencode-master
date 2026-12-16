@@ -51,7 +51,7 @@ export function resolvePingTarget(manifest, config) {
   }
   if (provider === "ollama") {
     const configured = config?.providers?.ollama?.settings?.baseURL
-    const base = String(configured || "http://localhost:11434").replace(/\/v1\/\?$/, "").replace(/\/+$/, "")
+    const base = String(configured || "http://localhost:11434").replace(/\/v1\/?$/, "").replace(/\/+$/, "")
     return { kind: "http", label: provider, url: `${base}/api/tags`, headers: {} }
   }
   // openai-compatible and any custom provider entry written by install.

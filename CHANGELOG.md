@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1 — 2026-12-16
+
+- Descrição pública do pacote npm, keywords e textos de catálogo dos READMEs
+  atualizados para a identidade própria do OCM (sem referências ao catálogo
+  legado); créditos legais mantidos em `LICENSE` e `NOTICE`.
+
 ## 0.11.0 — 2026-12-16 — MultiDive Security, frontend, VPS, engenharia reversa e orquestração
 
 - **Instalação guiada otimizada:**

@@ -182,10 +182,10 @@ Skills: \`deepseek-playbook\`, \`multi-agent-orchestration\`, \`tdd-workflow\`,
 \`multidive-security-engine\`, \`security-audit-scope-guard\`,
 \`security-traffic-evidence\`, \`vps-production-hardening\`, \`vps-provisioning\`,
 \`vps-reverse-proxy-tls\`, \`vps-process-and-containers\`,
-\`vps-operations-backup-monitoring\`, plus the full ECC catalog ported to OpenCode 2
+\`vps-operations-backup-monitoring\`, plus the complete bundled catalog
 (92 agents, 386 skills, 122 commands in total —
 run \`ocm list\`; the OCM core commands and skills above remain the primary
-workflow surface). All ported subagents are available to the orchestrator.
+workflow surface). All bundled subagents are available to the orchestrator.
 
 Security tools only touch hosts in \`OCM_SECURITY_ALLOWLIST\` (localhost is the
 default). Desktop control tools require \`OCM_DESKTOP_CONTROL=1\`. Authorized
@@ -195,7 +195,7 @@ Guardrails and context: plugin \`ocm-hooks\` enforces shell/edit/git guards
 (\`OCM_HOOK_PROFILE=minimal|standard|strict\`, \`OCM_DISABLED_HOOKS\`). Rules packs
 are optional via \`ocm rules add <pack>\`. Skills use profiles
 \`minimal|core|full\` (\`ocm skills profile ...\`); default \`core\` auto-advertises
-the OCM core skills and keeps ECC skills loadable via \`@skill-id\`. Plugins:
+the OCM core skills and keeps the remaining skills loadable via \`@skill-id\`. Plugins:
 \`ocm\`, \`ocm-security\`, \`ocm-desktop\`, \`ocm-hooks\`, \`ocm-re\`,
 \`multidive-security\` (6). 21 curated MCP presets via \`ocm mcp list\`.
 <!-- OCM:END -->`

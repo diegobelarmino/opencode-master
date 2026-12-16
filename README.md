@@ -27,8 +27,8 @@ OpenAI...).
 > planejamento e UI, **inspeção do banco de sessões** do OpenCode,
 > **orquestração com worktrees** nativas do Git, **MultiDive Security** local
 > (sem Postgres, Docker ou backend separado) e **cofre de credenciais** do
-> sistema operacional (`ocm secrets`). A matriz de cobertura do catálogo está
-> em [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md).
+> sistema operacional (`ocm secrets`). Consulte o catálogo completo com
+> `ocm list`.
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
 > delega para subagentes especializados com contexto limpo em lotes paralelos e
@@ -543,8 +543,8 @@ O `ocm uninstall` remove os blocos de rules junto com os demais blocos do OCM.
 
 Por padrão o OCM instala com perfil **`core`**: as 37 skills OCM-origem visíveis
 (26 anteriores + 3 MultiDive Security + 5 VPS + 3 de entrada do frontend) ficam
-auto-anunciadas e as 349 restantes (skills ECC portadas + 27 skills de
-frontend/UI não-core) ficam fora do anúncio automático (continuam instaladas e
+auto-anunciadas e as 349 restantes (skills especializadas por stack e
+domínio) ficam fora do anúncio automático (continuam instaladas e
 carregáveis via `@skill-id` ou pela tool `skill`), evitando milhares de tokens
 por requisição.
 
@@ -1098,7 +1098,7 @@ opencode-master/
 ├─ scripts/                # Plan Canvas / UI Canvas (servidores locais + UI)
 ├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools, vaults, secrets, opencode-db, worktrees, security
 ├─ examples/               # configs de exemplo (provedores, MCPs e imagem)
-├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, MCP, IMAGE-GENERATION, REVERSE-ENGINEERING, ECC-PARITY, HOSTS, CREDENTIALS
+├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, MCP, IMAGE-GENERATION, REVERSE-ENGINEERING, HOSTS, CREDENTIALS
 ├─ test/                   # testes (node --test + tsx)
 ├─ opencode.jsonc          # config V2 padrão do repositório
 ├─ AGENTS.md               # instruções do projeto para o OpenCode
@@ -1117,9 +1117,8 @@ npm run pack:dry    # confere o conteúdo do pacote npm
 
 ## Créditos e licença
 
-MIT — veja [LICENSE](LICENSE) e [NOTICE](NOTICE). Adaptado de
-[affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT, Copyright (c) 2026 Affaan
-Mustafa). Este projeto não é afiliado nem endossado pelo ECC.
+MIT — veja [LICENSE](LICENSE) e [NOTICE](NOTICE). OpenCode Master (OCM) é um
+projeto independente para OpenCode 2.
 
 Os fluxos MultiDive Security (`security-engine/`), as 30 skills de frontend/UI
 e as 5 skills VPS são implementação/conteúdo original do OCM (clean-room). O

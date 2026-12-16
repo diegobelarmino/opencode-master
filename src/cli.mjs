@@ -215,7 +215,7 @@ Commands:
   uninstall     Remove files/config entries managed by OCM
   doctor        Check the installation, config, MCP and provider environment (--ping tests the provider endpoint)
   mcp           Manage curated MCP servers (list, add, remove)
-  rules         Manage optional ECC rules packs (list, add, remove)
+  rules         Manage optional rules packs (list, add, remove)
   skills        Control skill visibility/context profile (list, profile, enable, disable)
   memory        Local memory vault (save, search, list, show, remove)
   sessions      Session checkpoints (save, list, show, resume, remove) + OpenCode DB inspect
@@ -275,7 +275,7 @@ mcp options:
            ffmpeg-media, jira, linear, notion, pentest-anything, pentest-method,
            ghidra-mcp, frida-mcp, jadx-mcp, mitmproxy-mcp
 
-rules options (optional ECC rules packs):
+rules options (optional rules packs):
   ocm rules list [--json] [--scope global|project] [--dir <path>]
   ocm rules add <pack[,pack...]> [--dry-run]
   ocm rules remove <pack[,pack...]> [--dry-run]
@@ -286,7 +286,7 @@ skills options (context budget for the 386 skills):
   ocm skills profile <minimal|core|full> [--dry-run]
   ocm skills enable <id[,id...]> / disable <id[,id...]> [--dry-run]
   Profiles: minimal (4 core skills advertised), core (37 OCM skills advertised,
-  ECC skills hidden by default but loadable via @skill-id), full (all 386 advertised)
+  remaining skills hidden by default but loadable via @skill-id), full (all 386 advertised)
 
 memory / sessions / instincts (default scope: project; use --scope global for cross-project):
   ocm memory save --title <text> (--content <text> | --file <path> | --stdin) [--kind note] [--tags a,b]

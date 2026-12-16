@@ -25,8 +25,7 @@ OpenAI-compatible gateways, Ollama, Anthropic, OpenAI...).
 > (`ocm-memory`), **local planning/UI canvases**, **OpenCode session database
 > inspection**, **native Git worktree orchestration**, **local MultiDive
 > Security** (no Postgres, Docker or separate backend) and an **OS credential
-> vault** (`ocm secrets`). The catalog coverage matrix is in
-> [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) (PT).
+> vault** (`ocm secrets`). Browse the full catalog with `ocm list`.
 
 > **Orchestrator + specialists:** the primary agent (`orchestrator`) plans,
 > delegates to specialist subagents with clean context in parallel batches and
@@ -476,8 +475,8 @@ ocm secrets exec --all -- opencode               # inject everything so MCP {env
 
 Default installation uses profile **`core`**: the 37 visible OCM-origin skills
 (26 previous + 3 MultiDive Security + 5 VPS + 3 frontend entry skills) are
-auto-advertised and the remaining 349 (ported ECC skills + 27 non-core
-frontend/UI skills) stay out of auto-advertisement (still installed and loadable
+auto-advertised and the remaining 349 (specialized skills by stack and
+domain) stay out of auto-advertisement (still installed and loadable
 via `@skill-id` or the skill tool), avoiding thousands of tokens per request.
 
 ```bash
@@ -801,7 +800,7 @@ opencode-master/
 ├─ bin/ocm.mjs             # CLI entry point
 ├─ src/                    # CLI, installer, hosts, doctor, presets, config, MCP, secrets, vault, worktrees, security
 ├─ examples/               # sample configs (providers, MCPs and image)
-├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, MCP, IMAGE-GENERATION, REVERSE-ENGINEERING, HOSTS, CREDENTIALS, ECC-PARITY
+├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, MCP, IMAGE-GENERATION, REVERSE-ENGINEERING, HOSTS, CREDENTIALS
 ├─ test/                   # tests (node --test + tsx)
 ```
 
@@ -813,13 +812,12 @@ opencode-master/
 - [`docs/en/MCP.md`](docs/en/MCP.md) — curated MCP catalog and security
 - Portuguese docs in [`docs/`](docs/): ARCHITECTURE, PROVIDERS, COMPUTER-USE,
   SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, IMAGE-GENERATION, MCP,
-  REVERSE-ENGINEERING, HOSTS, CREDENTIALS, ECC-PARITY
+  REVERSE-ENGINEERING, HOSTS, CREDENTIALS
 
 ## License and credits
 
-MIT — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Adapted from
-[affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT, Copyright (c) 2026 Affaan
-Mustafa); this project is not affiliated with or endorsed by ECC.
+MIT — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). OpenCode Master (OCM)
+is an independent project for OpenCode 2.
 
 The MultiDive Security engine (`security-engine/`), the 30 frontend/UI skills
 and the 5 VPS skills are original OCM implementation/content (clean-room).

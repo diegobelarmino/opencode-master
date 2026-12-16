@@ -52,7 +52,7 @@ plan → delegate → implement/test → review + security → verify → report
 | Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm secrets`, `ocm worktree`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm security`, `ocm doctor`, `ocm tools` |
 | Canvas/MCP extras | 3 | Local Plan Canvas and UI Canvas (`ocm canvas plan\|ui`); MCP presets `ocm-memory`, `firecrawl`, `exa`, `jira`, `linear`, `notion` |
 | Rules packs | 22 | `common`, `typescript`, `python`, `react`, `golang`, `rust`, `java`, ... optional via `ocm rules add` |
-| Curated MCPs | 21 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `jira`, `linear`, `notion`, `pentest-anything`, `pentest-method`, `ghidra-mcp`, `frida-mcp`, `jadx-mcp`, `mitmproxy-mcp` (no new presets; `playwright` optional for visual QA, `mitmproxy-mcp` optional for audit TLS) |
+| Curated MCPs | 22 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `elevenlabs`, `jira`, `linear`, `notion`, `pentest-anything`, `pentest-method`, `ghidra-mcp`, `frida-mcp`, `jadx-mcp`, `mitmproxy-mcp` (`playwright` optional for visual QA, `mitmproxy-mcp` optional for audit TLS, `elevenlabs` remote OAuth for voice/captions/audio) |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
 
 Everything is **native OpenCode 2**: agent Markdown files with V2 frontmatter
@@ -365,7 +365,7 @@ never runs shell; shell commands require approval via the shell tool.
 | `image-designer` | subagent | flash | edit + shell | Analyze project, generate with `generate_image`, vision QA, optimize and wire into code |
 | `cross-reviewer` | subagent | pro | read-only, no shell/edit | Independent second opinion (point `model` to another provider for cross-provider review) |
 | `automation-engineer` | subagent | flash | edit + shell | n8n workflows, webhooks, API `/api/v1`, `n8n-mcp` validation |
-| `media-editor` | subagent | flash | edit + shell | Edit/process images, video and audio locally (ffmpeg/ImageMagick) |
+| `media-editor` | subagent | flash | edit + shell | Edit video/images/audio with ffmpeg, captions/subtitles (transcribe, time, burn or soft-mux), voiceover/music/SFX via ElevenLabs MCP, ducking/loudness mix, ImageMagick, sharp/Pillow and `ffmpeg-media`; preserve originals and verify with vision/ffprobe |
 | `reverse-engineer` | subagent | pro | read-only; shell asks approval | Authorized reverse engineering (binaries, mobile, firmware, protocols, formats, bytecode) with scope, isolated copy and evidence |
 | `malware-analyst` | subagent | pro | read-only; shell asks approval | Defensive malware/suspicious-file analysis in an isolated lab, IOCs and MITRE report |
 | `security-planner` | subagent | pro | read-only; no shell | MultiDive: decomposes goals into testable criteria, plans intents and replans from snapshots |
@@ -398,7 +398,7 @@ never runs shell; shell commands require approval via the shell tool.
 | `/computer` | `computer-use` | Desktop app task with observe → act → verify loop |
 | `/image` | `image-designer` | Analyze project, generate image, optimize, place and wire it in the code |
 | `/n8n` | `automation-engineer` | Design, validate, implement or debug an n8n workflow/API integration |
-| `/media` | `media-editor` | Edit, convert, optimize or process images, video and audio locally |
+| `/media` | `media-editor` | Edit video with ffmpeg, captions/subtitles, add voiceover/music/SFX and mix with ducking/loudness (ElevenLabs MCP), process images and audio |
 | `/reverse` | `reverse-engineer` | Authorized RE entry point: scope, isolated workspace, triage and mode routing |
 | `/re-static` | `reverse-engineer` | Authorized static analysis: format, architecture, sections, imports, strings, entropy, targeted decompilation |
 | `/re-dynamic` | `reverse-engineer` | Dynamic analysis/debugging in an approved isolated sandbox/VM (snapshots, tracing, Frida, emulation) |
@@ -426,7 +426,7 @@ never runs shell; shell commands require approval via the shell tool.
 | `computer-use` | Observe → act → verify loop with `dsh-cua` or `ocm_desktop`, safety rules |
 | `image-generation` | Project analysis, model/prompt choice, vision QA, optimization, destination and integration |
 | `n8n-automation` | n8n REST API `/api/v1`, webhooks, workflow JSON, `n8n-mcp`, secrets, retries, idempotency, troubleshooting |
-| `media-editing` | Local media editing: ffmpeg, ImageMagick, sharp/Pillow, `ffmpeg-media`, recipes, QA and safety |
+| `media-editing` | Professional video/audio/image editing: ffmpeg, captions/subtitles (transcription, timing, styling, burn/soft-mux), voiceover/music/SFX via ElevenLabs MCP, ducking/loudness mixes, ImageMagick, sharp/Pillow, `ffmpeg-media`, QA and safety |
 | `secrets-vault` | OS credential vault (`ocm secrets`): purpose/source/env metadata, `exec` without printing secrets, MCP `{env:...}` injection |
 | `reverse-engineering-workflow` | Flagship authorized RE lifecycle skill: scope, isolation, inventory, evidence levels, handoff, reporting and routing (`references/report-template.md`, `references/authorization-checklist.md`) |
 | `reverse-engineering-toolchain` | Tool selection and install matrix per domain, with lab isolation, licenses and environment hygiene |
@@ -716,15 +716,16 @@ Lab prerequisites, report protocol and examples are in
 ```bash
 ocm mcp list                          # catalog + status
 ocm mcp add dsh-cua,playwright        # adds and backs up previous state
-ocm mcp add n8n-mcp,ffmpeg-media      # automation + media
+ocm mcp add n8n-mcp,ffmpeg-media      # automation + local media editing
+ocm mcp add elevenlabs                # remote OAuth ElevenLabs MCP: voice, transcription/captions, music/SFX, dubbing
 ocm mcp add jira,linear,notion        # integration presets
 ocm mcp add ghidra-mcp,frida-mcp,jadx-mcp,mitmproxy-mcp  # authorized RE MCPs
 ocm mcp remove playwright             # restores/removes only what OCM manages
 ocm install --mcp pentest-method      # install OCM + MCPs together
 ```
 
-See [`docs/en/MCP.md`](docs/en/MCP.md) for the full catalog (21 presets,
-including 4 RE presets; no new presets), env requirements and security notes.
+See [`docs/en/MCP.md`](docs/en/MCP.md) for the full catalog (22 presets,
+including 4 RE presets), env requirements and security notes.
 The optional `playwright` preset is used for frontend visual QA
 (`docs/FRONTEND.md`, PT) and `mitmproxy-mcp` for full TLS capture in MultiDive
 audits (`docs/MULTIDIVE-SECURITY.md`, PT). MCP presets referencing `{env:VAR}`

@@ -110,8 +110,10 @@ OpenCode provider/model.
   model — inspects with vision, optimizes, places and wires references).
 - Automation engineer: \`automation-engineer\` (n8n workflows, webhooks, API
   integrations via the n8n Public API and optional \`n8n-mcp\` MCP).
-- Media editor: \`media-editor\` (edits/processes existing images, video, and
-  audio with ffmpeg, ImageMagick, sharp/Pillow, and optional \`ffmpeg-media\`).
+- Media editor: \`media-editor\` (edits/processes images, video, and audio with
+  ffmpeg, ImageMagick, sharp/Pillow, optional \`ffmpeg-media\`; professional video
+  captions/subtitles, voiceover/music/SFX and ducking/loudness mixes via the
+  hosted \`elevenlabs\` MCP plus local ffmpeg).
 - Frontend designer: \`frontend-designer\` (web/responsive, iOS, Android,
   React Native/Expo, Flutter UI; shadcn/ui + Tailwind; Playwright visual QA;
   reference image replication via \`ui-reference-replication\`).

@@ -16,7 +16,7 @@ ocm install --mcp pentest-method      # instala o OCM e adiciona MCPs de uma vez
 ocm mcp add ghidra-mcp,frida-mcp      # presets opcionais de engenharia reversa
 ```
 
-## Catálogo (21 presets)
+## Catálogo (22 presets)
 
 | ID | Categoria | Pacote / comando | Observações |
 | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ ocm mcp add ghidra-mcp,frida-mcp      # presets opcionais de engenharia reversa
 | `notion` | project-management | `npx -y @notionhq/notion-mcp-server@2.6.2` | Servidor oficial do Notion: busca/leitura/edição de páginas e databases; requer `NOTION_TOKEN` no ambiente e páginas compartilhadas com a integração |
 | `n8n-mcp` | automation | `npx -y n8n-mcp@2.107.0` | Workflows n8n: docs/validação de nós, templates e (com `N8N_API_URL`/`N8N_API_KEY` no ambiente) gestão e debug de execuções. Requer Node 22.23.4+/24.22.1+ |
 | `ffmpeg-media` | media | `npx -y ffmpeg-skill@4.40.16 mcp` | MCP local de FFmpeg (cut/concat/convert/image-to-video/remove-silence); requer `ffmpeg`/`ffprobe` + Python 3.9+; `FFMPEG_SKILL_ROOTS` restringe diretórios |
+| `elevenlabs` | media | remoto `https://api.elevenlabs.io/v1/mcp` | MCP oficial hospedado via OAuth (sem instalação local/API key): voz/TTS, transcrição/captions, efeitos sonoros, música, isolamento de voz e dublagem; consome créditos do workspace; requer aprovação para uploads/gerações pagas |
 | `pentest-anything` | security | `npx -y pentest-anything@2.6.0 mcp` | Semgrep/Trivy/SQLMap/Nuclei com escopo no código; `PTA_ALLOW_AGENT_SCOPE=0` |
 | `pentest-method` | security | `npx -y @cyanheads/pentest-mcp-server@0.4.0` | Metodologia offline de pentest e análise de respostas |
 | `ghidra-mcp` | reverse | `npx -y @ghidra-mcp/cli@2.4.0` | Decompilação/análise headless do Ghidra em binários autorizados; requer Ghidra + Java (`GHIDRA_INSTALL_DIR`/support no PATH); servidor de terceiros |
@@ -69,6 +70,14 @@ Versões fixadas para reprodutibilidade; para atualizar, edite o catálogo em
 - `ffmpeg-media`: configure `FFMPEG_SKILL_ROOTS` (ex.: pasta de mídia do
   projeto) para limitar leitura/escrita; preserve originais e valide com
   `ffprobe`/visão (skill `media-editing`).
+- `elevenlabs`: após `ocm mcp add elevenlabs`, reinicie o OpenCode e conclua o
+  login OAuth no navegador; o servidor hospedado fica em
+  `https://api.elevenlabs.io/v1/mcp` (residência de dados pode usar endpoint
+  regional, ex.: `https://api.us.elevenlabs.io/v1/mcp`). Não precisa de Homebrew,
+  CLI local ou API key no config. Gerações consomem créditos do workspace e
+  uploads saem da máquina: confirme aprovação/custos antes de gerar ou enviar
+  mídia privada. Descubra as ferramentas `creative_*` atuais na sessão e faça
+  cortes/legendas/mix localmente com ffmpeg (skill `media-editing`).
 - Notion/Jira/Linear: guarde `NOTION_TOKEN`, `ATLASSIAN_EMAIL`/`ATLASSIAN_API_TOKEN` ou outras chaves no cofre do SO (`ocm secrets add ... --env VAR`) e inicie com `ocm secrets exec --all -- opencode`; o `linear` usa OAuth remoto do Linear. Nunca escreva tokens no `opencode.jsonc`.
 - Presets `reverse` (`ghidra-mcp`, `frida-mcp`, `jadx-mcp`, `mitmproxy-mcp`): servidores de terceiros fixados por versão; use somente em alvos próprios ou com autorização escrita e em cópias isoladas (`ocm_re_workspace`). Feche o escopo de instrumentação/tráfego (nunca intercepte tráfego de terceiros sem permissão), verifique periodicamente o pin e prefira as ferramentas estáticas (`ocm_re_triage`/`ocm_re_tools`) antes da análise dinâmica. Veja [`REVERSE-ENGINEERING.md`](REVERSE-ENGINEERING.md).
 - `playwright` (opcional) também é usado no QA visual do frontend
@@ -79,8 +88,7 @@ Versões fixadas para reprodutibilidade; para atualizar, edite o catálogo em
 - `mitmproxy-mcp` (opcional) é a via para captura HTTPS completa em audits
   MultiDive autorizados; o proxy local embutido registra `CONNECT` apenas como
   metadado e não faz interceptação TLS. Veja
-  [`MULTIDIVE-SECURITY.md`](MULTIDIVE-SECURITY.md). Nenhum preset novo foi
-  adicionado: o catálogo permanece com 21 presets.
+  [`MULTIDIVE-SECURITY.md`](MULTIDIVE-SECURITY.md). O catálogo tem 22 presets.
 - Exemplos de config em `examples/opencode.mcp-computer-use.jsonc`,
   `examples/opencode.mcp-security.jsonc` e
   `examples/opencode.mcp-automation-media.jsonc`.

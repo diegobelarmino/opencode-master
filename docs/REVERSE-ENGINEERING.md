@@ -102,7 +102,7 @@ do projeto atual e do diretório temporário. A categoria `reverse` tem 27 entra
 
 ## MCPs opcionais de engenharia reversa
 
-Presets de terceiros, fixados por versão, na categoria `reverse` (21 presets no
+Presets de terceiros, fixados por versão, na categoria `reverse` (22 presets no
 total). Use apenas em alvos autorizados e cópias isoladas; verifique o pin
 periodicamente.
 

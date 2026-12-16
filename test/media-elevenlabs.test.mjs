@@ -1,0 +1,70 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)))
+const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8")
+
+test("media-editor and media-editing skill cover professional captions, audio mix and ElevenLabs MCP", () => {
+  const agent = read(".opencode/agents/media-editor.md")
+  assert.match(agent, /Professional video, captions and audio/)
+  assert.match(agent, /ElevenLabs MCP/)
+  assert.match(agent, /subtitles|captions/i)
+  assert.match(agent, /voiceover\/music\/SFX/)
+  assert.match(agent, /sidechaincompress/)
+  assert.match(agent, /loudnorm=I=-16:TP=-1\.5:LRA=11/)
+  assert.match(agent, /credits/)
+  assert.match(agent, /never embed API keys/i)
+  assert.match(agent, /captions\/subtitles/i)
+
+  const skill = read(".opencode/skills/media-editing/SKILL.md")
+  assert.match(skill, /## ElevenLabs MCP \(hosted voice, captions, music and SFX\)/)
+  assert.match(skill, /ocm mcp add elevenlabs/)
+  assert.match(skill, /https:\/\/api\.elevenlabs\.io\/v1\/mcp/)
+  assert.match(skill, /creative_list_voices/)
+  assert.match(skill, /creative_generate_speech/)
+  assert.match(skill, /creative_transcribe_audio/)
+  assert.match(skill, /estimate_only: true/)
+  assert.match(skill, /never retry a paid call/i)
+  assert.match(skill, /hosted OAuth MCP|hosted remote MCP|OAuth/i)
+  assert.match(skill, /Soft-mux SRT/)
+  assert.match(skill, /-c:s mov_text/)
+  assert.match(skill, /force_style=/)
+  assert.match(skill, /sidechaincompress=threshold=0\.08/)
+  assert.match(skill, /asplit=2/)
+  assert.match(skill, /loudnorm=I=-16:TP=-1\.5:LRA=11/)
+  assert.match(skill, /approval/i)
+
+  const command = read(".opencode/commands/media.md")
+  assert.match(command, /ElevenLabs MCP/)
+  assert.match(command, /captions/i)
+  assert.match(command, /voice\/music\/SFX|voiceover\/music\/SFX/)
+  assert.match(command, /loudness/)
+  assert.match(command, /\$ARGUMENTS/)
+
+  const constants = read("src/constants.mjs")
+  assert.match(constants, /hosted \\`elevenlabs\\` MCP/)
+  assert.match(constants, /captions\/subtitles/)
+})
+
+test("docs and example config expose the hosted ElevenLabs MCP preset", () => {
+  const mcpDoc = read("docs/MCP.md")
+  assert.match(mcpDoc, /## Catálogo \(22 presets\)/)
+  assert.match(mcpDoc, /`elevenlabs` \| media \| remoto `https:\/\/api\.elevenlabs\.io\/v1\/mcp`/)
+  assert.match(mcpDoc, /OAuth/)
+  assert.match(mcpDoc, /créditos/)
+  const enDoc = read("docs/en/MCP.md")
+  assert.match(enDoc, /## Catalog \(22 presets\)/)
+  assert.match(enDoc, /`elevenlabs` \| media \| remote OAuth `https:\/\/api\.elevenlabs\.io\/v1\/mcp`/)
+  assert.match(enDoc, /workspace credits/)
+  const example = read("examples/opencode.mcp-automation-media.jsonc")
+  assert.match(example, /"elevenlabs": \{\s*"type": "remote",\s*"url": "https:\/\/api\.elevenlabs\.io\/v1\/mcp"\s*\}/)
+  const readmePt = read("README.md")
+  assert.match(readmePt, /MCPs curados \| 22/)
+  assert.match(readmePt, /`elevenlabs`/)
+  const readmeEn = read("README.en.md")
+  assert.match(readmeEn, /Curated MCPs \| 22/)
+  assert.match(readmeEn, /`elevenlabs`/)
+})

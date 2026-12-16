@@ -14,7 +14,7 @@ ocm install --mcp pentest-method      # install OCM and add MCPs in one go
 ocm mcp add ghidra-mcp,frida-mcp      # optional reverse-engineering presets
 ```
 
-## Catalog (21 presets)
+## Catalog (22 presets)
 
 | ID | Category | Package / command | Notes |
 | --- | --- | --- | --- |
@@ -30,6 +30,7 @@ ocm mcp add ghidra-mcp,frida-mcp      # optional reverse-engineering presets
 | `exa` | research | `npx -y exa-mcp-server@3.5.2` | Neural web/code/company search; requires `EXA_API_KEY` in the env |
 | `n8n-mcp` | automation | `npx -y n8n-mcp@2.107.0` | n8n workflows: node docs/validation, templates and (with `N8N_API_URL`/`N8N_API_KEY`) management + execution debugging. Requires Node 22.23.4+/24.22.1+ |
 | `ffmpeg-media` | media | `npx -y ffmpeg-skill@4.40.16 mcp` | Local FFmpeg MCP (cut/concat/convert/image-to-video/remove-silence); requires `ffmpeg`/`ffprobe` + Python 3.9+; `FFMPEG_SKILL_ROOTS` restricts directories |
+| `elevenlabs` | media | remote OAuth `https://api.elevenlabs.io/v1/mcp` | Official hosted MCP (no local install/API key): speech/TTS, transcription/captions, sound effects, music, voice isolation and dubbing; spends workspace credits; requires approval for uploads/paid generations |
 | `jira` | project-management | `npx -y mcp-atlassian@2.1.0` | Jira/Confluence issues, boards, sprints, pages; requires `ATLASSIAN_BASE_URL`, `ATLASSIAN_EMAIL`, `ATLASSIAN_API_TOKEN` |
 | `linear` | project-management | remote OAuth `https://mcp.linear.app/mcp` | Linear issues/projects |
 | `notion` | project-management | `npx -y @notionhq/notion-mcp-server@2.6.2` | Notion pages/databases; requires `NOTION_TOKEN` and shared pages |
@@ -67,14 +68,22 @@ Versions are pinned for reproducibility; to update, edit the catalog in
 - `mitmproxy-mcp` (optional) is the path for full HTTPS capture in authorized
   MultiDive audits; the built-in local proxy records `CONNECT` metadata only
   and performs no TLS interception. See
-  [`MULTIDIVE-SECURITY.md`](../MULTIDIVE-SECURITY.md) (PT). No new preset was
-  added: the catalog stays at 21 presets.
+  [`MULTIDIVE-SECURITY.md`](../MULTIDIVE-SECURITY.md) (PT). The catalog has 22
+  presets.
 - For credentials, use the OS vault: `ocm secrets add <id> --env VAR ...` and
   start OpenCode with `ocm secrets exec --all -- opencode` so `{env:...}`
   references resolve without literal keys. See [`CREDENTIALS.md`](CREDENTIALS.md).
 - MCP permissions in OpenCode: each server exposes tools as
   `<server>_<tool>`; deny tools via `permissions` in `opencode.jsonc` (e.g.
   `{ "action": "pentest_anything_*", "resource": "*", "effect": "deny" }`).
+- `elevenlabs`: after `ocm mcp add elevenlabs`, restart OpenCode and complete the
+  browser OAuth sign-in; the hosted server is at
+  `https://api.elevenlabs.io/v1/mcp` (data-residency regions can use a regional
+  endpoint, e.g. `https://api.us.elevenlabs.io/v1/mcp`). No Homebrew, local CLI
+  or API key in config is required. Generations spend workspace credits and
+  uploads leave your machine: confirm approval/cost before generating or
+  uploading private media. Discover the current `creative_*` session tools and
+  do local cuts/subtitle burn/mux/mix with ffmpeg (skill `media-editing`).
 - After `ocm mcp add`, reload/restart OpenCode and check `/mcps`.
 - Example configs: `examples/opencode.mcp-computer-use.jsonc`,
   `examples/opencode.mcp-security.jsonc`, `examples/opencode.mcp-automation-media.jsonc`.

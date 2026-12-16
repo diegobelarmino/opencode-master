@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.12.0 — 2026-12-16
+
+- **MCP oficial do ElevenLabs (hospedado via OAuth):** novo preset `elevenlabs`
+  em `ocm mcp list/add` apontando para `https://api.elevenlabs.io/v1/mcp`
+  (servidor remoto hospedado, sem instalação local, Homebrew ou API key no
+  config). Após `ocm mcp add elevenlabs`, reinicie o OpenCode e conclua o OAuth
+  no navegador. Cobre TTS/voz, transcrição/captions, efeitos sonoros, música,
+  isolamento de voz e dublagem via ferramentas criativas `creative_*`, com
+  alerta de créditos do workspace e aprovação explícita para uploads/gerações
+  pagas. Catálogo passa a 22 presets (docs PT/EN e exemplo
+  `examples/opencode.mcp-automation-media.jsonc` atualizados).
+- **Media editor profissional (vídeo + legendas + áudio):** `media-editor`,
+  `/media` e skill `media-editing` agora cobrem pipelines profissionais com
+  ffmpeg: editar/transcrever/estilizar/queimar ou soft-mux (`mov_text`) de
+  legendas SRT/VTT/ASS, gerar/baixar voz, música e SFX via ElevenLabs MCP,
+  mixagem com `amix`/`sidechaincompress`, delay/sync, fades, loudness EBU R128
+  (`loudnorm`), QA de áudio/legendas e fallback seguro quando o MCP não está
+  autorizado. Inclui receitas ffmpeg testáveis e orientação para descobrir
+  ferramentas `creative_*`/fluxos e baixar/verificar os assets gerados.
+- **Testes:** catálogo/config/doctor do preset `elevenlabs` e contrato do
+  media-editor/skill/documentação em `test/mcp.test.mjs` e
+  `test/media-elevenlabs.test.mjs`.
+
 ## 0.11.10 — 2026-12-16
 
 - **Plugin `ocm`:** a checagem automática de atualização agora também aceita a

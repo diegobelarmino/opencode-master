@@ -53,6 +53,7 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
     "exa",
     "n8n-mcp",
     "ffmpeg-media",
+    "elevenlabs",
     "jira",
     "linear",
     "notion",
@@ -98,6 +99,12 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
   const ffmpeg = resolveMcpCatalogEntry("ffmpeg-media")
   assert.equal(ffmpeg.server.type, "local")
   assert.ok(ffmpeg.server.command.join(" ").includes("ffmpeg-skill@4.40.16 mcp"))
+  const elevenlabs = resolveMcpCatalogEntry("elevenlabs")
+  assert.equal(elevenlabs.server.type, "remote")
+  assert.equal(elevenlabs.server.url, "https://api.elevenlabs.io/v1/mcp")
+  assert.deepEqual(elevenlabs.requires, [])
+  assert.match(elevenlabs.notes, /OAuth/)
+  assert.match(elevenlabs.notes, /credits/)
   const jira = resolveMcpCatalogEntry("jira")
   assert.equal(jira.server.type, "local")
   assert.ok(jira.server.command.join(" ").includes("mcp-atlassian@2.1.0"))
@@ -124,6 +131,31 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
     assert.equal(row.category, "reverse", `${id} should use the reverse category`)
   }
   assert.throws(() => resolveMcpCatalogEntry("nope"), /Unknown MCP preset/)
+})
+
+test("elevenlabs preset writes hosted remote MCP config and doctor sees it", (t) => {
+  const project = tempDir(t)
+  install({ scope: "project", dir: project })
+  const scopeInfo = resolveScope("project", project)
+  const manifest = loadManifest(scopeInfo.manifestFile)
+  const added = addMcpServers(scopeInfo, manifest, ["elevenlabs"])
+  assert.ok(added.actions.some((a) => a.type === "add" && a.rel === "mcp.servers.elevenlabs"))
+  saveManifest(scopeInfo.manifestFile, manifest)
+  const config = readJsonc(scopeInfo.configFile)
+  assert.deepEqual(config.mcp.servers.elevenlabs, {
+    type: "remote",
+    url: "https://api.elevenlabs.io/v1/mcp",
+  })
+  const doctorRes = doctor({ scope: "project", dir: project })
+  assert.ok(
+    doctorRes.checks.some(
+      (c) => c.name === "MCP servers" && c.status === "ok" && /elevenlabs/.test(c.detail),
+    ),
+  )
+  const removed = removeMcpServers(scopeInfo, manifest, ["elevenlabs"])
+  assert.ok(removed.actions.some((a) => a.type === "remove" && a.rel === "mcp.servers.elevenlabs"))
+  saveManifest(scopeInfo.manifestFile, manifest)
+  assert.equal(readJsonc(scopeInfo.configFile).mcp, undefined)
 })
 
 test("add/remove MCP servers merge config safely and uninstall restores it", (t) => {

@@ -1,12 +1,15 @@
 {
   "$schema": "https://opencode.ai/config.json",
   // Automation + media MCP example.
-  // Add with: ocm mcp add n8n-mcp,ffmpeg-media
+  // Add with: ocm mcp add n8n-mcp,ffmpeg-media,elevenlabs
   // - n8n-mcp: node docs/validation work without keys; set N8N_API_URL and
   //   N8N_API_KEY in the OpenCode server environment (or below via {env:...})
   //   to enable workflow management tools. Requires Node.js 22.23.4+/24.22.1+.
   // - ffmpeg-media: local FFmpeg MCP (ffmpeg/ffprobe + Python 3.9+). Set
   //   FFMPEG_SKILL_ROOTS to restrict allowed media directories.
+  // - elevenlabs: hosted remote MCP over OAuth (no local install/API key);
+  //   restart OpenCode and complete the ElevenLabs sign-in in the browser.
+  //   Generations spend workspace credits; approve uploads/paid generations.
   "mcp": {
     "servers": {
       "n8n-mcp": {
@@ -36,6 +39,10 @@
           "catalog": 60000,
           "execution": 600000
         }
+      },
+      "elevenlabs": {
+        "type": "remote",
+        "url": "https://api.elevenlabs.io/v1/mcp"
       }
     }
   }

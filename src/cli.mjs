@@ -277,7 +277,7 @@ mcp options:
   ocm mcp remove <id[,id...]> [--dry-run] [--force]
   Presets: dsh-cua, open-computer-use, playwright, chrome-devtools, context7,
            sequential-thinking, memory, ocm-memory, firecrawl, exa, n8n-mcp,
-           ffmpeg-media, jira, linear, notion, pentest-anything, pentest-method,
+           ffmpeg-media, elevenlabs, jira, linear, notion, pentest-anything, pentest-method,
            ghidra-mcp, frida-mcp, jadx-mcp, mitmproxy-mcp
 
 rules options (optional rules packs):
@@ -374,6 +374,7 @@ Examples:
   ocm install --scope project --host antigravity
   ocm install --image-model google/gemini-3-pro-image
   ocm install --mcp dsh-cua,playwright,pentest-method
+  ocm mcp add elevenlabs
   ocm mcp add dsh-cua
   ocm mcp list
   ocm rules add common,typescript

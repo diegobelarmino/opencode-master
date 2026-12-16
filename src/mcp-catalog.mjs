@@ -215,6 +215,22 @@ export const MCP_CATALOG = {
       timeout: { startup: 120000, catalog: 60000, execution: 600000 },
     }),
   },
+  elevenlabs: {
+    label: "ElevenLabs MCP (official hosted voice/audio/captions)",
+    category: "media",
+    description:
+      "Official hosted ElevenLabs MCP server over OAuth: generate voiceovers/speech, transcribe audio/video for captions and subtitles, create sound effects and music, isolate voices and dub media through ElevenLabs creative flows.",
+    requires: [],
+    notes:
+      "Hosted remote MCP at https://api.elevenlabs.io/v1/mcp (US endpoint: https://api.us.elevenlabs.io/v1/mcp). " +
+      "No local install or API key: after `ocm mcp add elevenlabs`, restart OpenCode and complete the ElevenLabs OAuth sign-in in the browser. " +
+      "Generations spend workspace credits and upload areas may leave your machine; get explicit user approval before paid generations or uploading private media. " +
+      "Discover the current creative_* tools and schemas in the session, use ffmpeg locally for cuts/subtitle burn/mux/mix, and verify outputs with ffprobe/vision.",
+    server: () => ({
+      type: "remote",
+      url: "https://api.elevenlabs.io/v1/mcp",
+    }),
+  },
   "pentest-anything": {
     label: "Pentest Anything (scope-enforced scanners)",
     category: "security",

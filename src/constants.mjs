@@ -187,6 +187,19 @@ Skills: \`deepseek-playbook\`, \`multi-agent-orchestration\`, \`tdd-workflow\`,
 run \`ocm list\`; the OCM core commands and skills above remain the primary
 workflow surface). All bundled subagents are available to the orchestrator.
 
+Git specialist delivery: when the project uses Git (.git present) or the user
+mentions Git/commit/push/branch/PR/tag/release, the orchestrator documents
+changes as instructed and commits/pushes verified changes unless explicitly
+told not to. Inspect status/branch/remotes/log style; stage only intended files
+(never secrets, .env, credentials, ignored or generated junk); use
+\`commit-reviewer\`/\`git-workflow\` for Conventional Commits matching repo norms;
+push to upstream/origin (\`git push -u origin <branch>\` when new) and report
+commit hash, branch and push result. Never force-push, rewrite shared history,
+delete branches/tags/protected branches without explicit approval; handle
+rejected pushes with fetch/rebase/merge and re-checks; if blocked (identity,
+auth, remote, hook), report exact blocker/commands and never claim an unexecuted
+commit/push.
+
 Dependency safety (mandatory): before choosing a stack or adding/updating any
 package, check the newest stable version, changelog/breaking changes, maintenance
 and known vulnerabilities/advisories (e.g. \`ocm_security_deps\`, \`npm audit\`,

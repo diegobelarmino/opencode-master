@@ -1,5 +1,16 @@
 # Git Workflow
 
+## Orchestrator Git Delivery Contract
+
+When the user is using Git (`.git` present or mentions Git/commit/push/branch/PR/release), treat Git delivery as part of the task unless the user explicitly opts out:
+
+1. **Inspect first:** `git status --short --branch`, `git diff --stat`, `git log -8 --oneline`, `git remote -v`; confirm branch, upstream and repo conventions.
+2. **Document as instructed:** update README/docs/CHANGELOG/comments and record only checks that actually ran.
+3. **Stage only intended files:** review diffs; never stage secrets, `.env`, credential vaults, ignored/generated artifacts or unrelated changes. Split unrelated concerns into separate commits.
+4. **Commit like a specialist:** use `commit-reviewer` or the `git-workflow` skill for Conventional Commits matching the repository's history; commit verified coherent changes with body/motivation/test evidence and breaking-change notes when needed.
+5. **Push safely:** push the current branch to its upstream or `origin` (`git push -u origin <branch>` for a new branch). On rejection, fetch and safely rebase/merge, resolve conflicts, re-run affected checks and push again. Never force-push, rewrite shared history or delete branches/tags/protected branches without explicit user approval.
+6. **Verify and report:** confirm `git status --short --branch`, `git log -1 --oneline` and the push result; report files, exact checks, commit hash, branch and remote state. If blocked (identity/auth/remote/hook), report the exact blocker/commands and never invent a commit or push. If the orchestrator lacks shell permission, delegate the exact Git commands to `implementer` and verify output.
+
 ## Commit Message Format
 ```
 <type>: <description>

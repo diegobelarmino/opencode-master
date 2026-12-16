@@ -249,8 +249,8 @@ install options:
   --no-config                Do not touch opencode.jsonc
   --with-agents-md           Also manage AGENTS.md in global scope
   --mcp <ids>                Comma-separated MCP presets to add (see "ocm mcp list")
-  --host <name>              Install target: opencode (default), cursor, codex, antigravity
-                             (alias: --target; cursor/codex/antigravity use their native formats)
+  --host <name>              Install target: opencode (default), claude, cursor, codex, antigravity
+                             (alias: --target; claude/cursor/codex/antigravity use their native formats)
   --force                    Overwrite files not created by OCM
   --verbose                  List every installed, updated, unchanged or conflicting file
 
@@ -361,6 +361,7 @@ Examples:
     --base-url https://gateway.example.com/v1 --api-key-env GATEWAY_API_KEY \\
     --model gateway/deepseek-v4.1 --model-id deepseek-v4.1
   ocm install --provider ollama --model ollama/qwen3-coder
+  ocm install --scope project --host claude
   ocm install --scope project --host cursor
   ocm install --scope project --host codex
   ocm install --scope project --host antigravity
@@ -425,7 +426,7 @@ function printInstall(result, opts = {}) {
       `Image:     ${preset.imageModel ? color.green(preset.imageModel) : color.yellow("not configured (skipped)")}`,
     )
   } else {
-    console.log(`Host:      ${color.green(host)} (native ${host === "codex" ? "TOML/skills" : host === "cursor" ? "rules/agents/skills" : "rules/workflows/agents/skills"} format)`)
+    console.log(`Host:      ${color.green(host)} (native ${host === "codex" ? "TOML/skills" : host === "cursor" ? "rules/agents/skills" : host === "claude" ? "CLAUDE.md/agents/skills/commands" : "rules/workflows/agents/skills"} format)`)
   }
   console.log(`Skills:    ${color.green(result.manifest?.skillsProfile || "core")} profile${host === "opencode" ? " (auto-advertised; others loadable via @skill-id)" : ""}`)
   if (result.inheritModel) console.log(`Models:    ${color.yellow("inherit session model (not pinned)")}`)
@@ -468,6 +469,9 @@ function printInstall(result, opts = {}) {
       if (isNpxInvocation()) {
         hints.push("Running via npx does not add `ocm` to your PATH; for the short `ocm` command in any terminal, run `npm install -g opencode-master` once.")
       }
+    } else if (host === "claude") {
+      hints.push("Open Claude Code in this project: agents in .claude/agents, skills in .claude/skills, commands in .claude/commands, rules in .claude/rules/ocm.md and instructions in CLAUDE.md.")
+      hints.push("Project MCP servers are written to .mcp.json (global installs use ~/.claude.json). Restart Claude Code if new agents, skills, commands or MCP servers do not appear.")
     } else if (host === "cursor") {
       hints.push("Open the project in Cursor: rules are in .cursor/rules, agents in .cursor/agents, skills in .cursor/skills and commands in .cursor/commands.")
       hints.push("Restart/reload Cursor if new agents or MCP servers do not appear; configure the model inside Cursor.")

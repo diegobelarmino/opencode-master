@@ -81,7 +81,9 @@ function doctorHost(host, options) {
   if (manifest.agentsMd?.path) add("ok", "AGENTS.md block", manifest.agentsMd.path)
   if (manifest.mcpConfig?.path) add("info", "MCP config", manifest.mcpConfig.path)
   const note =
-    host === "cursor"
+    host === "claude"
+      ? "Claude Code CLAUDE.md block, rules, agents, skills, commands and MCP (.mcp.json / ~/.claude.json) installed; OpenCode plugins/hooks/security/desktop tools are OpenCode-only and read-only is tool-restricted where supported."
+      : host === "cursor"
       ? "Native rules/agents/skills/commands/MCP installed; OpenCode plugins/hooks/security/desktop tools are OpenCode-only."
       : host === "codex"
         ? "AGENTS.md, TOML agents, skills and config.toml MCP installed; OpenCode plugins/hooks/security/desktop tools are OpenCode-only and read-only is instruction-only."

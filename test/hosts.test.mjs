@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { parse } from "jsonc-parser"
 import { install, uninstall } from "../src/install.mjs"
+import { doctor } from "../src/doctor.mjs"
 import { normalizeHost, HOSTS, resolveHostScope } from "../src/hosts.mjs"
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)))
@@ -32,12 +33,99 @@ function frontmatter(content) {
 }
 
 test("normalizeHost accepts supported hosts and aliases", () => {
-  assert.deepEqual(HOSTS, ["opencode", "cursor", "codex", "antigravity"])
+  assert.deepEqual(HOSTS, ["opencode", "claude", "cursor", "codex", "antigravity"])
   assert.equal(normalizeHost(undefined), "opencode")
   assert.equal(normalizeHost("opencode"), "opencode")
+  assert.equal(normalizeHost("claude"), "claude")
+  assert.equal(normalizeHost("claude-code"), "claude")
+  assert.equal(normalizeHost("ClaudeCode"), "claude")
   assert.equal(normalizeHost("CURSOR"), "cursor")
   assert.equal(normalizeHost("google-antigravity"), "antigravity")
   assert.throws(() => normalizeHost("vscode"), /Unknown host/)
+})
+
+test("claude project install uses CLAUDE.md, .claude agents/skills/commands/rules and .mcp.json", (t) => {
+  const project = tempDir(t)
+  const existingMcp = `{\n  // keep comment\n  "mcpServers": {\n    "user-server": { "command": "echo", "args": ["hi"] }\n  }\n}\n`
+  fs.writeFileSync(path.join(project, ".mcp.json"), existingMcp, "utf8")
+  fs.writeFileSync(path.join(project, "CLAUDE.md"), "# User rules\n\nKeep me.\n", "utf8")
+  const result = install({ host: "claude", scope: "project", dir: project, skillsProfile: "core", mcp: "n8n-mcp,firecrawl" })
+  assert.equal(result.host, "claude")
+  assert.equal(result.scopeInfo.root, path.join(project, ".claude"))
+
+  const agentsDir = path.join(project, ".claude", "agents")
+  assert.equal(fs.readdirSync(agentsDir).filter((f) => f.endsWith(".md")).length, 92)
+  const planner = fs.readFileSync(path.join(agentsDir, "planner.md"), "utf8")
+  const plannerFm = frontmatter(planner)
+  assert.match(plannerFm, /^name: planner$/m)
+  assert.match(plannerFm, /^model: inherit$/m)
+  assert.match(plannerFm, /^tools: Read, Grep, Glob, LS(?:, WebFetch)?(?:, WebSearch)?$/m)
+  assert.ok(!/Bash/.test(plannerFm), "read-only planner with shell deny must not receive Bash")
+  assert.ok(!/Edit|Write/.test(plannerFm), "read-only planner must not receive edit tools")
+  const implementerFm = frontmatter(fs.readFileSync(path.join(agentsDir, "implementer.md"), "utf8"))
+  assert.match(implementerFm, /^name: implementer$/m)
+  assert.ok(!/^tools:/m.test(implementerFm), "writing agents inherit all Claude Code tools")
+
+  const skillDir = path.join(project, ".claude", "skills")
+  assert.ok(fs.existsSync(path.join(skillDir, "tdd-workflow", "SKILL.md")))
+  assert.ok(!fs.existsSync(path.join(skillDir, "accessibility")), "core profile must not copy hidden skills")
+  const skillFm = frontmatter(fs.readFileSync(path.join(skillDir, "tdd-workflow", "SKILL.md"), "utf8"))
+  assert.match(skillFm, /^name: tdd-workflow$/m)
+  assert.ok(!/opencode\/autoinvoke/.test(skillFm))
+
+  const command = fs.readFileSync(path.join(project, ".claude", "commands", "orchestrate.md"), "utf8")
+  assert.match(frontmatter(command), /^description: /m)
+  assert.ok(!/^subagent:/m.test(frontmatter(command)))
+  assert.match(command, /\$ARGUMENTS/)
+  assert.ok(fs.existsSync(path.join(project, ".claude", "rules", "ocm.md")))
+  const claudeMd = fs.readFileSync(path.join(project, "CLAUDE.md"), "utf8")
+  assert.match(claudeMd, /Keep me\./)
+  assert.match(claudeMd, /<!-- OCM:START -->/)
+
+  const mcp = readJsonc(path.join(project, ".mcp.json"))
+  assert.equal(mcp.mcpServers["user-server"].command, "echo")
+  assert.equal(mcp.mcpServers["n8n-mcp"].command, "npx")
+  assert.deepEqual(mcp.mcpServers["firecrawl"].env, { FIRECRAWL_API_KEY: "${FIRECRAWL_API_KEY}" })
+  assert.match(fs.readFileSync(path.join(project, ".mcp.json"), "utf8"), /keep comment/)
+  assert.ok(!fs.existsSync(path.join(project, ".opencode")))
+
+  const check = doctor({ host: "claude", scope: "project", dir: project })
+  assert.equal(check.ok, true)
+  assert.ok(check.checks.some((c) => c.name === "Host notes" && /Claude Code/.test(c.detail)))
+
+  const again = install({ host: "claude", scope: "project", dir: project, skillsProfile: "core", mcp: "n8n-mcp,firecrawl" })
+  assert.equal(again.actions.filter((a) => ["create", "update", "add"].includes(a.type)).length, 0)
+
+  const un = uninstall({ host: "claude", scope: "project", dir: project })
+  assert.ok(un.actions.some((a) => a.type === "remove"))
+  assert.ok(!fs.existsSync(path.join(project, ".claude", "agents", "planner.md")))
+  assert.ok(!fs.existsSync(path.join(project, ".claude", ".ocm-manifest.json")))
+  const restoredMcp = readJsonc(path.join(project, ".mcp.json"))
+  assert.equal(restoredMcp.mcpServers["user-server"].command, "echo")
+  assert.equal(restoredMcp.mcpServers["n8n-mcp"], undefined)
+  assert.match(fs.readFileSync(path.join(project, "CLAUDE.md"), "utf8"), /Keep me\./)
+  assert.ok(!fs.readFileSync(path.join(project, "CLAUDE.md"), "utf8").includes("OCM:START"))
+})
+
+test("CLI install --host claude --scope global writes CLAUDE.md, agents/skills/commands/rules and ~/.claude.json MCP", (t) => {
+  const home = tempDir(t, "ocm-home-claude-")
+  const env = { ...process.env, USERPROFILE: home, HOME: home, NO_COLOR: "1" }
+  const run = (args) => spawnSync(process.execPath, [bin, ...args], { cwd: root, env, encoding: "utf8" })
+  const installRes = run(["install", "--host", "claude-code", "--scope", "global", "--mcp", "n8n-mcp"])
+  assert.equal(installRes.status, 0, installRes.stderr)
+  assert.ok(fs.existsSync(path.join(home, ".claude", "agents", "orchestrator.md")))
+  assert.ok(fs.existsSync(path.join(home, ".claude", "skills", "tdd-workflow", "SKILL.md")))
+  assert.ok(fs.existsSync(path.join(home, ".claude", "commands", "orchestrate.md")))
+  assert.ok(fs.existsSync(path.join(home, ".claude", "rules", "ocm.md")))
+  assert.ok(fs.existsSync(path.join(home, ".claude", "CLAUDE.md")))
+  assert.ok(fs.existsSync(path.join(home, ".claude", ".ocm-manifest.json")))
+  const userConfig = readJsonc(path.join(home, ".claude.json"))
+  assert.equal(userConfig.mcpServers["n8n-mcp"].command, "npx")
+  const un = run(["uninstall", "--host", "claude", "--scope", "global"])
+  assert.equal(un.status, 0, un.stderr)
+  assert.ok(!fs.existsSync(path.join(home, ".claude", "agents", "orchestrator.md")))
+  assert.ok(!fs.existsSync(path.join(home, ".claude", ".ocm-manifest.json")))
+  assert.ok(!fs.existsSync(path.join(home, ".claude.json")))
 })
 
 test("cursor project install uses native rules, agents, skills, commands and MCP config", (t) => {
@@ -183,10 +271,13 @@ test("CLI install --host works for codex global scope and uninstall restores iso
 
 test("resolveHostScope maps project and global roots for every host", () => {
   const project = path.resolve(os.tmpdir(), "ocm-scope-demo")
+  assert.equal(resolveHostScope("claude", "project", project).root, path.join(project, ".claude"))
+  assert.equal(resolveHostScope("claude", "project", project).agentsMdFile, path.join(project, "CLAUDE.md"))
   assert.equal(resolveHostScope("cursor", "project", project).root, path.join(project, ".cursor"))
   assert.equal(resolveHostScope("codex", "project", project).root, path.join(project, ".codex"))
   assert.equal(resolveHostScope("codex", "project", project).skillsRoot, path.join(project, ".agents", "skills"))
   assert.equal(resolveHostScope("antigravity", "project", project).root, path.join(project, ".agents"))
+  assert.ok(resolveHostScope("claude", "global").root.endsWith(path.join(".claude")))
   assert.ok(resolveHostScope("cursor", "global").root.endsWith(path.join(".cursor")))
   assert.ok(resolveHostScope("antigravity", "global").root.endsWith(path.join(".gemini", "config")))
 })

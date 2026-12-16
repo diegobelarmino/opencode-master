@@ -8,7 +8,7 @@ import { exists, listFilesRecursive, readText, sha256, toPosix, writeText } from
 import { resolveMcpCatalogEntry } from "./mcp-catalog.mjs"
 import { resolvePreset } from "./presets.mjs"
 
-export const HOSTS = ["opencode", "cursor", "codex", "antigravity"]
+export const HOSTS = ["opencode", "claude", "cursor", "codex", "antigravity"]
 const SKILL_PROFILES = ["minimal", "core", "full"]
 const READ_ONLY_RE = /action: edit\s+resource: "\*"\s+effect: deny/
 
@@ -18,6 +18,9 @@ export function normalizeHost(value) {
     opencode: "opencode",
     "open-code": "opencode",
     "opencode2": "opencode",
+    claude: "claude",
+    "claude-code": "claude",
+    claudecode: "claude",
     cursor: "cursor",
     codex: "codex",
     antigravity: "antigravity",
@@ -42,6 +45,11 @@ export function resolveHostScope(host, scope, projectDir = process.cwd()) {
   }
   const project = path.resolve(projectDir)
   const home = homeDir()
+  if (normalized === "claude") {
+    const root = resolvedScope === "global" ? path.join(home, ".claude") : path.join(project, ".claude")
+    const agentsMdFile = resolvedScope === "global" ? path.join(home, ".claude", "CLAUDE.md") : path.join(project, "CLAUDE.md")
+    return buildScope(normalized, resolvedScope, root, { projectDir: resolvedScope === "project" ? project : null, agentsMdFile })
+  }
   if (normalized === "cursor") {
     const root = resolvedScope === "global" ? path.join(home, ".cursor") : path.join(project, ".cursor")
     return buildScope(normalized, resolvedScope, root, { projectDir: resolvedScope === "project" ? project : null, agentsMdFile: null })
@@ -110,11 +118,38 @@ function skillForHost(raw, id) {
   return `---\nname: ${id}\ndescription: ${yamlString(description)}\n---\n\n${body.trimStart()}`
 }
 
+function permissionEffect(frontmatter, action) {
+  const ruleRe = /-\s*action:\s*([a-zA-Z-]+)\s*\r?\n\s*resource:\s*["']?([^"'\r\n]+?)["']?\s*\r?\n\s*effect:\s*([a-zA-Z-]+)/g
+  let effect = null
+  let match
+  while ((match = ruleRe.exec(frontmatter)) !== null) {
+    if (match[1].toLowerCase() === action.toLowerCase() && match[2].trim() === "*") {
+      effect = match[3].toLowerCase()
+    }
+  }
+  return effect
+}
+
+function claudeTools(frontmatter) {
+  const tools = ["Read", "Grep", "Glob", "LS"]
+  const shell = permissionEffect(frontmatter, "shell")
+  if (shell === "allow" || shell === "ask") tools.push("Bash")
+  if (permissionEffect(frontmatter, "webfetch") !== "deny") tools.push("WebFetch")
+  if (permissionEffect(frontmatter, "websearch") !== "deny") tools.push("WebSearch")
+  return tools
+}
+
 function agentForHost(raw, id, host, isDeep) {
   const { frontmatter, body } = splitFrontmatter(raw)
   const description = frontmatterValue(frontmatter, "description") || `OCM ${id} agent`
   const readonly = READ_ONLY_RE.test(frontmatter)
   const prompt = body.trimStart()
+  if (host === "claude") {
+    const lines = ["---", `name: ${id}`, `description: ${yamlString(description)}`]
+    if (readonly) lines.push(`tools: ${claudeTools(frontmatter).join(", ")}`)
+    lines.push("model: inherit", "---", "", prompt)
+    return lines.join("\n")
+  }
   if (host === "cursor") {
     return [
       "---",
@@ -160,6 +195,15 @@ function commandParts(raw) {
 }
 
 function commandForHost(raw, id, host) {
+  if (host === "claude") {
+    const { frontmatter, body } = splitFrontmatter(raw)
+    const description = frontmatterValue(frontmatter, "description") || "OCM command"
+    const hint = frontmatterValue(frontmatter, "argument-hint")
+    const lines = ["---", `description: ${yamlString(description)}`]
+    if (hint) lines.push(`argument-hint: ${yamlString(hint)}`)
+    lines.push("---", "", body.trimStart())
+    return lines.join("\n")
+  }
   const { description, prompt } = commandParts(raw)
   if (host === "cursor") {
     return `---\nname: ${id}\ndescription: ${yamlString(description)}\n---\n\n${prompt}`
@@ -217,6 +261,7 @@ function hostMcpEntry(host, entry) {
   const server = entry.server
   if (server.type === "remote") {
     if (host === "antigravity") return { serverUrl: server.url }
+    if (host === "claude") return { type: "http", url: server.url }
     return { url: server.url }
   }
   const commandArray = Array.isArray(server.command) ? server.command : [String(server.command)]
@@ -226,6 +271,16 @@ function hostMcpEntry(host, entry) {
     const match = /^\{env:([A-Za-z_][A-Za-z0-9_]*)\}$/.exec(String(value))
     if (match) envVars.push(match[1])
     else env[key] = String(value)
+  }
+  if (host === "claude") {
+    const claudeEnv = { ...env }
+    for (const [key, value] of Object.entries(server.environment || {})) {
+      const match = /^\{env:([A-Za-z_][A-Za-z0-9_]*)\}$/.exec(String(value))
+      if (match) claudeEnv[key] = `\${${match[1]}}`
+    }
+    const result = { command: commandArray[0], args: commandArray.slice(1) }
+    if (Object.keys(claudeEnv).length) result.env = claudeEnv
+    return result
   }
   if (host === "codex") {
     return { command: commandArray[0], args: commandArray.slice(1), env, envVars, timeout: server.timeout || {} }
@@ -285,7 +340,7 @@ export function collectHostAssets(host, options) {
     })
   }
 
-  if (host === "cursor" || host === "codex" || host === "antigravity") {
+  if (host === "claude" || host === "cursor" || host === "codex" || host === "antigravity") {
     const agentsDir = path.join(source, ".opencode", "agents")
     for (const name of fs.readdirSync(agentsDir).sort()) {
       if (!name.endsWith(".md")) continue
@@ -317,7 +372,7 @@ export function collectHostAssets(host, options) {
       const id = name.slice(0, -3)
       const raw = readText(path.join(commandsDir, name))
       let target
-      if (host === "cursor") target = path.join(scopeInfo.root, "commands", `${id}.md`)
+      if (host === "claude" || host === "cursor") target = path.join(scopeInfo.root, "commands", `${id}.md`)
       else if (host === "antigravity") target = path.join(scopeInfo.root, "workflows", `${id}.md`)
       else target = path.join(scopeInfo.skillsRoot, `ocm-cmd-${id}`, "SKILL.md")
       push("command", target, commandForHost(raw, id, host))
@@ -327,6 +382,8 @@ export function collectHostAssets(host, options) {
       push("rules", path.join(scopeInfo.root, "rules", "ocm.mdc"), rulesContent("cursor"))
     } else if (host === "antigravity") {
       push("rules", path.join(scopeInfo.root, "rules", "ocm.md"), rulesContent("antigravity"))
+    } else if (host === "claude") {
+      push("rules", path.join(scopeInfo.root, "rules", "ocm.md"), rulesContent("claude"))
     }
   }
   return assets
@@ -379,7 +436,13 @@ function removeAgentsBlock(content) {
 function applyJsonHostMcp(scopeInfo, manifest, ids, { dryRun, force, actions }) {
   if (!ids.length) return null
   const mcpFileName = scopeInfo.host === "antigravity" ? "mcp_config.json" : "mcp.json"
-  const file = path.join(scopeInfo.root, mcpFileName)
+  const file =
+    scopeInfo.host === "claude"
+      ? scopeInfo.scope === "global"
+        ? path.join(homeDir(), ".claude.json")
+        : path.join(scopeInfo.projectDir || process.cwd(), ".mcp.json")
+      : path.join(scopeInfo.root, mcpFileName)
+  const label = path.basename(file)
   const state = readConfig(file)
   const created = !state.exists || Boolean(manifest.mcpConfig?.created)
   if (!state.exists) state.text = "{\n  \"mcpServers\": {}\n}\n"
@@ -390,7 +453,7 @@ function applyJsonHostMcp(scopeInfo, manifest, ids, { dryRun, force, actions }) 
     const id = String(rawId).trim()
     if (!id) continue
     const entry = resolveMcpCatalogEntry(id)
-    const value = hostMcpEntry(scopeInfo.host === "cursor" ? "cursor" : "antigravity", entry)
+    const value = hostMcpEntry(scopeInfo.host, entry)
     const pathParts = ["mcpServers", id]
     const current = getPath(state.data || {}, pathParts)
     const tracked = previous[`mcpServers.${id}`]
@@ -416,7 +479,7 @@ function applyJsonHostMcp(scopeInfo, manifest, ids, { dryRun, force, actions }) 
   if (Object.keys(written).length === 0) return null
   const changed = created || originalText !== state.text
   if (changed && !dryRun) writeConfig(file, state)
-  if (dryRun && created) actions.push({ type: "create", rel: mcpFileName, target: file })
+  if (dryRun && created) actions.push({ type: "create", rel: label, target: file })
   return { path: file, format: "json", created, previousMcpConfig: previous, ids: Object.keys(written) }
 }
 

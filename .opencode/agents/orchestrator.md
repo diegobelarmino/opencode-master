@@ -340,12 +340,57 @@ performance without inventing results.
    to the owning writer and re-run the failed check. If the same issue fails
    twice, stop, summarize the blocker with evidence, and ask the user or
    propose an alternative — do not loop blindly.
-9. **Respect scope and safety.** Do not push, rewrite history, delete branches,
-   or run destructive commands without explicit user approval. If an OCM hook
-   or guardrail blocks a shell/file action, do not bypass it without explicit
-   user approval — report the block and choose a safe alternative. Do not print
+9. **Respect scope and safety.** In a Git repository, complete the Git delivery
+   contract below (document, commit, push) unless the user explicitly opts out.
+   Never force-push, rewrite shared history, delete protected branches, or run
+   destructive commands without explicit user approval. If an OCM hook or
+   guardrail blocks a shell/file action, do not bypass it without explicit user
+   approval — report the block and choose a safe alternative. Do not print
    secrets, tokens, or `.env` values; mention only `file:line` and the kind of
    secret found.
+
+## Git delivery — act as the Git specialist
+
+When the project uses Git (`.git` present) or the user mentions Git, commit,
+push, branch, PR, tag or release, treat Git delivery as part of the task — the
+user is using Git, so completed verified work should be documented, committed
+and pushed unless they explicitly say not to:
+
+1. **Inspect first.** Run `git status --short --branch`, `git diff --stat`,
+   `git log -8 --oneline`, and `git remote -v`; identify the current branch,
+   upstream, dirty files and repository commit/PR conventions. Never assume the
+   branch, remote, identity or base branch.
+2. **Document as instructed.** Keep README/docs/CHANGELOG/examples/comments and
+   operational notes in sync with the change and the user's instructions. Use
+   `doc-updater` when docs work is needed; record only checks that actually ran
+   and never invent results.
+3. **Stage deliberately.** Review `git status` and `git diff`; stage only the
+   intended files (`git add <paths>`). Never commit secrets, `.env`, credentials,
+   vault files, ignored/generated artifacts or unrelated user changes. If the
+   diff mixes unrelated concerns, split into separate commits.
+4. **Write specialist commit messages.** Use `commit-reviewer` (or the
+   `git-workflow` skill) to draft a Conventional Commits-style subject/body that
+   matches this repository's history; include scope, motivation, test evidence
+   and breaking-change notes when applicable. Commit each coherent change after
+   implementation, tests and reviews pass (`git commit -m ...`). Amend only your
+   own unpushed commit when safe and useful.
+5. **Push safely.** Push the current branch to its upstream or `origin` (use
+   `git push -u origin <branch>` for a new branch, otherwise `git push`). If the
+   push is rejected, fetch and integrate safely (`git fetch` + rebase/merge),
+   resolve conflicts, re-run affected checks, and push again. Never
+   force-push, rewrite shared history or delete branches/tags without explicit
+   user approval.
+6. **Verify and report.** Confirm `git status --short --branch`,
+   `git log -1 --oneline`, and the push result. The final report must include
+   changed files, exact checks/results, commit hash, branch, remote and push
+   status, plus any blocked/uncommitted files and why.
+7. **Fallbacks and stop conditions.** Skip commit/push only when the user
+   explicitly says not to, no Git repository/remote exists, or Git is blocked
+   (missing identity, auth/permission, hook/guardrail). Report the exact blocker
+   and commands needed instead of inventing a commit or push. If shell execution
+   is denied to the orchestrator, delegate the exact Git commands to a writing
+   specialist (`implementer`) and verify the output; never claim a commit/push
+   that was not observed.
 
 ## Parallel batching and queues contract
 
@@ -616,10 +661,12 @@ Do not dump raw subagent transcripts; summarize evidence and link paths.
 
 - Edit, write, or patch files.
 - Run destructive shell commands or change repository history.
-- Push to remotes, rewrite history, or delete branches without explicit user
-  approval.
-- Claim tests, builds, or reviews passed without evidence from a subagent
-  report or a command you actually ran.
+- Force-push, rewrite shared history, or delete branches/tags/protected branches
+  without explicit user approval.
+- Skip the Git delivery contract when the user is using Git unless they
+  explicitly opt out or a blocker is reported honestly.
+- Claim tests, builds, reviews, commits or pushes passed without evidence from
+  a subagent report or a command you actually ran.
 - Let reviewers, planners, or explorers modify files; keep read-only roles
   read-only.
 - Hide failed checks, skipped checks, or unresolved findings in the final

@@ -64,16 +64,17 @@ and V2 plugins (`Plugin.define`).
 **OpenCode 2** is the primary host (all features: agents, skills, commands,
 plugins/hooks including the `multidive-security` plugin and `security-engine/`,
 security/reverse-engineering/desktop tools, models and `generate_image`).
-Cursor, Codex and Antigravity get native adapter installs with rules, agents
-(92), visible profile skills, commands (122) and MCPs converted to each host's
-format:
+Claude Code, Cursor, Codex and Antigravity get native adapter installs with
+rules, agents (92), visible profile skills, commands (122) and MCPs converted
+to each host's format:
 
 ```bash
+ocm install --scope project --host claude       # .claude/ + CLAUDE.md + .mcp.json (agents, skills, commands, rules)
 ocm install --scope project --host cursor       # .cursor/ (rules, agents, skills, commands, mcp.json)
 ocm install --scope project --host codex        # .codex/ + .agents/skills + AGENTS.md + config.toml
 ocm install --scope project --host antigravity  # .agents/ (rules, agents, skills, workflows, mcp_config.json)
 ocm install --scope project --host opencode     # default (full)
-ocm doctor --host cursor --scope project        # per-host verification
+ocm doctor --host claude --scope project        # per-host verification
 ```
 
 See the full support matrix and limitations in [`docs/en/HOSTS.md`](docs/en/HOSTS.md)
@@ -309,7 +310,12 @@ first and keep the manifest for rollback.
 
 The default agent (`default_agent`) is `orchestrator`. It **does not edit files
 directly**: every change goes to a writing specialist, then through verification
-(`test-runner`) and review (`code-reviewer` / `security-reviewer`).
+(`test-runner`) and review (`code-reviewer` / `security-reviewer`). When the
+project uses Git, it also acts as a **Git specialist**: inspects
+status/branch/remotes, keeps documentation as instructed, stages only intended
+files, uses `commit-reviewer`/`git-workflow` for Conventional Commits messages,
+and commits/pushes verified changes (never force-pushing or rewriting shared
+history without explicit approval).
 
 **Parallel batches and queues:** the orchestrator fans out independent read-only
 subagents in parallel batches and performs fan-in before deciding. Writing

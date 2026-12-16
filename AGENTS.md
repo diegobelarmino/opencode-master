@@ -322,9 +322,9 @@ descrições. Todos os subagentes estão liberados no orquestrador.
   `--value-stdin`/`--value-file`; never put literal keys in `opencode.jsonc`
   (use `{env:VAR}`). `.ocm/secrets*.json` is gitignored and edit-protected.
 
-## Outros hosts (Cursor, Codex, Antigravity)
+## Outros hosts (Claude Code, Cursor, Codex, Antigravity)
 
-- `ocm install --host cursor|codex|antigravity [--scope project|global]`
+- `ocm install --host claude|cursor|codex|antigravity [--scope project|global]`
   instala adaptadores nativos (regras, agentes, skills visíveis do perfil,
   comandos/workflows e MCPs convertidos). OpenCode continua sendo o host
   completo; plugins/hooks e ferramentas `ocm_security_*`/`ocm_desktop_*`/
@@ -334,11 +334,20 @@ descrições. Todos os subagentes estão liberados no orquestrador.
   Os agentes `frontend-designer`/`vps-engineer` e comandos `/frontend`/`/vps`
   são instalados convertidos, mas QA de navegador/SSH dependem das ferramentas e
   aprovações do host. Detalhes em `docs/HOSTS.md`.
+- **Claude Code:** agentes em `.claude/agents/*.md` (`model: inherit`; read-only
+  com `tools:` restrito a `Read, Grep, Glob, LS` + ferramentas permitidas na
+  origem), skills em `.claude/skills/`, comandos em `.claude/commands/` (mantém
+  `$ARGUMENTS`), regras em `.claude/rules/ocm.md` + bloco gerenciado em
+  `CLAUDE.md` (global `~/.claude/CLAUDE.md`), MCP em `.mcp.json` (projeto) ou
+  merge preservando chaves em `~/.claude.json` (global), com `{env:VAR}` virando
+  `${VAR}`.
 - `ocm doctor --host <host>` e `ocm uninstall --host <host>` funcionam para os
-  hosts adaptados.
+  hosts adaptados (incluindo `--host claude`).
 
 ## Git and safety
 
-- Do not commit, push, or rewrite history unless the user asks.
+- **Git specialist delivery:** when the project uses Git (`.git` present) or the user mentions Git/commit/push/branch/PR/tag/release, the orchestrator documents changes as instructed and commits/pushes completed verified work unless the user explicitly opts out. Inspect `git status --branch`, remotes, log/style first; stage only intended files; draft commit messages with `commit-reviewer`/`git-workflow` (Conventional Commits matching repo norms); push to upstream/`origin` (`-u` for new branches); report hash, branch and push result.
+- Never commit secrets, `.env`, credentials, vaults, ignored/generated files or unrelated changes. Never force-push, rewrite shared history or delete branches/tags/protected branches without explicit approval; handle rejected pushes with fetch/rebase/merge and re-verification.
+- If Git is blocked (identity, auth, remote, hook/guardrail), report the exact blocker and needed commands; never claim a commit/push that did not happen. If shell execution is unavailable to the orchestrator, delegate the exact Git commands to `implementer` and verify the output.
 - Keep changes minimal and scoped; no secrets in code or docs.
 - Prefer project scripts and existing patterns over new tooling.

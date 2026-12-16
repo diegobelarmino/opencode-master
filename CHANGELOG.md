@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.11.5 — 2026-12-16
+
+- **Orquestrador como especialista em Git:** quando o projeto usa Git ou o
+  usuário menciona Git/commit/push/branch/PR/tag/release, o `orchestrator`
+  inspeciona status/branch/remotos/log, documenta conforme instruído, prepara
+  apenas arquivos intencionais, usa `commit-reviewer`/`git-workflow` para
+  mensagens Conventional Commits compatíveis com o histórico, faz commit e push
+  das alterações verificadas e reporta hash/branch/resultado. Nunca faz
+  force-push/reescrita de histórico/remoção de branches sem aprovação; trata
+  push rejeitado com fetch/rebase/merge e revalidação; se bloqueado
+  (identidade/auth/remoto/hook) informa o bloqueio exato e nunca inventa
+  commit/push. Regra replicada em `AGENTS.md`, bloco instalado
+  (`src/constants.mjs`), `rules/common/git-workflow.md`, skill `git-workflow` e
+  `test/git-delivery.test.mjs`.
+- **Suporte nativo a Claude Code:** novo host `--host claude`/`claude-code`
+  (`HOSTS` = opencode, claude, cursor, codex, antigravity) com agentes
+  `.claude/agents/*.md` (`model: inherit`, `tools:` restrito para read-only),
+  skills `.claude/skills/`, comandos `.claude/commands/` (preserva
+  `$ARGUMENTS`), regras `.claude/rules/ocm.md` + bloco gerenciado em
+  `CLAUDE.md`, MCP em `.mcp.json` (projeto) ou merge preservando chaves em
+  `~/.claude.json` (global) com `{env:VAR}` → `${VAR}`, instalador idempotente,
+  doctor e uninstall.
+- **Verificação dos 5 hosts:** `install`, `doctor` e desinstalação validados via
+  CLI para opencode/claude/cursor/codex/antigravity (`test/hosts.test.mjs` +
+  smoke real); documentação matricial atualizada em `docs/HOSTS.md` e
+  `docs/en/HOSTS.md`.
+
 ## 0.11.4 — 2026-12-16
 
 - **Créditos legais restaurados:** `LICENSE`/`NOTICE` (MIT ECC) e arquivos de

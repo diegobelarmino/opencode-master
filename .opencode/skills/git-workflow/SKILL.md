@@ -8,6 +8,17 @@ metadata:
 
 Best practices for Git version control, branching strategies, and collaborative development.
 
+## OCM Git Delivery (act as Git specialist)
+
+When the user is using Git (`.git` present or asks about commit/push/branch/PR/tag/release), deliver the complete Git workflow unless explicitly opted out:
+
+1. Inspect `git status --short --branch`, `git diff --stat`, `git log -8 --oneline`, `git remote -v`.
+2. Document changes as instructed (README/docs/CHANGELOG/examples/comments) with only real checks/results.
+3. Stage only intended files; never secrets, `.env`, credentials, vaults, ignored/generated output or unrelated changes; split unrelated work into separate commits.
+4. Use `commit-reviewer` for Conventional Commits subjects/bodies matching repo history; commit each verified coherent change.
+5. Push current branch to upstream/`origin` (`git push -u origin <branch>` for new branches); on rejection fetch + rebase/merge safely, resolve conflicts, re-run checks then push. Never force-push, rewrite shared history or delete branches/tags/protected branches without explicit approval.
+6. Verify `git status --short --branch`, `git log -1 --oneline`, and push result; report files, checks, commit hash, branch and remote status. If blocked (identity/auth/remote/hook), report exact commands needed and never claim an unexecuted commit/push. If orchestrator shell is denied, delegate exact Git commands to `implementer` and verify output.
+
 ## When to Activate
 
 - Setting up Git workflow for a new project

@@ -67,16 +67,17 @@ plugins V2 (`Plugin.define`).
 O **OpenCode 2** é o host principal (todos os recursos: agentes, skills,
 comandos, plugins/hooks, incluindo o plugin `multidive-security` e o engine
 `security-engine/`, ferramentas de segurança/engenharia reversa/desktop,
-modelos e `generate_image`). Cursor, Codex e Antigravity recebem instalação
-nativa por adaptador, com regras, agentes (92), skills visíveis do perfil,
-comandos (122) e MCPs convertidos para o formato de cada um:
+modelos e `generate_image`). Claude Code, Cursor, Codex e Antigravity recebem
+instalação nativa por adaptador, com regras, agentes (92), skills visíveis do
+perfil, comandos (122) e MCPs convertidos para o formato de cada um:
 
 ```bash
+ocm install --scope project --host claude       # .claude/ + CLAUDE.md + .mcp.json (agents, skills, commands, rules)
 ocm install --scope project --host cursor       # .cursor/ (rules, agents, skills, commands, mcp.json)
 ocm install --scope project --host codex        # .codex/ + .agents/skills + AGENTS.md + config.toml
 ocm install --scope project --host antigravity  # .agents/ (rules, agents, skills, workflows, mcp_config.json)
 ocm install --scope project --host opencode     # padrão (completo)
-ocm doctor --host cursor --scope project        # verificação por host
+ocm doctor --host claude --scope project        # verificação por host
 ```
 
 Matriz completa, caminhos globais, MCPs e limitações (plugins/hooks, incluindo
@@ -298,6 +299,11 @@ manifesto (arquivos modificados por você são mantidos, a menos que use
 O agente padrão (`default_agent`) é o `orchestrator`. Ele **não edita arquivos
 diretamente**: toda mudança vai para um especialista de escrita, e depois passa
 por verificação (`test-runner`) e revisão (`code-reviewer` / `security-reviewer`).
+Quando o projeto usa Git, ele também atua como **especialista em Git**: inspeciona
+status/branch/remotos, garante documentação conforme instruído, prepara apenas os
+arquivos intencionais, usa `commit-reviewer`/`git-workflow` para mensagens
+Conventional Commits e faz commit + push das alterações verificadas (sem
+force-push/reescrita de histórico sem aprovação explícita).
 
 **Lotes paralelos e filas:** o orquestrador dispara lotes paralelos de leitura e
 revisão (subagentes read-only independentes) e faz fan-in dos relatórios.

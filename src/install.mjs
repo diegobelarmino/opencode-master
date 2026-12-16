@@ -107,6 +107,19 @@ export function collectAssets(preset, models, inheritModel, skillsProfile) {
     }
   }
 
+  const engineDir = path.join(source, "security-engine")
+  if (exists(engineDir)) {
+    for (const file of listFilesRecursive(engineDir)) {
+      const relFromEngine = toPosix(path.relative(engineDir, file))
+      if (relFromEngine.split("/").includes("node_modules")) continue
+      assets.push({
+        kind: "engine",
+        rel: `security-engine/${relFromEngine}`,
+        content: readText(file),
+      })
+    }
+  }
+
   return assets
 }
 

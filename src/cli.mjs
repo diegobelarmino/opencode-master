@@ -10,7 +10,7 @@ import { install, loadManifest, packageVersion, saveManifest, uninstall } from "
 import { buildCatalog } from "./catalog.mjs"
 import { DEFAULT_IMAGE_MODEL, IMAGE_MODEL_EXAMPLES, PROVIDER_PRESETS } from "./presets.mjs"
 import { resolveScope, sourceRoot } from "./paths.mjs"
-import { color, fail, info, ok, warn } from "./fs-utils.mjs"
+import { color, fail, info, isNpxInvocation, ok, warn } from "./fs-utils.mjs"
 import { readConfig } from "./config.mjs"
 import { addMcpServers, inspectMcpConfig, removeMcpServers } from "./mcp.mjs"
 import { MCP_CATALOG, mcpCatalogList } from "./mcp-catalog.mjs"
@@ -67,6 +67,7 @@ import {
   planCleanup,
   removeWorktree,
 } from "./worktrees.mjs"
+import { runSecurityCli } from "./security-cli.mjs"
 
 const BOOLEAN_FLAGS = new Set([
   "dry-run",
@@ -93,6 +94,7 @@ const BOOLEAN_FLAGS = new Set([
   "detect",
   "yes",
   "check",
+  "verbose",
 ])
 
 const VALUE_FLAGS = new Set([
@@ -144,6 +146,9 @@ const VALUE_FLAGS = new Set([
   "repo",
   "branch",
   "path",
+  "input",
+  "data",
+  "principal",
 ])
 
 function camel(name) {
@@ -218,8 +223,10 @@ Commands:
   worktree      Native git worktree lifecycle + parallel worker orchestration plan
   secrets       OS-backed credential vault (list, add, show, reveal, exec, update, remove)
   agentshield   Audit OpenCode agent/config security surfaces
+  security      MultiDive Security engine operations (operations, call)
   canvas        Local browser canvases: "ocm canvas plan|ui <open|await|end|stop|...>"
-  tools         Detect installed external security and computer-use tools
+  tools         Detect installed external security, reverse-engineering and computer-use tools
+                (skips executables inside the current project directory and temp directory)
   list          List the bundled agents, commands and skills
   models        Show provider presets and their default models
   help          Show this help
@@ -234,7 +241,7 @@ install options:
   --provider <preset>        opencode-go (default), deepseek, opencode-free,
                              openai-compatible, ollama, anthropic, openai
   --model <provider/model>   Standard model for most agents
-  --deep-model <ref>         Model for planner, architect and pentester
+  --deep-model <ref>         Model for planner, architect, pentester and reverse-engineering/malware analysts
   --image-model <ref>        Default image model (default: google/gemini-3-pro-image)
   --no-image-model           Do not write experimental.image_generate.model
   --skills-profile <p>       minimal | core (default) | full — which skills are auto-advertised
@@ -245,6 +252,13 @@ install options:
   --host <name>              Install target: opencode (default), cursor, codex, antigravity
                              (alias: --target; cursor/codex/antigravity use their native formats)
   --force                    Overwrite files not created by OCM
+  --verbose                  List every installed, updated, unchanged or conflicting file
+
+setup options:
+  --detect                   Detect the project stack and suggest scope, MCPs and rules packs
+  --yes                      Accept defaults without prompts (also used when stdin is not a TTY)
+  --dry-run                  Show planned actions without writing
+  Without a TTY or --yes, setup uses the defaults (global scope, opencode-go, core profile).
 
 image models (generate_image):
   google/gemini-3-pro-image          Gemini 3 Pro Image (Nano Banana Pro) — default
@@ -258,7 +272,8 @@ mcp options:
   ocm mcp remove <id[,id...]> [--dry-run] [--force]
   Presets: dsh-cua, open-computer-use, playwright, chrome-devtools, context7,
            sequential-thinking, memory, ocm-memory, firecrawl, exa, n8n-mcp,
-           ffmpeg-media, jira, linear, notion, pentest-anything, pentest-method
+           ffmpeg-media, jira, linear, notion, pentest-anything, pentest-method,
+           ghidra-mcp, frida-mcp, jadx-mcp, mitmproxy-mcp
 
 rules options (optional ECC rules packs):
   ocm rules list [--json] [--scope global|project] [--dir <path>]
@@ -266,12 +281,12 @@ rules options (optional ECC rules packs):
   ocm rules remove <pack[,pack...]> [--dry-run]
   Packs: common, typescript, python, react, golang, rust, java, ... (see "ocm rules list")
 
-skills options (context budget for the 336 skills):
+skills options (context budget for the 386 skills):
   ocm skills list [--json] [--scope global|project] [--dir <path>]
   ocm skills profile <minimal|core|full> [--dry-run]
   ocm skills enable <id[,id...]> / disable <id[,id...]> [--dry-run]
-  Profiles: minimal (4 core skills advertised), core (13 OCM skills advertised,
-  ECC skills hidden by default but loadable via @skill-id), full (all 336 advertised)
+  Profiles: minimal (4 core skills advertised), core (37 OCM skills advertised,
+  ECC skills hidden by default but loadable via @skill-id), full (all 386 advertised)
 
 memory / sessions / instincts (default scope: project; use --scope global for cross-project):
   ocm memory save --title <text> (--content <text> | --file <path> | --stdin) [--kind note] [--tags a,b]
@@ -310,6 +325,17 @@ worktree (native git worktrees; replaces external tmux/dmux orchestration script
 
 agentshield:
   ocm agentshield [path] [--json]   Audit agents/commands/skills/plugins/AGENTS.md/opencode config
+
+security (MultiDive Security engine):
+  ocm security call <operation> [--input <json|@file|@->] [--data <dir>] [--principal <id>] [--json]
+  ocm security operations [--json]
+  Operations: security.createAudit, security.startAudit, ... (see \`ocm security operations --json\`)
+  Human-only operations: security.createProject, security.createAudit, security.startAudit,
+  security.resumeAudit, security.approveAction, security.updateConfig. They require an interactive
+  TTY confirmation (type "APPROVE <operation>"); agents and non-TTY invocations are refused, and
+  agents/OpenCode plugin never allow them. No flag/env bypasses the prompt. Residual trust:
+  same-OS-user shells can still invoke node/engine directly; use a separate OS user or remote UI
+  for a stronger boundary. Authorized/owned targets only.
 
 canvas (local browser review/editing; also available as bins ocm-plan-canvas / ocm-ui-canvas):
   ocm canvas plan <open|await|pending|typing|end|stop> <artifact> [options]
@@ -359,9 +385,36 @@ Examples:
   ocm doctor
   ocm uninstall --dry-run`
 
-function printInstall(result) {
+function actionCounts(actions) {
+  const counts = { create: 0, update: 0, unchanged: 0, conflict: 0 }
+  for (const action of actions) {
+    if (action.type === "conflict") counts.conflict++
+    else if (action.type === "unchanged") counts.unchanged++
+    else if (action.type === "create" || action.type === "created" || action.type === "add") counts.create++
+    else counts.update++
+  }
+  return counts
+}
+
+function printInstallAction(action) {
+  let label = action.rel
+  if (action.rel === "config") label = `config (${action.target})`
+  const note = action.message ? color.dim(` — ${action.message}`) : ""
+  if (action.type === "conflict") {
+    console.log(`  ${warn("conflict")} ${label}${note}`)
+  } else if (action.type === "unchanged") {
+    console.log(`  ${color.dim("unchanged")} ${label}`)
+  } else if (action.type === "create" || action.type === "created" || action.type === "add") {
+    console.log(`  ${ok(action.type === "add" ? "add" : "create")} ${label}`)
+  } else {
+    console.log(`  ${ok(action.type)} ${label}`)
+  }
+}
+
+function printInstall(result, opts = {}) {
   const { scopeInfo, preset, actions, dryRun, models } = result
   const host = result.host || "opencode"
+  const verbose = Boolean(opts.verbose)
   console.log(color.bold(`\nOCM install - ${scopeInfo.scope}${host === "opencode" ? "" : ` [${host}]`}`))
   console.log(`Target:    ${color.cyan(scopeInfo.root)}`)
   if (host === "opencode") {
@@ -378,23 +431,23 @@ function printInstall(result) {
   if (result.inheritModel) console.log(`Models:    ${color.yellow("inherit session model (not pinned)")}`)
   console.log("")
 
-  const counts = { create: 0, update: 0, unchanged: 0, conflict: 0 }
-  for (const action of actions) {
-    let label = action.rel
-    if (action.rel === "config") label = `config (${action.target})`
-    const note = action.message ? color.dim(` — ${action.message}`) : ""
-    if (action.type === "conflict") {
-      counts.conflict++
-      console.log(`  ${warn("conflict")} ${label}${note}`)
-    } else if (action.type === "unchanged") {
-      counts.unchanged++
-      console.log(`  ${color.dim("unchanged")} ${label}`)
-    } else if (action.type === "create" || action.type === "created" || action.type === "add") {
-      counts.create++
-      console.log(`  ${ok(action.type === "add" ? "add" : "create")} ${label}`)
-    } else {
-      counts.update++
-      console.log(`  ${ok(action.type)} ${label}`)
+  const counts = actionCounts(actions)
+  const isNotable = (action) => action.type === "conflict" || action.rel === "config" || action.rel === "AGENTS.md"
+  if (verbose) {
+    for (const action of actions) printInstallAction(action)
+  } else {
+    const notable = actions.filter(isNotable)
+    const omitted = actions.filter((action) => !isNotable(action))
+    for (const action of notable) printInstallAction(action)
+    if (omitted.length > 0) {
+      const omittedCounts = actionCounts(omitted)
+      const parts = []
+      if (omittedCounts.create) parts.push(`${omittedCounts.create} created`)
+      if (omittedCounts.update) parts.push(`${omittedCounts.update} updated`)
+      if (omittedCounts.unchanged) parts.push(`${omittedCounts.unchanged} unchanged`)
+      if (omittedCounts.conflict) parts.push(`${omittedCounts.conflict} conflicts`)
+      console.log(`  ${info(`${omitted.length} other files installed/updated in bulk (${parts.join(", ")})`)}`)
+      console.log(color.dim("  Run with --verbose to list every file."))
     }
   }
   console.log("")
@@ -412,6 +465,9 @@ function printInstall(result) {
       for (const envName of preset.env) hints.push(`Set ${envName} or connect the provider with /connect in OpenCode.`)
       hints.push("Open OpenCode in a project and run /orchestrate <task> or /plan <task>.")
       hints.push("Run `ocm doctor` to verify the installation.")
+      if (isNpxInvocation()) {
+        hints.push("Running via npx does not add `ocm` to your PATH; for the short `ocm` command in any terminal, run `npm install -g opencode-master` once.")
+      }
     } else if (host === "cursor") {
       hints.push("Open the project in Cursor: rules are in .cursor/rules, agents in .cursor/agents, skills in .cursor/skills and commands in .cursor/commands.")
       hints.push("Restart/reload Cursor if new agents or MCP servers do not appear; configure the model inside Cursor.")
@@ -464,6 +520,21 @@ function printUninstall(result) {
     if (kept > 0) console.log(color.yellow("Use --force to remove modified files as well."))
   }
   return 0
+}
+
+function printSetupQuickCheck(report) {
+  const counts = { ok: 0, warn: 0, fail: 0 }
+  for (const check of report?.checks || []) {
+    if (check.status === "ok") counts.ok++
+    else if (check.status === "warn") counts.warn++
+    else if (check.status === "fail") counts.fail++
+  }
+  const line =
+    `Quick check: ${counts.ok} ok, ${counts.warn} warning${counts.warn === 1 ? "" : "s"}, ` +
+    `${counts.fail} issue${counts.fail === 1 ? "" : "s"} — run \`ocm doctor\` for details.`
+  console.log("")
+  console.log(counts.fail > 0 ? fail(line) : counts.warn > 0 ? warn(line) : ok(line))
+  if (counts.fail > 0) console.log(warn("Review the issues with `ocm doctor` before using OCM."))
 }
 
 function printDoctor(result) {
@@ -647,7 +718,7 @@ function printTools(json) {
     console.log(JSON.stringify(tools, null, 2))
     return
   }
-  const categories = ["core", "computer", "security"]
+  const categories = ["core", "computer", "security", "reverse"]
   console.log(color.bold("\nExternal tools detected\n"))
   for (const category of categories) {
     console.log(color.bold(category))
@@ -1478,7 +1549,10 @@ export async function runCli(argv) {
           return 0
         }
         const result = install(setupOpts)
-        printInstall(result)
+        printInstall(result, opts)
+        if (!setupOpts.dryRun && !result.dryRun) {
+          printSetupQuickCheck(doctor({ scope: setupOpts.scope, dir: setupOpts.dir }))
+        }
         return 0
       }
       case "update":
@@ -1496,7 +1570,7 @@ export async function runCli(argv) {
           return 0
         }
         const result = install(opts)
-        printInstall(result)
+        printInstall(result, opts)
         return 0
       }
       case "uninstall":
@@ -1566,6 +1640,11 @@ export async function runCli(argv) {
         if (opts.json) console.log(JSON.stringify(result, null, 2))
         else console.log(formatAuditReport(result))
         return 0
+      }
+      case "security": {
+        const securityIndex = argv.indexOf("security")
+        const securityArgs = securityIndex >= 0 ? argv.slice(securityIndex + 1) : positionals.slice(1)
+        return await runSecurityCli(securityArgs, { cwd: process.cwd() })
       }
       case "canvas": {
         const mode = positionals[1]

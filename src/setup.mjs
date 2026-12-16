@@ -127,9 +127,9 @@ export async function collectSetupOptions(ask, opts = {}) {
   if (mcpPicked.length > 0) out.mcp = mcpPicked.map((i) => SETUP_MCP_CHOICES[i].id).join(",")
 
   say("\nSkills profile:")
-  say("  1) core — 13 OCM skills advertised, ECC skills loadable on demand (default)")
+  say("  1) core — 37 OCM skills advertised, ECC skills loadable on demand (default)")
   say("  2) minimal — smallest context footprint")
-  say("  3) full — all 336 skills advertised")
+  say("  3) full — all 386 skills advertised")
   out.skillsProfile = ["core", "minimal", "full"][parseChoice(await ask("Skills profile [1]: "), 3, 0)]
 
   say("\nSummary:")

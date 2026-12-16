@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "defaultBudgets": {
+    "maxTokens": 200000,
+    "maxTurns": 200,
+    "maxToolCalls": 200,
+    "maxRequests": 500,
+    "maxRequestsPerIntent": 50,
+    "maxBytes": 16777216,
+    "maxRuntimeMs": 7200000
+  },
+  "approvalPolicy": "ask",
+  "trafficBodyCapBytes": 262144,
+  "evidenceBodyCapBytes": 262144,
+  "maxIntents": 500,
+  "intentLeaseMs": 900000,
+  "maxStatementLength": 4000,
+  "maxPreviewBytes": 2048,
+  "workerRoles": ["recon", "code", "web", "validation"]
+}

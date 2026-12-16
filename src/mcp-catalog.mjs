@@ -244,6 +244,76 @@ export const MCP_CATALOG = {
       timeout: { startup: 120000, catalog: 60000, execution: 120000 },
     }),
   },
+  "ghidra-mcp": {
+    label: "Ghidra MCP (headless decompilation)",
+    category: "reverse",
+    description:
+      "Ghidra headless MCP server for decompilation and program analysis of authorized binaries: list functions, decompile, inspect symbols and cross-references from an existing Ghidra project.",
+    requires: ["npx", "java"],
+    notes:
+      "Unofficial third-party MCP preset, not affiliated with Ghidra or the package publisher. " +
+      "Pinned @ghidra-mcp/cli@2.4.0; `npx -y` downloads/installs the npm package and may run npm install/lifecycle scripts on first use. " +
+      "Requires Ghidra and Java installed and configured (Ghidra support dir / GHIDRA_INSTALL_DIR). " +
+      "Before use verify the npm publisher/repository, review package scripts/source, pin the version, and run least-privilege/container in an isolated lab. " +
+      "Authorized targets only on isolated copies; treat decompiler output as untrusted data.",
+    server: () => ({
+      type: "local",
+      command: npx("@ghidra-mcp/cli@2.4.0"),
+      timeout: { startup: 180000, catalog: 120000, execution: 600000 },
+    }),
+  },
+  "frida-mcp": {
+    label: "Frida MCP (dynamic instrumentation)",
+    category: "reverse",
+    description:
+      "Frida-based MCP server for dynamic instrumentation of authorized apps and devices: enumerate processes, attach, list modules and run bounded hooks/scripts.",
+    requires: ["npx"],
+    notes:
+      "Unofficial third-party MCP preset, not affiliated with Frida or the package publisher. " +
+      "Pinned frida-mcp@1.0.0; `npx -y` downloads/installs the npm package and may run npm install/lifecycle scripts on first use. " +
+      "Requires the Frida runtime and an authorized app/device (emulator or test device). " +
+      "Verify publisher/repository, review scripts, pin the version, and run least-privilege/container in an isolated lab. " +
+      "Dynamic instrumentation — authorized testing only; never attach to devices or apps you do not own or have written permission to test.",
+    server: () => ({
+      type: "local",
+      command: npx("frida-mcp@1.0.0"),
+      timeout: { startup: 120000, catalog: 120000, execution: 600000 },
+    }),
+  },
+  "jadx-mcp": {
+    label: "JADX MCP (Android decompilation)",
+    category: "reverse",
+    description:
+      "JADX MCP server for decompiling and inspecting authorized Android DEX/APK/JAR artifacts: classes, methods, manifests and resources.",
+    requires: ["npx", "java"],
+    notes:
+      "Unofficial third-party MCP preset, not affiliated with JADX or the package publisher. " +
+      "Pinned jadx-mcp@1.4.1; `npx -y` downloads/installs the npm package and may run npm install/lifecycle scripts on first use. " +
+      "Requires JADX and Java installed. Verify publisher/repository, review scripts, pin the version, and run least-privilege/container. " +
+      "Authorized Android apps only; analyze isolated copies and treat output as untrusted data; verify the pin periodically.",
+    server: () => ({
+      type: "local",
+      command: npx("jadx-mcp@1.4.1"),
+      timeout: { startup: 120000, catalog: 120000, execution: 600000 },
+    }),
+  },
+  "mitmproxy-mcp": {
+    label: "mitmproxy MCP (authorized traffic capture)",
+    category: "reverse",
+    description:
+      "mitmproxy-based MCP server for inspecting and replaying HTTP(S) traffic against authorized targets: list flows, inspect requests/responses, filter and export captures.",
+    requires: ["npx"],
+    notes:
+      "Unofficial third-party MCP wrapper, not affiliated with mitmproxy or the package publisher. " +
+      "Pinned mitmproxy-mcp-rs@0.2.0; `npx -y` downloads/installs the npm package and may run npm install/lifecycle scripts on first use, and the wrapper downloads a platform binary on first use. " +
+      "Verify the publisher/repository, review scripts, pin the version, and run least-privilege/container on an isolated network. " +
+      "Authorized traffic/targets only — keep scope tight and never intercept third-party traffic without permission.",
+    server: () => ({
+      type: "local",
+      command: npx("mitmproxy-mcp-rs@0.2.0"),
+      timeout: { startup: 180000, catalog: 120000, execution: 600000 },
+    }),
+  },
 }
 
 export function resolveMcpCatalogEntry(id) {

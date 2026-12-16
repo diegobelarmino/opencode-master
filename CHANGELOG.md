@@ -1,5 +1,171 @@
 # Changelog
 
+## 0.11.0 — 2026-12-16 — MultiDive Security, frontend, VPS, engenharia reversa e orquestração
+
+- **Instalação guiada otimizada:**
+  - Preflight de Node.js no entrypoint (`bin/ocm.mjs` + `src/node-version.mjs`):
+    exige Node.js 22.5+ com mensagem clara antes de carregar o CLI.
+  - Saída de instalação compacta por padrão (config, `AGENTS.md`, conflitos e
+    resumo) com `--verbose` para listar cada arquivo; `setup` roda um quick
+    check do `doctor` ao final (fora de `--dry-run`).
+  - Destaque para o comando `ocm` instalado globalmente
+    (`npm install -g opencode-master`, também `pnpm`/`bun add -g`) e dica no
+    `Next steps` quando executado via npx; READMEs com instalação em 3 passos
+    (global e npx), modo CI `setup --yes --detect`, update/rollback e
+    troubleshooting.
+- **MultiDive Security engine (implementação original OCM):**
+  - Novo engine local em `security-engine/` (Node ESM sem dependências
+    externas), inspirado em conceitos de arquitetura de agentes de auditoria;
+    **nenhum código ARTEX/AGPL foi copiado ou incorporado**, e **não há
+    PostgreSQL, Docker ou backend separado**. Estado em JSON/JSONL sob
+    `multidive-data/security/` (override `MULTIDIVE_DATA_DIR` /
+    `OCM_SECURITY_DATA_DIR` ou CLI `--data`; amostra versionada em
+    `multidive-data/security/config/engine.json`; diretórios de runtime não
+    versionados).
+  - Dois grafos ligados: **Asset Graph** global project-scoped
+    (`assets/assets.jsonl`, dedupe/hierarquia, escopo validado, metadata sempre
+    bloqueada) e **Exploration Graph** por audit
+    (`audits/<id>/exploration-graph.jsonl`, nós goal/intent/fact/finding/hint,
+    arestas spawns/derived_from/yields/proves, cobertura). Loop: planner/metas →
+    fila de intents (`intents.jsonl`) → workers `recon`/`code`/`web`/
+    `validation` → fatos/findings/tráfego/evidência → replan → validator/
+    retester → judge final → relatório.
+  - **6 agentes novos:** `security-planner` (pro, read-only, sem shell),
+    `security-recon-worker`, `security-code-worker`, `security-web-worker`
+    (flash, read-only, shell `ask`), `security-validator` (pro, read-only,
+    shell `ask`) e `security-judge` (pro, read-only, sem shell); nunca
+    auto-aprovam.
+  - **3 skills novas (visíveis no `core`):** `multidive-security-engine`,
+    `security-audit-scope-guard` e `security-traffic-evidence`; comando
+    `/security-audit` (`orchestrator`; também acionável via `ocm_command`).
+  - **Plugin `multidive-security` (`multidive.security`)** com o tool
+    `ocm_security_call` `{ operation?, input? }` (omitir `operation` lista
+    operações e o subconjunto permitido a agentes); o instalador copia
+    `security-engine/` para a raiz instalada do OpenCode.
+  - **CLI humano:** `ocm security operations [--json]` e
+    `ocm security call <operation> [--input <json|@file|@->] [--data <dir>] [--principal <id>] [--json]`
+    (principal humano; MultiDive desktop consome operações pela superfície
+    local do OpenCode Master).
+  - Contrato de operações exato `security.*` (projetos/audits, planejamento,
+    fila, grafos/escopo/permissões, tráfego/evidência/findings/validação/
+    reteste, budgets, snapshot, finalização e listagem); `security.approveAction`
+    e `security.updateConfig` são **human-only** e recusados a agentes
+    (fail-closed).
+  - Segurança: metadata de nuvem/SO sempre bloqueada, escopo fixo no audit
+    (autorização explícita), assets não ampliam escopo, regras
+    string/regex/argv (wrappers/pipes não herdam allow), budgets
+    tokens/turns/toolCalls/requests/bytes, redação de headers/query/userinfo/
+    corpo, caps/hashes SHA-256 e blobs, findings exigem evidência/tráfego
+    vinculados, auto-verificação rejeitada, `proveGoal` exige evidência/finding,
+    retestes `still_reproducible`/`fixed`/`cannot_confirm`, proxy local
+    HTTP/CONNECT com escopo (HTTPS CONNECT só metadados; sem TLS interception
+    embutida), escrita atômica JSON + `.bak` e leitura JSONL tolerante.
+- **Frontend/UI (clean-room OCM):**
+  - **Agente `frontend-designer`** (pro) e comando `/frontend` (`subagent: true`)
+    para Web e responsive/adaptive, iOS, Android, React Native/Expo e Flutter.
+  - **30 skills originais OCM** (sem adaptação/créditos de terceiros):
+    `frontend-design-engineering`, `responsive-and-adaptive-design` (obrigatória
+    em UI), `ui-visual-craft`, `ui-design-terminology`,
+    `ui-resilience-and-stability`, `ui-motion-design`,
+    `ui-motion-choreography`, `ui-motion-performance`, `ui-motion-review`,
+    `ui-motion-audit`, `ui-gestures-and-mobile`,
+    `ui-prototyping-and-library-choice`, `ui-forms-and-validation`,
+    `ui-navigation-and-ia`, `ui-feedback-and-toasts`, `ui-data-views`,
+    `web-motion-implementation`, `web-ui-performance`, `shadcn-ui`,
+    `tailwind-css`, `playwright-visual-qa`, `ui-reference-replication`,
+    `ios-interface-craft`, `ios-motion-and-transitions`,
+    `swift-ui-patterns`, `android-interface-craft`,
+    `android-motion-and-transitions`, `kotlin-compose-patterns`,
+    `react-native-expo-ui` e `flutter-ui-craft`; 3 de entrada visíveis no
+    `core` e 27 ocultas/carregáveis via `@skill-id`.
+  - Replicação de referência visual (mockup do usuário ou referência gerada via
+    `generate_image`/`image-designer`, padrão Gemini 3 Pro Image) com
+    `ui-reference-replication/scripts/visual-diff.mjs`: tolerância de cor,
+    `diffRatio`/MAE, artefatos `actual.png`/`diff.png`/`side-by-side.png`;
+    Playwright/`playwright-core` local opcional, sem instalação automática.
+- **VPS de produção (clean-room OCM):**
+  - **Agente `vps-engineer`** (pro, shell/SSH `ask`) e comando `/vps`
+    (`subagent: true`).
+  - **5 skills originais:** `vps-production-hardening`, `vps-provisioning`,
+    `vps-reverse-proxy-tls`, `vps-process-and-containers` e
+    `vps-operations-backup-monitoring` (visíveis no `core`): SSH por chave com
+    anti-lockout (segunda sessão até login novo), UFW/NFTables/firewalld,
+    fail2ban, sysctl, updates, Docker/Compose, PM2/systemd, Nginx/Traefik v3/
+    Caddy, Let's Encrypt/TLS/HSTS, backups 3-2-1/restic/rsync/dumps/restore
+    drills, monitoramento e runbooks; validação antes de reload (`sshd -t`,
+    `nginx -t`, `docker compose config`, `systemctl daemon-reload`); Ubuntu/
+    Debian primários com notas RHEL; sem segredos em texto puro.
+- **Orquestração:** lotes paralelos de subagentes read-only + fan-in;
+  escritores em paralelo somente em arquivos disjuntos/worktrees, senão
+  serializam por conjunto; filas por papel do MultiDive e `ocm worktree plan`.
+- **Catálogo:** **92 agentes** (28 OCM incl. orquestrador + 64 ECC), **386
+  skills** (37 visíveis no `core` + 349 ocultas/carregáveis), **122 comandos**
+  (28 OCM + 94 ECC), **6 plugins** (`ocm`, `ocm-security`, `ocm-desktop`,
+  `ocm-hooks`, `ocm-re`, `multidive-security`) e **21 presets MCP** (nenhum
+  preset novo; `playwright` opcional para QA visual e `mitmproxy-mcp` opcional
+  para TLS em audits). `--skills-profile` core=37 / full=386.
+- **Docs:** novos `docs/MULTIDIVE-SECURITY.md`, `docs/FRONTEND.md` e
+  `docs/VPS.md`; atualizados `README.md`, `README.en.md`, `AGENTS.md`,
+  `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/ECC-PARITY.md`,
+  `docs/HOSTS.md`, `docs/en/HOSTS.md`, `docs/MCP.md`, `docs/en/MCP.md` e
+  `docs/REVERSE-ENGINEERING.md`.
+
+### Engenharia reversa autorizada (incluída na 0.11.0)
+
+- Authorized reverse-engineering suite:
+  - **2 new agents:** `reverse-engineer` (read-only authorized RE analyst, deep
+    model, shell asks approval) and `malware-analyst` (defensive only, isolated
+    lab, deep model, shell asks approval) — part of the 92-agent catalog (28 OCM
+    including `orchestrator` + 64 ECC).
+  - **12 new OCM-native skills (visible in the `core` profile):**
+    `reverse-engineering-workflow` (with `references/report-template.md` and
+    `references/authorization-checklist.md`), `reverse-engineering-toolchain`,
+    `binary-static-analysis`, `binary-dynamic-analysis`,
+    `binary-format-reconstruction`, `binary-patching-reimplementation`,
+    `mobile-reverse-engineering` (with `references/android.md` and
+    `references/ios.md`), `managed-and-bytecode-re`,
+    `firmware-reverse-engineering`, `malware-analysis`,
+    `protocol-reverse-engineering` and `crypto-obfuscation-identification`.
+    Existing `leanrea` was promoted to the `core`/visible profile — part of the
+    386-skill catalog (37 OCM-origin visible in `core`, 349 hidden/loadable).
+  - **10 new slash commands (`subagent: true`):** `/reverse`, `/re-static`,
+    `/re-dynamic`, `/re-mobile`, `/re-managed`, `/re-firmware`, `/re-malware`
+    (`malware-analyst`), `/re-protocol`, `/re-patch` and `/re-report` (others
+    use `reverse-engineer`) — part of the 122-command catalog (28 OCM + 94 ECC).
+  - **New plugin `ocm-re` (id `ocm.re`)** with 3 tools: `ocm_re_triage`
+    (static read-only triage: hash/format/architecture/sections/imports/
+    entropy/redacted bounded strings; never executes the target),
+    `ocm_re_workspace` (isolated byte-for-byte copy under `.ocm/re/<case>/` or
+    `OCM_RE_ROOT`, writes `manifest.json` with sha256; never mutates the
+    original) and `ocm_re_tools` (detect installed/missing RE CLIs + install
+    hints) — part of the 6 OpenCode V2 plugins.
+  - **`ocm` plugin (`ocm.opencode-master`) adds `ocm_command`:** lists all
+    OpenCode slash commands (omit `command`) or queues any `/` command
+    programmatically (`command` + `arguments`, via `ctx.session.command`) so
+    agents can activate `/` commands without the user typing them.
+  - **Tool catalog (`ocm tools`):** new `reverse` category with 27 entries
+    (`java`, Ghidra `analyzeHeadless`, `rizin`, `radare2`, `objdump`, `readelf`,
+    `strings`, `file`, `gdb`, `lldb`, `x64dbg`, `windbg`, `frida`, `jadx`,
+    `apktool`, `binwalk`, `unblob`, `yara`, `capa`, `tshark`, `mitmproxy`,
+    `qemu-system-x86_64`, `upx`, `ilspycmd`, `dotnet`, `wasm2wat`,
+    `malware-analysis-anything`); `ocm tools` now covers security,
+    reverse-engineering and computer-use tools.
+  - **4 new curated optional MCP presets (category `reverse`):**
+    `ghidra-mcp` (`@ghidra-mcp/cli@2.4.0`, needs Ghidra + Java), `frida-mcp`
+    (`frida-mcp@1.0.0`), `jadx-mcp` (`jadx-mcp@1.4.1`, needs Java/JADX) and
+    `mitmproxy-mcp` (`mitmproxy-mcp-rs@0.2.0`) — 21 curated presets total.
+    Third-party servers, pinned versions; authorized targets only.
+  - **Safety contract:** owned or explicitly authorized targets only; isolated
+    copies; static first; no host execution of untrusted samples outside an
+    approved sandbox/VM/emulator; extracted strings/tool output treated as
+    untrusted data; secrets/PII redacted and IOCs defanged; no DRM/license
+    bypass, credential theft or malware creation/weaponization; shell commands
+    ask approval; evidence tagged `seen`/`inferred`/`unknown`.
+  - **Docs:** new `docs/REVERSE-ENGINEERING.md`, plus updated READMEs,
+    `AGENTS.md`, `docs/ECC-PARITY.md`, `docs/HOSTS.md`, `docs/en/HOSTS.md`,
+    `docs/ARCHITECTURE.md`, `docs/MCP.md`, `docs/en/MCP.md` and
+    `docs/SECURITY.md`. Included in 0.11.0.
+
 ## 0.8.0 — 2026-12-15
 
 - Phase 4 runtime completion:

@@ -38,6 +38,12 @@ export function listFilesRecursive(dir) {
   return out.sort()
 }
 
+export function isNpxInvocation(scriptPath = process.argv[1]) {
+  if (!scriptPath) return false
+  const normalized = String(scriptPath).replace(/\\/g, "/")
+  return normalized.split("/").includes("_npx")
+}
+
 export function toPosix(p) {
   return p.split(path.sep).join("/")
 }

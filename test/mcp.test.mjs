@@ -56,6 +56,10 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
     "jira",
     "linear",
     "notion",
+    "ghidra-mcp",
+    "frida-mcp",
+    "jadx-mcp",
+    "mitmproxy-mcp",
   ]) {
     assert.ok(ids.includes(id), `missing MCP preset ${id}`)
   }
@@ -105,6 +109,20 @@ test("MCP catalog contains curated computer-use, browser and security presets", 
   assert.equal(notion.server.type, "local")
   assert.ok(notion.server.command.join(" ").includes("@notionhq/notion-mcp-server@2.6.2"))
   assert.equal(notion.server.environment.NOTION_TOKEN, "{env:NOTION_TOKEN}")
+
+  const ghidra = resolveMcpCatalogEntry("ghidra-mcp")
+  assert.ok(ghidra.server.command.join(" ").includes("@ghidra-mcp/cli@2.4.0"))
+  const frida = resolveMcpCatalogEntry("frida-mcp")
+  assert.ok(frida.server.command.join(" ").includes("frida-mcp@1.0.0"))
+  const jadx = resolveMcpCatalogEntry("jadx-mcp")
+  assert.ok(jadx.server.command.join(" ").includes("jadx-mcp@1.4.1"))
+  const mitmproxy = resolveMcpCatalogEntry("mitmproxy-mcp")
+  assert.ok(mitmproxy.server.command.join(" ").includes("mitmproxy-mcp-rs@0.2.0"))
+  for (const id of ["ghidra-mcp", "frida-mcp", "jadx-mcp", "mitmproxy-mcp"]) {
+    const row = list.find((entry) => entry.id === id)
+    assert.ok(row, `missing catalog row ${id}`)
+    assert.equal(row.category, "reverse", `${id} should use the reverse category`)
+  }
   assert.throws(() => resolveMcpCatalogEntry("nope"), /Unknown MCP preset/)
 })
 
@@ -243,4 +261,5 @@ test("CLI tools --json reports detected tools", () => {
   assert.ok(tools.some((t) => t.name === "node" && t.available === true))
   assert.ok(tools.some((t) => t.name === "dsh" && t.category === "computer"))
   assert.ok(tools.some((t) => t.name === "semgrep" && t.category === "security"))
+  assert.ok(tools.some((t) => t.category === "reverse"))
 })

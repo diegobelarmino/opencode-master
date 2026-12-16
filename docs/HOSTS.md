@@ -16,13 +16,13 @@ desinstalar sem destruir o que já existe.
 | Instalação | `ocm install` | `ocm install --host cursor` | `ocm install --host codex` | `ocm install --host antigravity` |
 | Escopo global | `~/.config/opencode` | `~/.cursor` | `~/.codex` + `~/.agents/skills` | `~/.gemini/config` |
 | Escopo projeto | `.opencode/` + `opencode.jsonc` | `.cursor/` | `.codex/` + `.agents/skills/` + `AGENTS.md` | `.agents/` |
-| Agentes | 82 (`agents/*.md` V2) | 82 (`.cursor/agents/*.md`, `name`/`description`/`model`/`readonly`) | 82 (`.codex/agents/*.toml`, `name`/`description`/`developer_instructions`) | 82 (`.agents/agents/*.md`, `model: pro/flash`, `subagent`) |
-| Skills | 336 (perfil `core` oculta ECC via metadata) | só as visíveis do perfil (`core`=13, `minimal`=4, `full`=336) | idem Cursor | idem Cursor |
-| Comandos/slash | 109 em `.opencode/commands` | 109 em `.cursor/commands/*.md` | 109 como skills manuais `ocm-cmd-<id>` em `.agents/skills/` | 109 workflows em `.agents/workflows/*.md` |
+| Agentes | 92 (`agents/*.md` V2) | 92 (`.cursor/agents/*.md`, `name`/`description`/`model`/`readonly`) | 92 (`.codex/agents/*.toml`, `name`/`description`/`developer_instructions`) | 92 (`.agents/agents/*.md`, `model: pro/flash`, `subagent`) |
+| Skills | 386 (perfil `core` oculta via metadata) | só as visíveis do perfil (`core`=37, `minimal`=4, `full`=386) | idem Cursor | idem Cursor |
+| Comandos/slash | 122 em `.opencode/commands` | 122 em `.cursor/commands/*.md` | 122 como skills manuais `ocm-cmd-<id>` em `.agents/skills/` | 122 workflows em `.agents/workflows/*.md` |
 | Regras/instruções | `AGENTS.md` gerenciado + `opencode.jsonc` | `.cursor/rules/ocm.mdc` (`alwaysApply`) | `AGENTS.md` (projeto) / `~/.codex/AGENTS.md` (global) | `.agents/rules/ocm.md` (`trigger: always_on`) |
 | MCPs (`--mcp`) | `mcp.servers` no `opencode.jsonc` | `.cursor/mcp.json` (`mcpServers`) | `.codex/config.toml` (`[mcp_servers.*]`) | `.agents/mcp_config.json` (`mcpServers`) |
-| Plugins/hooks OCM (23 hooks, ferramentas `ocm_security_*`/`ocm_desktop_*`) | ✅ completo | ❌ não portado | ❌ não portado | ❌ não portado |
-| CLI `ocm` (secrets, memory, rules, mcp, tools, canvas...) | ✅ | ✅ (terminal) | ✅ (terminal) | ✅ (terminal) |
+| Plugins/hooks OCM (6 plugins: 23 hooks, `ocm_command`, `ocm_security_call`, ferramentas `ocm_security_*`/`ocm_desktop_*`/`ocm_re_*`, engine MultiDive) | ✅ completo | ❌ não portado | ❌ não portado | ❌ não portado |
+| CLI `ocm` (secrets, memory, rules, mcp, tools, canvas, security...) | ✅ | ✅ (terminal) | ✅ (terminal) | ✅ (terminal) |
 | Modelos/provider/`generate_image` | ✅ configurados pelo `ocm install` | configure no Cursor | configure no Codex | configure no Antigravity |
 
 ## Instalação rápida
@@ -47,8 +47,8 @@ npx opencode-master install --scope global --host antigravity --mcp n8n-mcp,ffmp
 
 Opções comuns entre hosts:
 
-- `--skills-profile minimal|core|full` (padrão `core`: instala só as skills OCM
-  visíveis nos hosts não-OpenCode; `full` instala as 336).
+- `--skills-profile minimal|core|full` (padrão `core`: instala só as 37 skills
+  OCM-origem visíveis nos hosts não-OpenCode; `full` instala as 386).
 - `--mcp id1,id2` — converte os presets do catálogo para o formato de MCP do
   host. Referências `{env:VAR}` não são escritas em texto puro; o servidor
   herda a variável do processo (Codex usa `env_vars = ["VAR"]`). Inicie o host
@@ -73,9 +73,24 @@ limitações específicas (plugins/hooks OpenCode-only etc.).
 
 - **Plugins/hooks e ferramentas nativas OpenCode não são portados** para
   Cursor/Codex/Antigravity: `ocm-hooks` (23 guardas), `ocm_security_*`,
-  `ocm_desktop_*` e o `generate_image` integrado continuam exclusivos do
-  OpenCode. Nesses hosts, use o CLI `ocm` para segurança/segredos e as MCPs do
-  catálogo (`--mcp`) para ferramentas externas.
+  `ocm_desktop_*`, `ocm_re_*`, `ocm_command`, `ocm_security_call`, o plugin
+  `multidive-security`/engine copiado pelo instalador e o `generate_image`
+  integrado continuam exclusivos do OpenCode. Nesses hosts, use o CLI `ocm`
+  (inclusive `ocm security operations|call`, com principal humano) e as MCPs do
+  catálogo (`--mcp`) para ferramentas externas; os agentes
+  `security-planner`/workers/validator/judge, `reverse-engineer`/`malware-analyst`,
+  `frontend-designer` e `vps-engineer`, os comandos `/security-audit`/`/reverse`/
+  `re-*`/`/frontend`/`/vps` e as skills correspondentes são instalados como
+  arquivos convertidos, mas sem as ferramentas de plugin do OpenCode
+  (`ocm_re_*`, `ocm_security_call`). QA de navegador/SSH e aprovações nesses
+  agentes dependem das ferramentas/permissões do host (por exemplo, shell ask
+  não tem o mesmo gate do OpenCode).
+- **MultiDive Security nos outros hosts:** o storage local
+  (`multidive-data/security`), o CLI `ocm security` e o engine são usados no
+  terminal com principal humano; a integração de agentes via
+  `ocm_security_call`, o gate humano fail-closed do plugin e o tool de scripts
+  ficam no OpenCode. Para auditorias MultiDive completas com agentes, use
+  OpenCode.
 - **Codex:** agentes são TOML em `.codex/agents`; a restrição read-only é
   instrução no prompt (o Codex não tem flag por agente equivalente). Comandos
   viram skills `ocm-cmd-<id>` em `.agents/skills`. MCP de projeto em

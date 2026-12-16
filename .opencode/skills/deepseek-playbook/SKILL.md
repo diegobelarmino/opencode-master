@@ -14,7 +14,7 @@ routing and prompting notes below are tuned for DeepSeek.
 | Role | Default preset (`opencode-go`) | Why |
 | --- | --- | --- |
 | `orchestrator`, `explorer`, `implementer`, `tdd-guide`, `test-runner`, `code-reviewer`, `security-reviewer`, `build-error-resolver`, `refactor-cleaner`, `doc-updater`, `computer-use`, `image-designer` | `opencode-go/deepseek-v4.1-flash` | Fast, strong tool use; V4.1-Flash-1214 is the Computer Use checkpoint |
-| `planner`, `architect`, `pentester`, `cross-reviewer` (+ ported `healthcare-reviewer`, `spec-miner`) | `opencode-go/deepseek-v4-pro` | Deeper reasoning for plans, architecture, security analysis, independent review |
+| `planner`, `architect`, `pentester`, `cross-reviewer`, `security-planner`, `security-validator`, `security-judge`, `frontend-designer`, `vps-engineer` (+ ported `healthcare-reviewer`, `spec-miner`) | `opencode-go/deepseek-v4-pro` | Deeper reasoning for plans, architecture, security analysis/planning/validation/judgment, frontend design, VPS production changes, independent review |
 
 > **Computer Use requires `DeepSeek-V4.1-Flash-1214` or later.** Official
 > DeepSeek API model id remains `deepseek-flash`. In OpenCode, configure the
@@ -46,8 +46,15 @@ session instead of pinning provider/model in frontmatter.
   before multi-file work. Update it when facts change.
 - **One job per subagent.** DeepSeek performs better on a bounded task with a
   clear definition of done than on an open-ended investigation.
-- **Parallel reads, serial writes.** Parallelize independent read-only
-  subagents; keep a single writer per file set.
+- **Parallel reads, disjoint-writer parallelism.** Parallelize independent
+  read-only subagents; writers may run in parallel only with disjoint file sets
+  (or isolated worktrees) and serialize only writers that share a file set —
+  never let two writers edit the same files concurrently.
+- **Parallel dispatch with DeepSeek.** Instruct the model to emit all
+  independent `subagent` calls in a single assistant turn, state explicit
+  batches, queues, and barriers, keep briefs atomic, and never poll or sleep on
+  background agents — continue non-overlapping work and collect results as they
+  report.
 - **Fresh context for reviews.** Reviewers must not see the author's
   reasoning; judge only the diff and surrounding code.
 - **Force evidence.** Require exact commands and outcomes. "Should pass" is not
@@ -135,7 +142,8 @@ provider-specific `body` field before relying on it.
 
 - [ ] Model chosen matches the role (deep for planning/architecture/security)
 - [ ] Brief is self-contained with verified paths and acceptance checks
-- [ ] Writer is single-owner per file set; reviews are fresh-context
+- [ ] Writer is single-owner per file set (disjoint writers may parallelize); reviews are fresh-context
+- [ ] Independent subagents were batched in one turn with explicit barriers and queues, without polling
 - [ ] Exact commands and results recorded
 - [ ] Guardrails respected and secrets never printed
 - [ ] Final answer in the user's language, concise and evidence-based

@@ -2,7 +2,7 @@
 
 ## 1. Install
 
-Requires Node.js **18.17+** and OpenCode 2.x for the full experience.
+Requires Node.js **22.5+** and OpenCode 2.x for the full experience.
 
 ```bash
 # Install globally for OpenCode (~/.config/opencode)

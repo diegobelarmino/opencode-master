@@ -9,6 +9,7 @@
  */
 import { execFile } from "node:child_process"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import dns from "node:dns/promises"
 import tls from "node:tls"
@@ -775,37 +776,132 @@ function platformCommandCandidates(name: string): string[] {
   return [name]
 }
 
-export async function detectTool(name: string): Promise<{ available: boolean; version?: string }> {
-  if (process.platform === "win32") {
-    try {
-      const probe = await execFileAsync("where", [name], { timeout: 5000, windowsHide: true })
-      if (!String(probe.stdout || "").trim()) return { available: false }
-    } catch {
-      return { available: false }
-    }
+function securityWindowsSystemRoot(): string {
+  return process.env.SystemRoot || process.env.windir || "C:\\Windows"
+}
+
+function securityWhereExecutable(): string {
+  const absolute = path.join(securityWindowsSystemRoot(), "System32", "where.exe")
+  try {
+    if (fs.statSync(absolute).isFile()) return absolute
+  } catch {
+    // fall back to PATH lookup
   }
-  const candidates = platformCommandCandidates(name)
-  for (const candidate of candidates) {
-    const needsShell = process.platform === "win32" && /\.(cmd|bat)$/i.test(candidate)
-    for (const args of [["--version"], ["-version"], ["version"]]) {
-      try {
-        const { stdout, stderr } = await execFileAsync(candidate, args, {
-          timeout: 5000,
-          windowsHide: true,
-          maxBuffer: 512 * 1024,
-          shell: needsShell,
-        })
-        const line = `${stdout}\n${stderr}`.trim().split(/\r?\n/)[0]?.trim()
-        return { available: true, version: line?.slice(0, 120) || "installed" }
-      } catch (error) {
-        const err = error as NodeJS.ErrnoException & { stdout?: string; stderr?: string; code?: unknown }
-        if (err.code === "ENOENT") break
-        const line = `${err.stdout || ""}\n${err.stderr || ""}`.trim().split(/\r?\n/)[0]?.trim()
-        if (line && !/is not recognized|n.o . reconhecido|not found/i.test(line)) {
-          return { available: true, version: line.slice(0, 120) }
-        }
+  return "where.exe"
+}
+
+function isPathInsideDirectory(root: string, candidate: string): boolean {
+  if (!root || !candidate) return false
+  const fold = (value: string) => (process.platform === "win32" ? value.toLowerCase() : value)
+  const resolvedRoot = fold(path.resolve(root))
+  const resolvedCandidate = fold(path.resolve(candidate))
+  if (resolvedCandidate === resolvedRoot) return true
+  const relative = path.relative(resolvedRoot, resolvedCandidate)
+  return relative !== "" && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)
+}
+
+function parseTrustedWhereOutput(output: string, cwd: string): string[] {
+  const projectRoot = path.resolve(cwd)
+  const processRoot = path.resolve(process.cwd())
+  const trusted: string[] = []
+  const seen = new Set<string>()
+  for (const rawLine of String(output || "").split(/\r?\n/)) {
+    const line = rawLine.trim().replace(/^"|"$/g, "")
+    if (!line || !path.isAbsolute(line)) continue
+    let stat: fs.Stats
+    try {
+      stat = fs.statSync(line)
+    } catch {
+      continue
+    }
+    if (!stat.isFile()) continue
+    if (isPathInsideDirectory(projectRoot, line)) continue
+    if (isPathInsideDirectory(processRoot, line)) continue
+    const key = process.platform === "win32" ? line.toLowerCase() : line
+    if (seen.has(key)) continue
+    seen.add(key)
+    trusted.push(line)
+  }
+  return trusted
+}
+
+async function runSecurityShellProbe(command: string, args: string[]) {
+  return execFileAsync(`"${command}"`, args, {
+    cwd: os.tmpdir(),
+    timeout: 5000,
+    windowsHide: true,
+    maxBuffer: 512 * 1024,
+    shell: true,
+  })
+}
+
+async function probeSecurityExecutable(executable: string): Promise<{ available: boolean; version?: string }> {
+  const needsShell = process.platform === "win32" && /\.(cmd|bat)$/i.test(executable)
+  for (const args of [["--version"], ["-version"], ["version"]]) {
+    try {
+      const { stdout, stderr } = needsShell
+        ? await runSecurityShellProbe(executable, args)
+        : await execFileAsync(executable, args, {
+            cwd: os.tmpdir(),
+            timeout: 5000,
+            windowsHide: true,
+            maxBuffer: 512 * 1024,
+          })
+      const line = `${stdout}\n${stderr}`.trim().split(/\r?\n/)[0]?.trim()
+      return { available: true, version: line?.slice(0, 120) || "installed" }
+    } catch (error) {
+      const err = error as NodeJS.ErrnoException & { stdout?: string; stderr?: string; code?: unknown }
+      if (err.code === "ENOENT") break
+      const line = `${err.stdout || ""}\n${err.stderr || ""}`.trim().split(/\r?\n/)[0]?.trim()
+      if (line && !/is not recognized|n.o . reconhecido|not found/i.test(line)) {
+        return { available: true, version: line.slice(0, 120) }
       }
     }
+  }
+  return { available: false }
+}
+
+export async function detectTool(
+  name: string,
+  options: { cwd?: string } = {},
+): Promise<{ available: boolean; version?: string }> {
+  const cwd = path.resolve(options.cwd || process.cwd())
+  try {
+    if (process.platform === "win32") {
+      const whereExe = securityWhereExecutable()
+      const resolvedPaths: string[] = []
+      const seen = new Set<string>()
+      for (const candidate of platformCommandCandidates(name)) {
+        let stdout = ""
+        try {
+          const probe = await execFileAsync(whereExe, [candidate], {
+            cwd: os.tmpdir(),
+            timeout: 5000,
+            windowsHide: true,
+          })
+          stdout = String(probe.stdout || "")
+        } catch {
+          continue
+        }
+        for (const trustedPath of parseTrustedWhereOutput(stdout, cwd)) {
+          const key = trustedPath.toLowerCase()
+          if (seen.has(key)) continue
+          seen.add(key)
+          resolvedPaths.push(trustedPath)
+        }
+      }
+      for (const executablePath of resolvedPaths) {
+        const result = await probeSecurityExecutable(executablePath)
+        if (result.available) return result
+      }
+      return { available: false }
+    }
+    for (const candidate of platformCommandCandidates(name)) {
+      const result = await probeSecurityExecutable(candidate)
+      if (result.available) return result
+    }
+  } catch {
+    // never throw on detection failures
   }
   return { available: false }
 }

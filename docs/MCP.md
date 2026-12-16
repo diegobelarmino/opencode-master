@@ -13,9 +13,10 @@ ocm mcp add dsh-cua,playwright        # adiciona e registra no manifesto
 ocm mcp add memory --disabled         # adiciona desabilitado (habilite editando ou --force)
 ocm mcp remove playwright             # restaura/remove só o que o OCM gerencia
 ocm install --mcp pentest-method      # instala o OCM e adiciona MCPs de uma vez
+ocm mcp add ghidra-mcp,frida-mcp      # presets opcionais de engenharia reversa
 ```
 
-## Catálogo
+## Catálogo (21 presets)
 
 | ID | Categoria | Pacote / comando | Observações |
 | --- | --- | --- | --- |
@@ -36,6 +37,10 @@ ocm install --mcp pentest-method      # instala o OCM e adiciona MCPs de uma vez
 | `ffmpeg-media` | media | `npx -y ffmpeg-skill@4.40.16 mcp` | MCP local de FFmpeg (cut/concat/convert/image-to-video/remove-silence); requer `ffmpeg`/`ffprobe` + Python 3.9+; `FFMPEG_SKILL_ROOTS` restringe diretórios |
 | `pentest-anything` | security | `npx -y pentest-anything@2.6.0 mcp` | Semgrep/Trivy/SQLMap/Nuclei com escopo no código; `PTA_ALLOW_AGENT_SCOPE=0` |
 | `pentest-method` | security | `npx -y @cyanheads/pentest-mcp-server@0.4.0` | Metodologia offline de pentest e análise de respostas |
+| `ghidra-mcp` | reverse | `npx -y @ghidra-mcp/cli@2.4.0` | Decompilação/análise headless do Ghidra em binários autorizados; requer Ghidra + Java (`GHIDRA_INSTALL_DIR`/support no PATH); servidor de terceiros |
+| `frida-mcp` | reverse | `npx -y frida-mcp@1.0.0` | Instrumentação dinâmica Frida (processos, módulos, hooks) em apps/dispositivos autorizados; requer runtime Frida e emulador/dispositivo de teste |
+| `jadx-mcp` | reverse | `npx -y jadx-mcp@1.4.1` | Decompilação/inspeção de DEX/APK/JAR Android autorizados (classes, métodos, manifest, recursos); requer JADX + Java |
+| `mitmproxy-mcp` | reverse | `npx -y mitmproxy-mcp-rs@0.2.0` | Inspeção/replay de tráfego HTTP(S) em alvos autorizados (flows, filtros, exportação); wrapper de terceiros que baixa binário na primeira execução |
 
 Versões fixadas para reprodutibilidade; para atualizar, edite o catálogo em
 `src/mcp-catalog.mjs` e rode os testes.
@@ -65,6 +70,17 @@ Versões fixadas para reprodutibilidade; para atualizar, edite o catálogo em
   projeto) para limitar leitura/escrita; preserve originais e valide com
   `ffprobe`/visão (skill `media-editing`).
 - Notion/Jira/Linear: guarde `NOTION_TOKEN`, `ATLASSIAN_EMAIL`/`ATLASSIAN_API_TOKEN` ou outras chaves no cofre do SO (`ocm secrets add ... --env VAR`) e inicie com `ocm secrets exec --all -- opencode`; o `linear` usa OAuth remoto do Linear. Nunca escreva tokens no `opencode.jsonc`.
+- Presets `reverse` (`ghidra-mcp`, `frida-mcp`, `jadx-mcp`, `mitmproxy-mcp`): servidores de terceiros fixados por versão; use somente em alvos próprios ou com autorização escrita e em cópias isoladas (`ocm_re_workspace`). Feche o escopo de instrumentação/tráfego (nunca intercepte tráfego de terceiros sem permissão), verifique periodicamente o pin e prefira as ferramentas estáticas (`ocm_re_triage`/`ocm_re_tools`) antes da análise dinâmica. Veja [`REVERSE-ENGINEERING.md`](REVERSE-ENGINEERING.md).
+- `playwright` (opcional) também é usado no QA visual do frontend
+  (`playwright-visual-qa` e captura para `ui-reference-replication`/
+  `scripts/visual-diff.mjs`); o script de diff resolve `playwright`/
+  `playwright-core` local do projeto e não instala navegadores. Veja
+  [`FRONTEND.md`](FRONTEND.md).
+- `mitmproxy-mcp` (opcional) é a via para captura HTTPS completa em audits
+  MultiDive autorizados; o proxy local embutido registra `CONNECT` apenas como
+  metadado e não faz interceptação TLS. Veja
+  [`MULTIDIVE-SECURITY.md`](MULTIDIVE-SECURITY.md). Nenhum preset novo foi
+  adicionado: o catálogo permanece com 21 presets.
 - Exemplos de config em `examples/opencode.mcp-computer-use.jsonc`,
   `examples/opencode.mcp-security.jsonc` e
   `examples/opencode.mcp-automation-media.jsonc`.

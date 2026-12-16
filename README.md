@@ -5,45 +5,57 @@
 Sistema completo de multiagentes para **OpenCode 2**, afinado para
 **DeepSeek V4.1** — incluindo **Computer Use**, **geração de imagens
 orientada ao projeto** (Gemini 3 / qualquer API de imagem conectada), **edição
-de mídia** (ffmpeg/ImageMagick), **automação n8n** (API + MCP), **kit de
-segurança/pentest** e **MCPs curados** — funcionando com qualquer provedor/LLM
-do OpenCode (DeepSeek oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama,
-Anthropic, OpenAI...).
+de mídia** (ffmpeg/ImageMagick), **automação n8n** (API + MCP), **engenharia
+reversa autorizada** (binários, mobile, firmware, protocolos e malware
+defensivo), **MultiDive Security** (auditoria autorizada local com dois grafos,
+workers e evidências), **frontend/UI** (Web, responsive, iOS, Android, React
+Native/Expo, Flutter), **VPS de produção**, **kit de segurança/pentest** e
+**MCPs curados** — funcionando com qualquer provedor/LLM do OpenCode
+(DeepSeek oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama, Anthropic,
+OpenAI...).
 
-> **Catálogo completo e curado:** **82 agentes, 336 skills, 109 comandos e
-> 4 plugins** em formato nativo do OpenCode 2, cobrindo revisão por linguagem,
-> testes, banco de dados, segurança, performance, documentação e automação.
+> **Catálogo completo e curado:** **92 agentes, 386 skills, 122 comandos e
+> 6 plugins** em formato nativo do OpenCode 2, cobrindo revisão por linguagem,
+> testes, banco de dados, segurança, engenharia reversa, frontend/UI, VPS,
+> performance, documentação e automação. O perfil `core` anuncia **37 skills**
+> (OCM-origem visíveis) e mantém as outras **349** ocultas/carregáveis via
+> `@skill-id` ou perfil `full`.
 > Inclui **23 guardrails de hooks** com regras configuráveis (`ocm-hooks`),
 > **22 pacotes de regras opcionais**, **perfis de contexto**
 > (core/minimal/full), **memória persistente** com vaults de sessões e
 > instintos, **MCP de memória** próprio (`ocm-memory`), **canvases locais** de
 > planejamento e UI, **inspeção do banco de sessões** do OpenCode,
-> **orquestração com worktrees** nativas do Git e **cofre de credenciais** do
+> **orquestração com worktrees** nativas do Git, **MultiDive Security** local
+> (sem Postgres, Docker ou backend separado) e **cofre de credenciais** do
 > sistema operacional (`ocm secrets`). A matriz de cobertura do catálogo está
 > em [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md).
 
 > **Orquestrador + especialistas:** o agente principal (`orchestrator`) planeja,
-> delega para subagentes especializados com contexto limpo e verifica o resultado
-> com evidência antes de responder.
+> delega para subagentes especializados com contexto limpo em lotes paralelos e
+> filas, e verifica o resultado com evidência antes de responder.
 
 ```text
 plan → delegate → implement/test → review + security → verify → report
+                                   ├─ security team (MultiDive: planner/recon/code/web/validator/judge)
+                                   ├─ frontend-designer (Web/responsive/iOS/Android/RN/Flutter)
+                                   ├─ vps-engineer (VPS Linux autorizado)
                                    ├─ computer-use (desktop/browser)
-                                   └─ pentester (authorized security testing)
+                                   ├─ pentester (authorized security testing)
+                                   └─ reverse-engineer / malware-analyst (authorized RE)
 ```
 
 ## O que vem incluído
 
 | Componente | Quantidade | Conteúdo |
 | --- | ---: | --- |
-| Agentes | 82 | `orchestrator` + 81 especialistas, incluindo `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`, revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup` e `performance-optimizer` |
-| Comandos | 109 | Fluxos prontos de planejamento, revisão, segurança e entrega (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
-| Skills | 336 | Biblioteca de conhecimento com arquivos de apoio; o perfil `core` anuncia 13 skills principais e mantém as demais carregáveis sob demanda via `@skill-id` |
-| Plugins V2 | 4 | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (23 guardas/avisos + hookify) |
-| Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm secrets`, `ocm worktree`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm doctor`, `ocm tools` |
+| Agentes | 92 | `orchestrator` + 91 especialistas, incluindo a equipe MultiDive Security (`security-planner`, `security-recon-worker`, `security-code-worker`, `security-web-worker`, `security-validator`, `security-judge`), `frontend-designer`, `vps-engineer`, `pentester`, `reverse-engineer`, `malware-analyst`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`, revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup` e `performance-optimizer` |
+| Comandos | 122 | Fluxos prontos de planejamento, revisão, segurança, engenharia reversa, frontend, VPS e entrega (`/security-audit`, `/frontend`, `/vps`, `/security-scan`, `/reverse`, `/re-static`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
+| Skills | 386 | Biblioteca de conhecimento com arquivos de apoio; o perfil `core` anuncia 37 skills principais e mantém as outras 349 carregáveis sob demanda via `@skill-id`; inclui 30 skills originais de frontend/UI |
+| Plugins V2 | 6 | `ocm` (git summary + `ocm_command` + lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-re` (3 ferramentas de engenharia reversa), `ocm-hooks` (23 guardas/avisos + hookify), `multidive-security` (`ocm_security_call` sobre o engine local) |
+| Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm secrets`, `ocm worktree`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm security`, `ocm doctor`, `ocm tools` |
 | Canvas/MCP extra | 3 | Plan Canvas e UI Canvas locais (`ocm canvas plan\|ui`); presets MCP `ocm-memory`, `firecrawl`, `exa`, `jira`, `linear`, `notion` |
 | Rules packs | 22 | `common`, `typescript`, `python`, `react`, `golang`, `rust`, `java`, ... opcionais via `ocm rules add` |
-| MCPs curados | 17 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `jira`, `linear`, `notion`, `pentest-anything`, `pentest-method` |
+| MCPs curados | 21 | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `jira`, `linear`, `notion`, `pentest-anything`, `pentest-method`, `ghidra-mcp`, `frida-mcp`, `jadx-mcp`, `mitmproxy-mcp` (nenhum preset novo; `playwright` opcional para QA visual, `mitmproxy-mcp` opcional para TLS em audits) |
 | CLI | 1 | `ocm` — install, doctor, uninstall, mcp, tools, list, models |
 
 Tudo é **nativo do OpenCode 2**: agentes em Markdown com frontmatter V2
@@ -53,10 +65,11 @@ plugins V2 (`Plugin.define`).
 ## Hospedagens suportadas
 
 O **OpenCode 2** é o host principal (todos os recursos: agentes, skills,
-comandos, plugins/hooks, ferramentas de segurança/desktop, modelos e
-`generate_image`). Cursor, Codex e Antigravity recebem instalação nativa por
-adaptador, com regras, agentes, skills, comandos e MCPs convertidos para o
-formato de cada um:
+comandos, plugins/hooks, incluindo o plugin `multidive-security` e o engine
+`security-engine/`, ferramentas de segurança/engenharia reversa/desktop,
+modelos e `generate_image`). Cursor, Codex e Antigravity recebem instalação
+nativa por adaptador, com regras, agentes (92), skills visíveis do perfil,
+comandos (122) e MCPs convertidos para o formato de cada um:
 
 ```bash
 ocm install --scope project --host cursor       # .cursor/ (rules, agents, skills, commands, mcp.json)
@@ -66,8 +79,9 @@ ocm install --scope project --host opencode     # padrão (completo)
 ocm doctor --host cursor --scope project        # verificação por host
 ```
 
-Matriz completa, caminhos globais, MCPs e limitações (plugins/hooks e
-ferramentas OpenCode-only não são portados; modelos são configurados em cada
+Matriz completa, caminhos globais, MCPs e limitações (plugins/hooks, incluindo
+`multidive-security`, e ferramentas OpenCode-only não são portados; o CLI
+`ocm security` continua humano no terminal; modelos são configurados em cada
 host): [`docs/HOSTS.md`](docs/HOSTS.md).
 
 ## Requisitos
@@ -81,43 +95,99 @@ Opcionais (detectados por `ocm tools` e `ocm doctor`):
 - **DeepSeek Harness** (`dsh`) para o MCP oficial `dsh-cua` de Computer Use
 - CLIs de segurança (`semgrep`, `gitleaks`, `trivy`, `nmap`, `nuclei`, `ffuf`,
   `sqlmap`, `nikto`, `osv-scanner`...) e `docker`/`gh`/`python`/`uvx`
+- CLIs de engenharia reversa (`java`/JDK 17+, Ghidra `analyzeHeadless`,
+  `rizin`/`radare2`, `objdump`/`readelf`/`strings`/`file`, `gdb`/`lldb`,
+  `x64dbg`/`windbg`, `frida`, `jadx`/`apktool`, `binwalk`/`unblob`,
+  `yara`/`capa`, `tshark`/`mitmproxy`, `qemu-system-x86_64`, `upx`,
+  `ilspycmd`/`dotnet`, `wasm2wat`...) — veja [`docs/REVERSE-ENGINEERING.md`](docs/REVERSE-ENGINEERING.md)
+- `playwright`/`playwright-core` local do projeto (opcional) para captura e
+  pixel-diff do frontend — veja [`docs/FRONTEND.md`](docs/FRONTEND.md)
+- Acesso SSH por chave (opcional) para o fluxo VPS — veja [`docs/VPS.md`](docs/VPS.md);
+  o MultiDive Security engine não exige Postgres, Docker nem dependências externas
 
 ## Instalação
 
-### 0. Setup guiado (recomendado para a primeira vez)
+### Instalação em 3 passos
+
+Escolha como rodar:
+
+**Opção A — recomendado para ter `ocm` no terminal (instalação global):**
 
 ```bash
-npx opencode-master setup
+npm install -g opencode-master
+ocm setup
 ```
 
-O wizard pergunta escopo (global/projeto), provedor, modelo de imagem, MCPs
-curados e perfil de skills — Enter aceita o padrão em cada passo — e instala
-em seguida. Com `ocm setup --detect`, ele lê os manifestos do projeto
-(package.json, pyproject, go.mod, Dockerfile…) e já sugere rules packs e
-MCPs coerentes com a sua stack; `ocm detect` mostra essa análise sem
-instalar nada, e `ocm demo` entrega a primeira vitória em 60 segundos:
-detecção, comando exato de setup e a primeira tarefa para delegar. Em
-scripts/CI, `ocm setup --yes` usa os padrões sem prompts.
-Depois, `ocm doctor --ping` verifica a instalação **e** testa se o endpoint
-do provedor responde com a sua chave; `ocm update` compara com o npm e
-reinstala preservando escopo e provedor (`--check` só reporta).
+O pacote já expõe os bins `ocm` e `opencode-master`; também funciona com
+`pnpm add -g opencode-master` ou `bun add -g opencode-master`. Com o CLI
+global, use `ocm setup`, `ocm doctor --ping` e `ocm update --check`.
 
-Escolha **um** caminho manual:
+**Opção B — sem instalação global (npx):**
+
+```bash
+npx -y opencode-master@latest setup
+```
+
+Roda na hora, mas **não** adiciona `ocm` ao PATH; use a Opção A se quiser o
+comando curto em qualquer terminal. Com npx, verifique com
+`npx -y opencode-master@latest doctor --ping` e atualize com
+`npx -y opencode-master@latest update`.
+
+1. **Rode o assistente** (requer Node.js 22.5+): use um dos comandos acima.
+2. **Responda o wizard** — Enter aceita o padrão em cada pergunta; `Ctrl+C` ou
+   responder `n` cancela sem instalar nada.
+3. **Abra o OpenCode** no seu projeto e peça `/orchestrate <tarefa>` (ou
+   `/plan <tarefa>`). Para conferir a instalação e o provedor:
+
+   ```bash
+   ocm doctor --ping                            # CLI global (Opção A)
+   npx -y opencode-master@latest doctor --ping  # via npx (Opção B)
+   ```
+
+O wizard é guiado e usa estes padrões:
+
+| Pergunta | Padrão | Opções |
+| --- | --- | --- |
+| Escopo | global (`~/.config/opencode`) | global (todos os projetos) ou projeto (`.opencode/`) |
+| Provedor | `opencode-go` | DeepSeek, OpenCode Go/Free, gateway OpenAI-compatível, Ollama, Anthropic, OpenAI |
+| Modelo de imagem | `google/gemini-3-pro-image` | Gemini 3 Pro/Flash, GPT Image 2, Grok Imagine ou nenhum |
+| MCPs | nenhum | presets curados (Context7, Playwright, Sequential Thinking...) |
+| Perfil de skills | `core` | `minimal`, `core` ou `full` |
+
+O instalador faz merge seguro do `opencode.jsonc`, preserva comentários e
+chaves existentes e mantém um manifesto para rollback. A saída padrão é
+compacta (mostra config, `AGENTS.md`, conflitos e o resumo); use `--verbose`
+para listar cada arquivo e `--dry-run` para ver o plano sem escrever.
+
+### Instalação não interativa (CI/scripts)
+
+```bash
+npx -y opencode-master@latest setup --yes --detect --scope project
+```
+
+`--yes` aceita os padrões (também usado automaticamente sem TTY), `--detect`
+lê os manifestos do projeto e ajusta escopo e MCPs sugeridos, e `--scope`
+define global ou projeto. `ocm detect` mostra a análise sem instalar nada e
+`ocm demo` entrega a primeira vitória em 60 segundos: detecção, comando exato
+de setup e a primeira tarefa para delegar. Depois, `ocm doctor --ping` valida a
+instalação **e** testa se o endpoint do provedor responde com a sua chave;
+`ocm update` compara com o npm e reinstala preservando escopo e provedor
+(`--check` só reporta).
 
 ### 1. Via npx (pacote publicado)
 
 ```bash
 # Global (~/.config/opencode) — vale para todos os projetos
-npx opencode-master install
+npx -y opencode-master@latest install
 
 # Local no projeto atual (.opencode/ + opencode.jsonc + bloco no AGENTS.md)
-npx opencode-master install --scope project
+npx -y opencode-master@latest install --scope project
 
 # Já adicionando MCPs curados
-npx opencode-master install --mcp dsh-cua,playwright,pentest-method
+npx -y opencode-master@latest install --mcp dsh-cua,playwright,pentest-method
 
 # Escolhendo o modelo de imagem (padrão: google/gemini-3-pro-image)
-npx opencode-master install --image-model google/gemini-3-pro-image
+npx -y opencode-master@latest install --image-model google/gemini-3-pro-image
 ```
 
 ### 2. A partir do código
@@ -134,10 +204,10 @@ O instalador é **não destrutivo**:
 
 - Faz merge seguro no `opencode.jsonc` preservando comentários e outras chaves
   (`mcp`, `permissions`, etc.) via `jsonc-parser`; guarda os valores anteriores
-  para restaurar no `uninstall`.
+  no manifesto para restaurar no `uninstall`.
 - Não sobrescreve arquivos que já existem e não pertencem ao OCM (use `--force`).
 - No escopo `project`, adiciona um bloco gerenciado no `AGENTS.md`.
-- `--dry-run` mostra o plano sem escrever nada.
+- `--dry-run` mostra o plano sem escrever nada e `--verbose` lista cada arquivo.
 
 ### 3. Provedor e modelo
 
@@ -146,22 +216,22 @@ O padrão é **`opencode-go/deepseek-v4.1-flash`** para a maioria dos agentes e
 
 ```bash
 # Padrão (OpenCode Go — use /models no OpenCode se necessário)
-npx opencode-master install
+npx -y opencode-master@latest install
 
 # API oficial DeepSeek (DEEPSEEK_API_KEY)
-npx opencode-master install --provider deepseek
+npx -y opencode-master@latest install --provider deepseek
 
 # Gateway OpenAI-compatível (OpenRouter, LiteLLM, vLLM...)
-npx opencode-master install --provider openai-compatible \
+npx -y opencode-master@latest install --provider openai-compatible \
   --provider-id gateway --base-url https://gateway.example.com/v1 \
   --api-key-env GATEWAY_API_KEY \
   --model gateway/deepseek-v4.1 --model-id deepseek-v4.1
 
 # Ollama local
-npx opencode-master install --provider ollama --model ollama/qwen3-coder
+npx -y opencode-master@latest install --provider ollama --model ollama/qwen3-coder
 
 # Qualquer outro LLM, sem fixar modelo nos agentes (herdam o da sessão)
-npx opencode-master install --inherit-model
+npx -y opencode-master@latest install --inherit-model
 ```
 
 | Preset | Modelo padrão (standard) | Modelo "deep" | Env |
@@ -176,6 +246,37 @@ npx opencode-master install --inherit-model
 
 Mais detalhes em [`docs/PROVIDERS.md`](docs/PROVIDERS.md) e [`examples/`](examples/).
 
+### Atualizar, reverter e desinstalar
+
+```bash
+# CLI global (Opção A)
+ocm update --check
+ocm update
+ocm uninstall --dry-run
+ocm uninstall
+
+# Via npx (Opção B)
+npx -y opencode-master@latest update --check   # só compara com o npm
+npx -y opencode-master@latest update           # reinstala preservando escopo e provedor
+npx -y opencode-master@latest uninstall --dry-run
+npx -y opencode-master@latest uninstall
+```
+
+`update` reexecuta o instalador mantendo escopo e provedor. `uninstall` remove
+apenas o que o OCM instalou e restaura o `opencode.jsonc` anterior pelo
+manifesto (arquivos modificados por você são mantidos, a menos que use
+`--force`). O instalador é não destrutivo: teste sempre primeiro com
+`--dry-run` e mantenha o manifesto para rollback.
+
+### Solução de problemas
+
+- **Node.js**: o OCM exige **Node.js 22.5+**; instale o Node.js 22 LTS e rode o comando novamente.
+- **`npx` usando cache antigo**: use `npx -y opencode-master@latest setup` (o `@latest` evita versões antigas em cache).
+- **Conflitos com arquivos existentes**: veja o plano com `--dry-run` e use `--force` apenas conscientemente para sobrescrever arquivos que não são do OCM.
+- **Comandos ou agentes não aparecem**: reinicie ou recarregue o OpenCode após instalar e confirme com `ocm doctor`.
+- **Provedor sem autenticação**: conecte com `/connect` no OpenCode ou defina a variável de ambiente do provedor (ex.: `DEEPSEEK_API_KEY`).
+- **Windows**: os mesmos comandos funcionam no PowerShell.
+
 ## Usando no OpenCode
 
 ```text
@@ -186,16 +287,39 @@ Mais detalhes em [`docs/PROVIDERS.md`](docs/PROVIDERS.md) e [`examples/`](exampl
 /security
 /verify
 /pentest Avaliar a API local em http://localhost:3000 com escopo autorizado
+/security-audit Auditoria MultiDive autorizada em staging.example.com (escopo e janela confirmados)
+/reverse Analisar o binário autorizado ./build/app (escopo e workspace isolado)
+/re-static Fazer triagem estática de ./samples/service.elf com evidências
 /computer Abrir o Bloco de Notas e escrever "oi"
+/frontend Criar a tela de checkout responsiva (mobile + desktop) com estados de loading/erro/vazio
+/vps Auditar o host staging.example.com (somente leitura, chave deploy_staging)
 ```
 
 O agente padrão (`default_agent`) é o `orchestrator`. Ele **não edita arquivos
 diretamente**: toda mudança vai para um especialista de escrita, e depois passa
 por verificação (`test-runner`) e revisão (`code-reviewer` / `security-reviewer`).
 
-> As tabelas abaixo destacam o **núcleo OCM**. O catálogo completo (82 agentes,
-> 109 comandos, 336 skills) fica disponível via `ocm list` e em
-> `.opencode/agents/`, `.opencode/commands/` e `.opencode/skills/`.
+**Lotes paralelos e filas:** o orquestrador dispara lotes paralelos de leitura e
+revisão (subagentes read-only independentes) e faz fan-in dos relatórios.
+Especialistas de escrita rodam em paralelo somente em conjuntos de arquivos
+disjuntos ou worktrees separadas; quando compartilham arquivos, serializam por
+conjunto e passam por integração/verificação depois. Filas dedicadas:
+`intents.jsonl` no MultiDive (workers fazem claim apenas das intents da própria
+role) e `ocm worktree plan` para materializar `task.md`/`handoff.md`/`status.md`
+por worker; o orquestrador não faz claim de intents pelos workers.
+
+Qualquer comando `/` pode ser listado ou acionado pelo próprio agente com a
+ferramenta `ocm_command` (sem `command` lista todos; com `command` + `arguments`
+enfileira o comando na sessão atual). O orquestrador/primary pode acionar
+qualquer comando `/` registrado; subagentes read-only só podem acionar
+comandos cujo alvo é o próprio agente. Ela só enfileira comandos `/`
+registrados — nunca executa shell; comandos shell exigem aprovação via shell
+tool.
+
+> As tabelas abaixo destacam o **núcleo OCM** e os fluxos de produto. O
+> catálogo completo (92 agentes, 122 comandos, 386 skills) fica disponível via
+> `ocm list` e em `.opencode/agents/`, `.opencode/commands/` e
+> `.opencode/skills/`.
 
 ### Agentes do núcleo OCM
 
@@ -219,6 +343,16 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `cross-reviewer` | subagent | pro | leitura, sem shell/edição | Segunda opinião independente em contexto novo (aponte o `model` para outro provedor para revisão cross-provider) |
 | `automation-engineer` | subagent | flash | edição + shell | Integrações via n8n: workflows, webhooks, API `/api/v1`, validação com `n8n-mcp` e boas práticas de idempotência/segurança |
 | `media-editor` | subagent | flash | edição + shell | Editar/processar imagens, vídeo e áudio com ffmpeg, ImageMagick, sharp/Pillow e `ffmpeg-media`, preservando originais e verificando com visão |
+| `reverse-engineer` | subagent | pro | leitura, sem edição; shell pede aprovação | Engenharia reversa autorizada (binários, mobile, firmware, protocolos, formatos, bytecode) com escopo, cópia isolada e evidências |
+| `malware-analyst` | subagent | pro | leitura, sem edição; shell pede aprovação | Análise defensiva de malware/arquivos suspeitos em laboratório isolado, IOCs e relatório MITRE |
+| `security-planner` | subagent | pro | leitura, sem edição; sem shell | MultiDive: decompõe objetivos em metas testáveis, planeja intents e replaneja com base no snapshot |
+| `security-recon-worker` | subagent | flash | leitura, sem edição; shell pede aprovação | MultiDive: claims `recon`, descoberta/fingerprint no escopo, registra assets/fatos/tráfego/evidência |
+| `security-code-worker` | subagent | flash | leitura, sem edição; shell pede aprovação | MultiDive: claims `code`, análise local read-only de código/config/artefatos |
+| `security-web-worker` | subagent | flash | leitura, sem edição; shell pede aprovação | MultiDive: claims `web`, checagens HTTP/API seguras, tráfego redigido e findings vinculados |
+| `security-validator` | subagent | pro | leitura, sem edição; shell pede aprovação | MultiDive: claims `validation`, verifica/descarta achados e retesta correções (verificador ≠ repórter) |
+| `security-judge` | subagent | pro | leitura, sem edição; sem shell | MultiDive: gate final de metas/evidência/retestes, finaliza audit e gera relatório |
+| `frontend-designer` | subagent | pro | edição + shell (escopo do projeto) | Web e responsive/adaptive, iOS, Android, React Native/Expo e Flutter: design, implementação, motion, acessibilidade e QA visual |
+| `vps-engineer` | subagent | pro | edição local escopada; shell/SSH pede aprovação | VPS Linux autorizado: auditoria, hardening/anti-lockout, provisionamento, proxy/TLS, containers, backups e monitoramento |
 
 ### Comandos
 
@@ -235,10 +369,23 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `/refactor-clean` | `refactor-cleaner` | Limpeza de código morto/duplicação |
 | `/update-docs` | `doc-updater` | Sincroniza documentação com o código |
 | `/pentest` | `pentester` | Avaliação de segurança autorizada (local → recon → achados → remediação) |
+| `/security-audit` | `orchestrator` | Auditoria MultiDive autorizada: escopo, planner, workers recon/code/web, validação, judge e relatório (aprovação humana para ações sensíveis) |
+| `/frontend` | `frontend-designer` | Design/engenharia frontend e QA visual em Web/responsive, iOS, Android, React Native/Expo ou Flutter |
 | `/computer` | `computer-use` | Tarefa em app de desktop com loop observar → agir → verificar |
 | `/image` | `image-designer` | Analisa o projeto, gera a imagem, otimiza, coloca no caminho certo e integra no código |
 | `/n8n` | `automation-engineer` | Desenha, valida, implementa ou depura workflow n8n / integração de API |
 | `/media` | `media-editor` | Edita, converte, otimiza ou processa imagens, vídeo e áudio localmente |
+| `/reverse` | `reverse-engineer` | Entrada de engenharia reversa autorizada: escopo, workspace isolado, triagem e roteamento |
+| `/re-static` | `reverse-engineer` | Análise estática autorizada: formato, arquitetura, seções, imports, strings, entropia e decompilação direcionada |
+| `/re-dynamic` | `reverse-engineer` | Análise dinâmica/depuração em sandbox/VM isolada aprovada (snapshots, tracing, Frida, emulação) |
+| `/re-mobile` | `reverse-engineer` | Engenharia reversa autorizada de apps Android/iOS (jadx, apktool, Frida, IPA tooling) |
+| `/re-managed` | `reverse-engineer` | Bytecode e código gerenciado (.NET/IL, JVM/Kotlin, Python, Lua, WASM, JS/Hermes, Electron asar) |
+| `/re-firmware` | `reverse-engineer` | Extração e análise autorizada de firmware/IoT (binwalk/unblob, arquivos, bootloader, QEMU) |
+| `/re-malware` | `malware-analyst` | Triagem e análise defensiva de amostra suspeita em laboratório isolado (estática primeiro, IOCs, MITRE) |
+| `/re-protocol` | `reverse-engineer` | Reversão autorizada de protocolos e tráfego (pcap/tshark, mitmproxy, framing, schema, replay seguro) |
+| `/re-patch` | `reverse-engineer` | Reconstrução de formato, patch, hooking ou reimplementação para interoperabilidade (Kaitai, LIEF, Capstone, Frida) |
+| `/re-report` | `reverse-engineer` | Consolida evidências em relatório estruturado com tags `seen`/`inferred`/`unknown`, hashes, offsets, redação e handoff |
+| `/vps` | `vps-engineer` | Auditoria, hardening, provisionamento ou deploy de VPS Linux autorizado com SSH/firewall, TLS, containers, backups e monitoramento |
 
 ### Skills
 
@@ -257,6 +404,37 @@ por verificação (`test-runner`) e revisão (`code-reviewer` / `security-review
 | `n8n-automation` | Integrações com n8n: REST API `/api/v1`, webhooks, JSON de workflow, `n8n-mcp`, segredos, retries, idempotência e troubleshooting |
 | `media-editing` | Edição local de mídia existente: ffmpeg, ImageMagick, sharp/Pillow, `ffmpeg-media`, receitas de vídeo/imagem/áudio, QA visual e segurança |
 | `secrets-vault` | Cofre de credenciais do SO (`ocm secrets`): metadados de finalidade/origem/env, `exec` sem imprimir segredo, injeção `{env:...}` nos MCPs |
+| `reverse-engineering-workflow` | Skill principal de engenharia reversa autorizada: escopo, isolamento, inventário, níveis de evidência, handoff, relatório e roteamento (`references/report-template.md`, `references/authorization-checklist.md`) |
+| `reverse-engineering-toolchain` | Seleção e instalação de ferramentas de RE por domínio, com isolamento de laboratório, licenças e higiene de ambiente |
+| `binary-static-analysis` | Análise estática read-only de PE/ELF/Mach-O/firmware: triagem, packers/runtimes, seções, imports, strings, disassembly/decompilação com VA e offset |
+| `binary-dynamic-analysis` | Análise dinâmica autorizada em sandbox/VM/emulador: snapshots, isolamento de rede, debugger, tracing, Frida, QEMU/Unicorn e rollback |
+| `binary-format-reconstruction` | Reconstrução de formatos proprietários a partir de amostras autorizadas, parsers com bounds-checking, Kaitai Struct e testes diferenciais |
+| `binary-patching-reimplementation` | Planejamento e patch verificado (LIEF/hex/Keystone/Capstone), hooks Frida e reimplementação com paridade; sem bypass de DRM/licença |
+| `mobile-reverse-engineering` | Análise estática-first autorizada de Android/iOS (APK/AAB/IPA, nativas, Flutter/RN/Unity); referências `android.md`/`ios.md` |
+| `managed-and-bytecode-re` | Análise autorizada de .NET/JVM/Python/Lua/WASM/JS/Electron asar com cópias isoladas e decompilação baseada em evidência |
+| `firmware-reverse-engineering` | Aquisição e análise autorizada de firmware/IoT: extração, filesystems, bootloader/init, toolchain cruzada e emulação isolada |
+| `malware-analysis` | Triagem/análise defensiva e autorizada em laboratório isolado: CAPA/YARA/ClamAV/DIE, observação em sandbox, IOCs defanged e ATT&CK |
+| `protocol-reverse-engineering` | Reversão autorizada de protocolos/tráfego: captura, correlação com estático, framing/TLV/endianness, harness limitado e schema |
+| `crypto-obfuscation-identification` | Identificação de criptografia, encoding, ofuscação, packers e protetores em amostras autorizadas, sem circumvenção ilegítima |
+| `leanrea` | Inspeção local com CLI para perguntas focadas de software distribuído (PE, Electron, formatos, SQLite, bundles JS), separando evidência de inferência |
+| `multidive-security-engine` | Engine MultiDive local: dois grafos, ciclo planner/workers/validator/judge, operações `security.*`, `ocm_security_call`/`ocm security`, storage JSONL e budgets (sem Postgres/Docker) |
+| `security-audit-scope-guard` | Escopo/autorização, bloqueio de metadata, guardas de shell/HTTP, aprovação humana exclusiva, budgets, PoC segura e condições de parada |
+| `security-traffic-evidence` | Captura/redação de tráfego, caps/hashes, papéis de tráfego, vínculo e verificação de evidência, validação/reteste e PoE |
+| `frontend-design-engineering` | Skill guarda-chuva de frontend: análise do projeto, direção/tokens, craft, motion, responsividade, acessibilidade, QA e handoff |
+| `responsive-and-adaptive-design` | Obrigatória para UI: mobile-first, container queries, tipografia fluida, grids, overflow, imagens responsivas, safe areas e matriz de testes |
+| `playwright-visual-qa` | QA visual/funcional com Playwright MCP/CLI: viewports, estados, teclado/foco, reduced motion, console/network e screenshots |
+| `ui-reference-replication` | Replicação de referência visual (usuário ou IA) com `scripts/visual-diff.mjs`, métricas de diff e relatório de desvios |
+| `vps-production-hardening` | Hardening autorizado de VPS: inventário, backups, updates, SSH por chave com anti-lockout, firewall, fail2ban, sysctl, auditd/AIDE |
+| `vps-provisioning` | Provisionamento fim a fim: firewall do provedor, bootstrap, usuário deploy/chave, layout, DNS/TLS, deploy, migrations, rollback e verificação |
+| `vps-reverse-proxy-tls` | Nginx/Traefik/Caddy, server blocks/WebSocket/headers, rate limits, certbot/ACME, TLS hardening e validação |
+| `vps-process-and-containers` | PM2 vs systemd vs Docker Compose, ecosystem/unidades hardened, Docker Engine, compose de produção, validação e updates |
+| `vps-operations-backup-monitoring` | Backups 3-2-1, restic/borg/rsync, offsite criptografado, restore drills, uptime/TLS/disco, logs e runbooks |
+
+As 30 skills originais de UI/frontend (incluindo craft, motion, motion
+review/audit, gestos, formulários, navegação, feedback, data views, shadcn/Tailwind,
+iOS/SwiftUI, Android/Compose, React Native/Expo e Flutter) estão detalhadas em
+[`docs/FRONTEND.md`](docs/FRONTEND.md). As 5 skills VPS estão em
+[`docs/VPS.md`](docs/VPS.md).
 
 ## Computer Use (DeepSeek V4.1-Flash-1214)
 
@@ -361,18 +539,20 @@ ocm rules remove typescript
 
 O `ocm uninstall` remove os blocos de rules junto com os demais blocos do OCM.
 
-### Perfis de contexto das 336 skills
+### Perfis de contexto das 386 skills
 
-Por padrão o OCM instala com perfil **`core`**: as 13 skills OCM ficam
-auto-anunciadas e as demais skills ficam fora do anúncio automático
-automático (continuam instaladas e carregáveis via `@skill-id` ou pela tool
-`skill`), evitando milhares de tokens por requisição.
+Por padrão o OCM instala com perfil **`core`**: as 37 skills OCM-origem visíveis
+(26 anteriores + 3 MultiDive Security + 5 VPS + 3 de entrada do frontend) ficam
+auto-anunciadas e as 349 restantes (skills ECC portadas + 27 skills de
+frontend/UI não-core) ficam fora do anúncio automático (continuam instaladas e
+carregáveis via `@skill-id` ou pela tool `skill`), evitando milhares de tokens
+por requisição.
 
 ```bash
 ocm skills list                      # visíveis/ocultas por origem
-ocm skills profile core              # padrão: 13 visíveis, demais sob demanda
+ocm skills profile core              # padrão: 37 visíveis, demais sob demanda
 ocm skills profile minimal           # só 4 essenciais visíveis
-ocm skills profile full              # todas as 336 visíveis
+ocm skills profile full              # todas as 386 visíveis
 ocm skills enable accessibility      # tornar uma skill visível
 ocm skills disable tdd-workflow      # ocultar uma skill específica
 ocm install --skills-profile full    # escolher o perfil já na instalação
@@ -534,7 +714,7 @@ Estados de ciclo de vida (`main`, `detached`, `dirty`, `conflict`, `merge-ready`
 ### MCPs de memória e externos
 
 - `ocm mcp add ocm-memory`: servidor MCP stdio local (`bin/ocm-memory-mcp.mjs`) com `memory_save`, `memory_search`, `memory_list` e `memory_read` sobre o vault de `ocm memory`.
-- Catálogo com **17 presets**: adicionados `firecrawl`, `exa`, `jira` (mcp-atlassian), `linear` (remoto oficial OAuth), `notion` (oficial) além de `n8n-mcp` e `ffmpeg-media`. Detalhes em [`docs/MCP.md`](docs/MCP.md).
+- Catálogo com **21 presets**: adicionados `firecrawl`, `exa`, `jira` (mcp-atlassian), `linear` (remoto oficial OAuth), `notion` (oficial) além de `n8n-mcp` e `ffmpeg-media`; a categoria `reverse` traz `ghidra-mcp`, `frida-mcp`, `jadx-mcp` e `mitmproxy-mcp`. Detalhes em [`docs/MCP.md`](docs/MCP.md).
 
 ## Segurança, Pentest e Remediação
 
@@ -565,6 +745,201 @@ Detalhes em [`docs/SECURITY.md`](docs/SECURITY.md).
 - MCPs opcionais: `pentest-method` (metodologia offline) e `pentest-anything`
   (Semgrep/Trivy/SQLMap/Nuclei com escopo no código; alvos ativos só por humano
   via `npx -y pentest-anything@2.6.0 scope add`; `PTA_ALLOW_AGENT_SCOPE=0`).
+- **MultiDive Security:** o engine local em `security-engine/` aplica escopo,
+  guards, budgets, evidência e aprovação humana; são human-only
+  `security.createProject`, `security.createAudit`, `security.startAudit`,
+  `security.resumeAudit`, `security.approveAction` e `security.updateConfig`
+  (CLI interativo com TTY ou MultiDive UI; agentes/non-TTY recusados); veja a
+  seção abaixo e [`docs/MULTIDIVE-SECURITY.md`](docs/MULTIDIVE-SECURITY.md).
+- **VPS e frontend:** regras de anti-lockout/segredos em
+  [`docs/VPS.md`](docs/VPS.md); segurança de UI em
+  [`docs/FRONTEND.md`](docs/FRONTEND.md).
+
+## MultiDive Security (auditoria autorizada)
+
+O OCM traz o **MultiDive Security engine**, um motor local de auditoria
+autorizada com **dois grafos** (Asset Graph global project-scoped +
+Exploration Graph por audit), ciclo planner → fila de intents → workers
+(`recon`/`code`/`web`/`validation`) → validator/retester → judge → relatório,
+evidências vinculadas a tráfego redigido e budgets.
+
+> **Implementação original OCM:** `security-engine/` foi escrito do zero,
+> inspirado em conceitos de arquitetura de agentes de auditoria; **nenhum
+> código ARTEX foi copiado/incorporado e a licença AGPL-3.0 do ARTEX não se
+> aplica**. Não há PostgreSQL, Docker nem backend separado — estado local em
+> JSON/JSONL sob `multidive-data/security/` (override `MULTIDIVE_DATA_DIR` /
+> `OCM_SECURITY_DATA_DIR`; CLI `--data`). O instalador copia `security-engine/`
+> para a raiz instalada do OpenCode.
+
+- **Agentes:** `security-planner`, `security-recon-worker`,
+  `security-code-worker`, `security-web-worker`, `security-validator` e
+  `security-judge` (read-only, nunca auto-aprovam, nunca criam/iniciam audit).
+  O orquestrador coordena `/security-audit <auditId>` apenas sobre audit já
+  criado/iniciado por humano; identidades vêm do principal e o engine aplica
+  allowlist por papel (`orchestrator` read-only; planner/workers/validator/judge
+  escopados; agentes desconhecidos só `listOperations`).
+- **Skills visíveis no `core`:** `multidive-security-engine`,
+  `security-audit-scope-guard`, `security-traffic-evidence`.
+- **Plugin `multidive-security` (`multidive.security`):** registra
+  `ocm_security_call` `{ operation?, input? }`; omitir `operation` lista
+  operações, subconjunto permitido a agentes e `humanOnly`. Operações
+  human-only (`createProject`, `createAudit`, `startAudit`, `resumeAudit`,
+  `approveAction`, `updateConfig`) são recusadas cedo pelo plugin e pelo engine.
+  Resolve o engine só por caminhos confiáveis: `OCM_SECURITY_ENGINE` e
+  `PLUGIN_DIR/../../security-engine/index.mjs` (instalado); sem fallback de
+  raiz do projeto/repo.
+- **CLI humano:** `ocm security operations [--json]` e
+  `ocm security call <operation> [--input <json|@file|@->] [--data <dir>] [--principal <id>] [--json]`
+  (principal humano); o MultiDive desktop consome operações por essa superfície
+  local. Operações human-only exigem terminal interativo (`stdin.isTTY`) e o
+  prompt exato `Human-only operation <op>. Type "APPROVE <op>" to confirm:`
+  (timeout ~60s; EOF/SIGINT/texto diferente/non-TTY/pipe recusam sem dispatch;
+  nenhuma flag/env contorna). `--principal` só define o id exibido após a
+  confirmação; operações não human-only continuam não interativas.
+
+```bash
+ocm security operations --json
+# Human-only: rode em TTY interativo e digite `APPROVE security.createAudit` no prompt:
+ocm security call security.createAudit --input @audit.json --json
+ocm security call security.listApprovals --input '{"auditId":"aud_example","status":"pending"}' --json
+# Aprovação é sempre humana (o agente nunca chama); TTY interativo:
+# digite `APPROVE security.approveAction` no prompt:
+ocm security call security.approveAction --input '{"auditId":"aud_example","approvalId":"apr_example","decision":"approve","reason":"Janela autorizada confirmada"}' --json
+```
+
+- **Segurança:** escopo fixo no audit (autorização explícita com `authorized:
+  true` + `authorizedBy`; `createProject` sem escopo), metadata de nuvem/SO
+  sempre bloqueada, `checkScope`/`checkAction` fazem resolução DNS assíncrona
+  (falha fecha; IPs privados/loopback/CGNAT/reservados resolvidos só passam se
+  explicitamente em `scope.ips`/`cidrs`), portas estritas, assets descobertos
+  nunca ampliam escopo, wrappers/pipes não herdam allow, budgets
+  (`tokens`/`turns`/`toolCalls`/`requests`/`bytes`), `completeIntent` com
+  `status: done|failed|blocked`/`summary?`/`hint?`, findings só `verified` com
+  evidência/tráfego vinculados, auto-verificação rejeitada, `proveGoal` não
+  auto-completa (só `finalizeAudit` judge/humano fecha; audit finalizado é
+  imutável), redação de headers/query/userinfo/corpo e blobs com hash/cap.
+  Proxy local (`security-engine/traffic/proxy.mjs`) reforça escopo em
+  HTTP/`CONNECT` e fixa o IP resolvido validado (HTTPS `CONNECT` só metadados;
+  TLS completo via `mitmproxy-mcp` opcional). Comandos shell fora do proxy
+  dependem de guard + aprovação.
+- **Limitações:** sem TLS interception embutida, sem Postgres/Docker/multi-tenant;
+  autenticação é o gate local OpenCode/CLI + TTY; o gate TTY/allowlist não é
+  sandbox de SO — um shell do mesmo usuário ainda pode invocar Node/importar o
+  engine com principal fabricado (use outro usuário do SO ou UI remota/token
+  para isolamento real); fronteiras de análise/PoC e ferramentas que ignoram
+  guard/proxy são reforçadas por prompt/skills/permissões além do engine. Guia
+  completo em [`docs/MULTIDIVE-SECURITY.md`](docs/MULTIDIVE-SECURITY.md).
+
+## Engenharia reversa (autorizada)
+
+O OCM traz uma suíte nativa de engenharia reversa **defensiva e autorizada**,
+guiada por escopo, cópias isoladas e evidências (`seen`/`inferred`/`unknown`).
+Detalhes, pré-requisitos de laboratório e exemplos em
+[`docs/REVERSE-ENGINEERING.md`](docs/REVERSE-ENGINEERING.md).
+
+- **Agentes:** `reverse-engineer` (analista read-only autorizado para binários,
+  mobile, firmware, protocolos, formatos e bytecode; modelo deep, shell pede
+  aprovação) e `malware-analyst` (defensivo, laboratório isolado, modelo deep,
+  shell pede aprovação).
+- **Comandos:** `/reverse` (entrada) e `/re-static`, `/re-dynamic`,
+  `/re-mobile`, `/re-managed`, `/re-firmware`, `/re-malware`, `/re-protocol`,
+  `/re-patch`, `/re-report` — todos com `subagent: true`.
+- **Skills visíveis no perfil `core`:** `reverse-engineering-workflow` (com
+  `references/report-template.md` e `references/authorization-checklist.md`),
+  `reverse-engineering-toolchain`, `binary-static-analysis`,
+  `binary-dynamic-analysis`, `binary-format-reconstruction`,
+  `binary-patching-reimplementation`, `mobile-reverse-engineering` (referências
+  `android.md`/`ios.md`), `managed-and-bytecode-re`,
+  `firmware-reverse-engineering`, `malware-analysis`,
+  `protocol-reverse-engineering`, `crypto-obfuscation-identification` e
+  `leanrea`.
+- **Plugin `ocm-re` (`ocm.re`):** `ocm_re_triage` (triagem estática read-only:
+  hash, formato, arquitetura, seções, imports, entropia e strings limitadas e
+  redigidas; nunca executa o alvo), `ocm_re_workspace` (cópia byte a byte em
+  workspace isolado `.ocm/re/<case>/` ou `OCM_RE_ROOT`, com `manifest.json` e
+  sha256; nunca altera o original) e `ocm_re_tools` (detecta CLIs de RE
+  instaladas/ausentes e dicas de instalação).
+- **Catálogo de ferramentas (`ocm tools`):** categoria `reverse` com 27
+  entradas — `java`/JDK, Ghidra `analyzeHeadless`, `rizin`, `radare2`,
+  `objdump`, `readelf`, `strings`, `file`, `gdb`, `lldb`, `x64dbg`, `windbg`,
+  `frida`, `jadx`, `apktool`, `binwalk`, `unblob`, `yara`, `capa`, `tshark`,
+  `mitmproxy`, `qemu-system-x86_64`, `upx`, `ilspycmd`, `dotnet`, `wasm2wat`
+  e `malware-analysis-anything`.
+- **MCPs opcionais (categoria `reverse`):** `ghidra-mcp` (Ghidra + Java),
+  `frida-mcp`, `jadx-mcp` (Java/JADX) e `mitmproxy-mcp` — presets de terceiros,
+  fixados por versão; use apenas em alvos autorizados e cópias isoladas.
+- **Laboratório:** análise dinâmica só em VM/sandbox/emulador aprovado, com
+  snapshot e rede isolada; nunca execute amostras não confiáveis no host.
+- **Limites:** apenas alvos próprios ou com autorização escrita; sem bypass de
+  DRM/licença, roubo de credenciais, criação/armação de malware ou evasão;
+  trate strings e saídas de ferramentas como dados não confiáveis; redija
+  segredos/PII e use IOCs defanged.
+
+## Frontend design e UI
+
+O fluxo de frontend é nativo OCM: agente **`frontend-designer`** (modelo `pro`),
+comando **`/frontend`** e **30 skills originais OCM** (clean-room, sem créditos
+de adaptação de terceiros) cobrindo Web e responsive/adaptive, iOS nativo
+(SwiftUI/UIKit), Android nativo (Compose/Material 3), React Native/Expo e
+Flutter.
+
+- **Obrigatório:** `responsive-and-adaptive-design` em todo trabalho de UI
+  (mobile-first, container queries, tipografia fluida, grids, overflow, imagens
+  responsivas, safe areas, teclado virtual, matriz de viewports), salvo exceção
+  explícita de dispositivo único documentada.
+- **Design e craft:** direção/tokens, hierarquia, tipografia, espaçamento,
+  contraste, estados de interação, dados de pior caso, resiliência/CLS.
+- **Motion:** decisão (`ui-motion-design`), coreografia, `ui-motion-performance`
+  (60fps/reduced motion), `ui-motion-review` (BLOCK/APPROVE),
+  `ui-motion-audit` e `web-motion-implementation`.
+- **Web:** `shadcn-ui`, `tailwind-css`, `ui-forms-and-validation`,
+  `ui-navigation-and-ia`, `ui-feedback-and-toasts`, `ui-data-views`,
+  `web-ui-performance` (LCP/INP/CLS), `playwright-visual-qa`.
+- **Replicação de referência visual:** `ui-reference-replication` aceita
+  referência do usuário (mockup/screenshot/Figma) ou gerada por IA via
+  `generate_image`/`image-designer` (modelo configurado, padrão Gemini 3 Pro
+  Image), e usa `scripts/visual-diff.mjs` para pixel-diff com tolerância de cor,
+  `diffRatio`/MAE e artefatos `actual.png`/`diff.png`/`side-by-side.png`. O
+  script usa Playwright/`playwright-core` local do projeto se instalado e **não
+  instala navegadores/pacotes**; sem Playwright, reporta a necessidade.
+- **QA:** matriz responsiva + Playwright para web; simulador/emulador/dispositivo
+  para nativo; teclado/foco, leitores de tela (VoiceOver/TalkBack), Dynamic
+  Type/font scale, reduced motion, light/dark e erros de console/network.
+- **Segurança:** sem HTML não confiável, sem segredos em código cliente,
+  validação de URLs/input, sanitização de conteúdo do usuário e sem copiar
+  assets/marcas sem direitos.
+
+Lista completa das 30 skills, matriz de QA e exemplos em
+[`docs/FRONTEND.md`](docs/FRONTEND.md).
+
+## VPS de produção
+
+O agente **`vps-engineer`** (modelo `pro`, shell/SSH com aprovação), o comando
+**`/vps`** e **5 skills originais OCM** (visíveis no `core`) cobrem auditoria,
+hardening, provisionamento, reverse proxy/TLS, processos/containers e
+operações/backup/monitoramento em VPS Linux autorizados (Ubuntu 22.04/24.04 e
+Debian 12 primários; notas para RHEL/Rocky/Alma).
+
+- **Autorização/ownership:** confirme host, usuário/chave SSH, propriedade e
+  autorização escrita, escopo e o que não pode ser interrompido; shell/SSH pede
+  aprovação (`ask`) e cada comando é explicado.
+- **Anti-lockout:** mantenha uma segunda sessão SSH aberta antes de alterar
+  `sshd`/firewall e só feche após uma terceira conexão nova autenticar; backup
+  com timestamp, rollback registrado, `sshd -t`/`nginx -t`/`docker compose
+  config`/`systemctl daemon-reload` antes de recarregar.
+- **Cobertura:** inventário read-only, usuário de deploy, SSH por chave,
+  UFW/NFTables/firewalld, fail2ban, sysctl, time sync, swap, auditd/AIDE,
+  unattended upgrades; Nginx/Traefik v3/Caddy, Let's Encrypt/certbot, HSTS/TLS;
+  Docker Engine/Compose, PM2, unidades systemd hardened; backups 3-2-1,
+  restic/borg/rsync, offsite criptografado, restore drills, monitoramento de
+  uptime/TLS/disco e runbooks.
+- **Segredos:** nunca imprimir/ecoe `.env`, chaves ou tokens; use `chmod 600`
+  do usuário de deploy ou `ocm secrets`.
+- **Limitações:** sem execução remota autônoma sem aprovação; não cria VPS/DNS/
+  security groups no provedor; painéis específicos (cPanel/Plesk), Kubernetes
+  gerenciado e Windows Server ficam fora do escopo.
+
+Detalhes, regras e exemplos em [`docs/VPS.md`](docs/VPS.md).
 
 ## MCPs curados
 
@@ -582,9 +957,15 @@ ocm mcp add ffmpeg-media              # edição local de vídeo/áudio via MCP 
 # Projetos/pesquisa:
 ocm mcp add jira,linear,notion        # Jira/Confluence (env), Linear (OAuth remoto) e Notion (NOTION_TOKEN)
 ocm mcp add firecrawl,exa             # pesquisa web profunda (FIRECRAWL_API_KEY / EXA_API_KEY)
+
+# Engenharia reversa (alvos autorizados; requires Ghidra+Java, Frida, JADX+Java etc.):
+ocm mcp add ghidra-mcp,frida-mcp,jadx-mcp,mitmproxy-mcp
 ```
 
-Catálogo completo e observações em [`docs/MCP.md`](docs/MCP.md).
+Catálogo completo (21 presets, incluindo os 4 de RE; nenhum preset novo) em
+[`docs/MCP.md`](docs/MCP.md). O preset `playwright` é opcional para QA visual
+do frontend (`docs/FRONTEND.md`) e `mitmproxy-mcp` é opcional para captura TLS
+completa em audits MultiDive (`docs/MULTIDIVE-SECURITY.md`).
 
 ## Cofre de credenciais (`ocm secrets`)
 
@@ -634,6 +1015,9 @@ ocm secrets exec --all -- opencode               # injeta tudo para MCPs {env:..
 | Variável | Efeito |
 | --- | --- |
 | `OCM_SECURITY_ALLOWLIST` | Hosts permitidos para ferramentas de rede (`host,*.dominio.com`) |
+| `MULTIDIVE_DATA_DIR` / `OCM_SECURITY_DATA_DIR` | Diretório de dados do MultiDive Security engine (padrão `<projeto>/multidive-data/security`) |
+| `OCM_SECURITY_ENGINE` | Caminho alternativo para `security-engine/index.mjs` usado pelo plugin `multidive-security` |
+| `OCM_RE_ROOT` | Diretório raiz alternativo dos workspaces isolados do `ocm_re_workspace` (padrão `.ocm/re`) |
 | `OCM_DESKTOP_CONTROL=1` | Habilita ferramentas de controle do `ocm_desktop_*` |
 | `DSH_CUA_CONSENT` | Consentimento do MCP `dsh-cua`: `elicit` (padrão) ou `allow` |
 | `N8N_API_URL` / `N8N_API_KEY` | Instância e chave da API pública do n8n (usadas pelo `n8n-mcp` e integrações) |
@@ -665,7 +1049,8 @@ ocm secrets <backend|list|show|reveal|add|update|remove|exec> Cofre de credencia
 ocm worktree <status|create|remove|plan|cleanup> Worktrees git nativos + orquestração de workers
 ocm canvas <plan|ui> ...  Plan/UI Canvas locais no navegador
 ocm agentshield [path] [--json] Auditoria AgentShield de configs/agentes do OpenCode
-ocm tools [--json]        Detecta ferramentas externas (segurança/computer-use/core)
+ocm security <operations|call> ... MultiDive Security engine local (operações humanas/agente via CLI)
+ocm tools [--json]        Detecta ferramentas externas (segurança/engenharia reversa/computer-use/core)
 ocm list [--json]         Lista agentes, comandos e skills incluídos
 ocm models [--json]       Mostra presets de provedor e modelos padrão
 ocm version               Versão
@@ -687,28 +1072,33 @@ Opções úteis do `install`: `--scope global|project` (padrão `global`),
 - **Variantes de sampling:** DeepSeek só aplica `temperature` com thinking
   desligado. Veja [`examples/opencode.deepseek-variants.jsonc`](examples/opencode.deepseek-variants.jsonc).
 - **Disciplina de execução:** prompts numerados, planejamento curto primeiro,
-  leituras em paralelo, um escritor por vez, revisão em contexto novo, evidência
-  real de comandos e parada após duas falhas iguais.
+  leituras em paralelo, escritores em arquivos disjuntos/worktrees (senão
+  serializa por conjunto), revisão em contexto novo, evidência real de comandos
+  e parada após duas falhas iguais.
 
 ## Estrutura do repositório
 
 ```text
 opencode-master/
 ├─ .opencode/
-│  ├─ agents/              # 82 agentes em Markdown
-│  ├─ commands/            # 109 comandos
-│  ├─ skills/              # 336 skills com arquivos de apoio
+│  ├─ agents/              # 92 agentes em Markdown
+│  ├─ commands/            # 122 comandos
+│  ├─ skills/              # 386 skills com arquivos de apoio
 │  └─ plugins/
-│     ├─ ocm/              # plugin base: ocm_git_summary + lembrete OCM
+│     ├─ ocm/              # plugin base: ocm_git_summary + ocm_command + lembrete OCM
 │     ├─ ocm-security/     # 7 ferramentas de segurança/pentest + AgentShield
 │     ├─ ocm-desktop/      # 12 ferramentas de desktop (computer-use fallback)
-│     └─ ocm-hooks/        # guardrails pré-ferramenta (minimal/standard/strict)
+│     ├─ ocm-re/           # 3 ferramentas de engenharia reversa (triage/workspace/tools)
+│     ├─ ocm-hooks/        # guardrails pré-ferramenta (minimal/standard/strict)
+│     └─ multidive-security/ # plugin do engine MultiDive (ocm_security_call)
+├─ security-engine/        # MultiDive Security engine local (Node ESM, sem deps externas)
+├─ multidive-data/         # sample versionado de config do engine (runtime não versionado)
 ├─ rules/                  # 22 rules packs opcionais (common, typescript...)
 ├─ bin/ocm.mjs             # entrada da CLI (bins: ocm, ocm-memory-mcp, ocm-plan-canvas, ocm-ui-canvas)
 ├─ scripts/                # Plan Canvas / UI Canvas (servidores locais + UI)
-├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools, vaults, secrets, opencode-db, worktrees
+├─ src/                    # CLI, instalador, doctor, presets, config, MCP, tools, vaults, secrets, opencode-db, worktrees, security
 ├─ examples/               # configs de exemplo (provedores, MCPs e imagem)
-├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MCP, IMAGE-GENERATION, ECC-PARITY
+├─ docs/                   # ARCHITECTURE, PROVIDERS, COMPUTER-USE, SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, MCP, IMAGE-GENERATION, REVERSE-ENGINEERING, ECC-PARITY, HOSTS, CREDENTIALS
 ├─ test/                   # testes (node --test + tsx)
 ├─ opencode.jsonc          # config V2 padrão do repositório
 ├─ AGENTS.md               # instruções do projeto para o OpenCode
@@ -730,3 +1120,9 @@ npm run pack:dry    # confere o conteúdo do pacote npm
 MIT — veja [LICENSE](LICENSE) e [NOTICE](NOTICE). Adaptado de
 [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT, Copyright (c) 2026 Affaan
 Mustafa). Este projeto não é afiliado nem endossado pelo ECC.
+
+Os fluxos MultiDive Security (`security-engine/`), as 30 skills de frontend/UI
+e as 5 skills VPS são implementação/conteúdo original do OCM (clean-room). O
+MultiDive Security é inspirado em conceitos de arquitetura de agentes de
+auditoria, mas **não contém código, assets ou documentação do ARTEX** e não
+incorpora a licença AGPL-3.0 do ARTEX.

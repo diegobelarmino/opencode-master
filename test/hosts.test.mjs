@@ -51,7 +51,7 @@ test("cursor project install uses native rules, agents, skills, commands and MCP
   assert.equal(result.scopeInfo.root, path.join(project, ".cursor"))
 
   const agentsDir = path.join(project, ".cursor", "agents")
-  assert.equal(fs.readdirSync(agentsDir).filter((f) => f.endsWith(".md")).length, 82)
+  assert.equal(fs.readdirSync(agentsDir).filter((f) => f.endsWith(".md")).length, 92)
   const planner = fs.readFileSync(path.join(agentsDir, "planner.md"), "utf8")
   const plannerFm = frontmatter(planner)
   assert.match(plannerFm, /^name: planner$/m)
@@ -103,7 +103,7 @@ test("codex project install uses AGENTS.md, TOML agents, skills and config.toml 
   assert.match(tomlAgent, /^name = "planner"$/m)
   assert.match(tomlAgent, /^description = ".+"$/m)
   assert.match(tomlAgent, /^developer_instructions = '''/m)
-  assert.equal(fs.readdirSync(path.join(project, ".codex", "agents")).filter((f) => f.endsWith(".toml")).length, 82)
+  assert.equal(fs.readdirSync(path.join(project, ".codex", "agents")).filter((f) => f.endsWith(".toml")).length, 92)
 
   const skill = fs.readFileSync(path.join(project, ".agents", "skills", "tdd-workflow", "SKILL.md"), "utf8")
   assert.match(frontmatter(skill), /^name: tdd-workflow$/m)

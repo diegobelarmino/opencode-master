@@ -10,3 +10,14 @@ Thumbs.db
 *.log
 .ocm-manifest.json
 .ocm/
+multidive-data/security/audits/
+multidive-data/security/projects/
+multidive-data/security/assets/
+multidive-data/security/workers/
+multidive-data/security/traffic/
+multidive-data/security/evidence/
+multidive-data/security/findings/
+multidive-data/security/**/*.jsonl
+multidive-data/security/**/*.bak
+multidive-data/security/**/.lock
+multidive-data/security/**/blobs/

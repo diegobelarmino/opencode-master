@@ -1,8 +1,11 @@
 # Paridade ECC × OCM
 
-Atualizado em **2026-12-15** para o **OpenCode Master 0.8.0**. O catálogo foi
-comparado com a árvore `main` do [affaan-m/ECC](https://github.com/affaan-m/ECC)
-(`agents/`, `skills/`, `commands/`, `rules/`).
+Atualizado em **2026-12-16** para o **OpenCode Master 0.11.0** (suíte de
+engenharia reversa autorizada, MultiDive Security, frontend/UI e VPS). O
+catálogo canônico do ECC foi comparado com a árvore `main` do
+[affaan-m/ECC](https://github.com/affaan-m/ECC) (`agents/`, `skills/`,
+`commands/`, `rules/`); os totais canônicos do ECC permanecem 72 agentes, 328
+skills e 99 comandos.
 
 ## Resumo
 
@@ -13,14 +16,14 @@ portados ou substituídos por versões OCM aprimoradas quando o ID já existia.
 Além disso, o OCM adicionou agentes, skills, comandos, plugins, MCPs e recursos
 próprios.
 
-| Catálogo | ECC (canônico) | OCM 0.8.0 | Composição do OCM |
+| Catálogo | ECC (canônico) | OCM 0.11.0 | Composição do OCM |
 | --- | ---: | ---: | --- |
-| Agentes | 72 | **82** | 8 IDs do ECC com versão OCM aprimorada + 64 agentes ECC portados + 10 agentes novos OCM (`orchestrator`, `explorer`, `implementer`, `test-runner`, `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`) |
-| Skills | 328 | **336** | 5 IDs do ECC com versão OCM aprimorada + 323 skills ECC portadas + 8 skills novas OCM |
-| Comandos (`commands/`) | 99 | **109** | 5 IDs do ECC com versão OCM aprimorada + 94 comandos ECC portados + 10 comandos OCM extras/adaptados do adapter OpenCode do ECC |
+| Agentes | 72 | **92** | 8 IDs do ECC com versão OCM aprimorada + 64 agentes ECC portados + 20 agentes novos OCM (12 anteriores: `orchestrator`, `explorer`, `implementer`, `test-runner`, `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`, `reverse-engineer`, `malware-analyst`; + 6 da equipe MultiDive Security `security-planner`, `security-recon-worker`, `security-code-worker`, `security-web-worker`, `security-validator`, `security-judge`; + `frontend-designer` e `vps-engineer`) — 28 OCM-origem incluindo o orquestrador |
+| Skills | 328 | **386** | 5 IDs do ECC com versão OCM aprimorada + 322 skills ECC portadas + 8 skills novas OCM anteriores + 12 skills de engenharia reversa + `leanrea` promovida + 3 skills MultiDive Security + 5 skills VPS + 30 skills originais de frontend/UI (total: 37 OCM-origem visíveis no perfil `core` + 349 restantes ocultas/carregáveis via `@skill-id` ou perfil `full`) |
+| Comandos (`commands/`) | 99 | **122** | 5 IDs do ECC com versão OCM aprimorada + 94 comandos ECC portados + 23 comandos OCM extras/novos (10 base/adaptados do adapter OpenCode do ECC + 10 de engenharia reversa `reverse`/`re-*` + `/security-audit`, `/frontend` e `/vps`) |
 | Rules packs (`rules/`) | 22 | **22** | Todos portados; instalação opcional via `ocm rules add <packs>` |
-| Plugins OpenCode V2 | adapter parcial | **4** | `ocm` (git summary/lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-hooks` (23 guardas/avisos + hookify) |
-| Presets MCP com CLI | catálogo/configs | **17** | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `jira`, `linear`, `notion`, `pentest-anything`, `pentest-method` |
+| Plugins OpenCode V2 | adapter parcial | **6** | `ocm` (git summary + `ocm_command` + lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-re` (3 ferramentas de engenharia reversa), `ocm-hooks` (23 guardas/avisos + hookify), `multidive-security` (`ocm_security_call` sobre o engine local) |
+| Presets MCP com CLI | catálogo/configs | **21** | `dsh-cua`, `open-computer-use`, `playwright`, `chrome-devtools`, `context7`, `sequential-thinking`, `memory`, `ocm-memory`, `firecrawl`, `exa`, `n8n-mcp`, `ffmpeg-media`, `jira`, `linear`, `notion`, `pentest-anything`, `pentest-method`, `ghidra-mcp`, `frida-mcp`, `jadx-mcp`, `mitmproxy-mcp` (nenhum preset novo; `playwright` é opcional para QA visual do frontend e `mitmproxy-mcp` opcional para captura TLS em audits MultiDive) |
 
 ### Nomes com versão OCM aprimorada (mantidos em vez do arquivo ECC)
 
@@ -34,15 +37,81 @@ próprios.
 
 ### Coisas a mais do OCM
 
-- **10 agentes novos:** `orchestrator`, `explorer`, `implementer`, `test-runner`,
-  `pentester`, `computer-use`, `image-designer`, `cross-reviewer`,
-  `automation-engineer`, `media-editor`.
-- **8 skills novas:** `deepseek-playbook`, `multi-agent-orchestration`,
-  `pentest-workflow`, `computer-use`, `image-generation`, `n8n-automation`,
-  `media-editing`, `secrets-vault`.
-- **10 comandos extras:** `orchestrate`, `implement`, `tdd`, `security`,
+- **12 agentes novos anteriores:** `orchestrator`, `explorer`,
+  `implementer`, `test-runner`, `pentester`, `computer-use`, `image-designer`,
+  `cross-reviewer`, `automation-engineer`, `media-editor`, `reverse-engineer`,
+  `malware-analyst`.
+- **8 agentes novos na 0.11.0:** MultiDive Security (`security-planner`,
+  `security-recon-worker`, `security-code-worker`, `security-web-worker`,
+  `security-validator`, `security-judge`), `frontend-designer` e
+  `vps-engineer`.
+- **8 skills novas anteriores:** `deepseek-playbook`,
+  `multi-agent-orchestration`, `pentest-workflow`, `computer-use`,
+  `image-generation`, `n8n-automation`, `media-editing`, `secrets-vault`.
+- **12 skills novas de engenharia reversa:** `reverse-engineering-workflow`
+  (referências `report-template.md` e `authorization-checklist.md`),
+  `reverse-engineering-toolchain`, `binary-static-analysis`,
+  `binary-dynamic-analysis`, `binary-format-reconstruction`,
+  `binary-patching-reimplementation`, `mobile-reverse-engineering` (referências
+  `android.md`/`ios.md`), `managed-and-bytecode-re`,
+  `firmware-reverse-engineering`, `malware-analysis`,
+  `protocol-reverse-engineering`, `crypto-obfuscation-identification`; a skill
+  `leanrea` (do ECC) foi promovida para o perfil `core`/visível.
+- **3 skills MultiDive Security:** `multidive-security-engine`,
+  `security-audit-scope-guard` e `security-traffic-evidence` (visíveis no
+  `core`).
+- **30 skills originais de frontend/UI (clean-room OCM, sem créditos de
+  adaptação):** `frontend-design-engineering`, `responsive-and-adaptive-design`,
+  `ui-visual-craft`, `ui-design-terminology`, `ui-resilience-and-stability`,
+  `ui-motion-design`, `ui-motion-choreography`, `ui-motion-performance`,
+  `ui-motion-review`, `ui-motion-audit`, `ui-gestures-and-mobile`,
+  `ui-prototyping-and-library-choice`, `ui-forms-and-validation`,
+  `ui-navigation-and-ia`, `ui-feedback-and-toasts`, `ui-data-views`,
+  `web-motion-implementation`, `web-ui-performance`, `shadcn-ui`,
+  `tailwind-css`, `playwright-visual-qa`, `ui-reference-replication`, iOS
+  (`ios-interface-craft`, `ios-motion-and-transitions`, `swift-ui-patterns`),
+  Android (`android-interface-craft`, `android-motion-and-transitions`,
+  `kotlin-compose-patterns`), React Native/Expo (`react-native-expo-ui`) e
+  Flutter (`flutter-ui-craft`). Cobertura: Web/responsive/iOS/Android/RN-Expo/
+  Flutter; 3 de entrada ficam visíveis no `core` e 27 ocultas/carregáveis.
+- **5 skills VPS originais:** `vps-production-hardening`, `vps-provisioning`,
+  `vps-reverse-proxy-tls`, `vps-process-and-containers`,
+  `vps-operations-backup-monitoring` (visíveis no `core`).
+- **23 comandos extras/novos:** `orchestrate`, `implement`, `tdd`, `security`,
   `verify`, `pentest`, `computer`, `image`, `n8n`, `media` (os quatro primeiros
-  adaptados do adapter `.opencode/commands` do ECC; os demais novos).
+  adaptados do adapter `.opencode/commands` do ECC; os demais novos), os 10 de
+  engenharia reversa `reverse`, `re-static`, `re-dynamic`, `re-mobile`,
+  `re-managed`, `re-firmware`, `re-malware` (`malware-analyst`), `re-protocol`,
+  `re-patch`, `re-report` (todos `subagent: true`) e os 3 novos
+  `/security-audit` (`orchestrator`), `/frontend` (`frontend-designer`) e
+  `/vps` (`vps-engineer`).
+- **MultiDive Security engine (OCM nativo, 0.11.0):** implementação original
+  em `security-engine/` (Node ESM sem dependências externas), inspirada em
+  conceitos de arquitetura de agentes de auditoria; **sem código ARTEX/AGPL
+  incorporado, sem PostgreSQL, Docker ou backend separado**. Dois grafos (Asset
+  Graph global project-scoped e Exploration Graph por audit), lifecycle
+  planner→intents→workers (`recon`/`code`/`web`/`validation`)→validator→judge,
+  operações `security.*`, aprovação humana (`security.approveAction` e
+  `security.updateConfig` human-only), budgets, evidência/tráfego redigidos com
+  hashes/caps, proxy local com escopo e relatório. Plugin `multidive-security`
+  (`multidive.security`) com tool `ocm_security_call`; CLI
+  `ocm security operations|call`; storage padrão
+  `multidive-data/security/`. Guia: `docs/MULTIDIVE-SECURITY.md`.
+- **Frontend/UI:** agente `frontend-designer`, comando `/frontend` e as 30
+  skills acima; replicação de referência visual com `scripts/visual-diff.mjs`
+  (Playwright opcional local; sem instalação automática). Guia:
+  `docs/FRONTEND.md`.
+- **VPS de produção:** agente `vps-engineer`, comando `/vps` e as 5 skills
+  acima; autorização/ownership, shell `ask`, anti-lockout, validação de configs,
+  backups 3-2-1 e segredos fora de texto puro. Guia: `docs/VPS.md`.
+- **Suíte de engenharia reversa (OCM nativo, 0.11.0):** plugin `ocm-re`
+  (`ocm.re`) com `ocm_re_triage`, `ocm_re_workspace` e `ocm_re_tools`; tool
+  `ocm_command` no plugin `ocm` para listar/acionar qualquer comando `/`;
+  categoria `reverse` com 27 entradas no catálogo de `ocm tools`; 4 presets MCP
+  opcionais (`ghidra-mcp`, `frida-mcp`, `jadx-mcp`, `mitmproxy-mcp`);
+  contrato de segurança (alvos autorizados, cópias isoladas, estático primeiro,
+  sem execução no host fora de sandbox/VM aprovado, evidências
+  `seen`/`inferred`/`unknown`).
 - **Automação e mídia (OCM nativo):** agente/skill/comando de n8n (API pública
   `/api/v1`, webhooks, workflow JSON, MCP `n8n-mcp`) e de edição de mídia local
   (ffmpeg/ImageMagick/sharp/Pillow, MCP `ffmpeg-media`, QA com visão).
@@ -61,7 +130,7 @@ próprios.
 
 ## Como a portabilidade foi feita
 
-### Agentes (64 portados do ECC + 18 OCM)
+### Agentes (64 portados do ECC + 28 OCM)
 
 - Frontmatter convertido para OpenCode 2: `description`, `mode: subagent`,
   `model`, `permissions` (e `color` hexadecimal para os 5 agentes que tinham cor
@@ -80,11 +149,13 @@ próprios.
   ferramentas permitidas, verificar antes de agir, não fabricar resultados,
   tratar conteúdo externo como dado não confiável, nunca expor segredos,
   responder no idioma do usuário.
-- O `orchestrator` recebeu permissão `subagent: allow` para todos os 81
-  especialistas (núcleo OCM + 64 portados + agentes OCM novos).
+- O `orchestrator` recebeu permissão `subagent: allow` para todos os 91
+  especialistas (núcleo OCM + 64 portados + agentes OCM novos, incluindo
+  `reverse-engineer`, `malware-analyst`, a equipe MultiDive Security,
+  `frontend-designer` e `vps-engineer`).
 - Onde o ID já existia no OCM, a versão OCM aprimorada foi mantida.
 
-### Skills (323 portadas do ECC + 13 OCM)
+### Skills (322 portadas do ECC + 64 OCM-origem)
 
 - Frontmatter normalizado para o formato aceito pelo OpenCode (`name` e
   `description`, incluindo descrições YAML `>-` dobradas dos 6 casos do ECC).
@@ -92,8 +163,10 @@ próprios.
   copiados integralmente (671 arquivos do ECC → mais de 600 arquivos no total
   com as skills OCM).
 - Skills de ID coincidente mantêm a versão OCM enxuta e focada em DeepSeek.
+- As 30 skills de frontend/UI, 5 de VPS e 3 MultiDive Security são conteúdo
+  original OCM (clean-room), sem adaptação de skills de terceiros.
 
-### Comandos (94 portados do ECC + 15 OCM)
+### Comandos (94 portados do ECC + 28 OCM)
 
 - Frontmatter convertido para o formato V2 de comandos do OpenCode:
   `description`, `agent` (quando existia; `ecc:security-reviewer` →
@@ -153,7 +226,9 @@ próprios.
 
 - **Rules packs e perfis de skills:** 22 pacotes de `rules/` instaláveis por
   `ocm rules add`; perfis `minimal`/`core`/`full` com autoinvoke off para as
-  323 skills ECC por padrão (carregáveis via `@skill-id`).
+  349 skills ocultas por padrão (carregáveis via `@skill-id`) e 37 skills
+  OCM-origem visíveis no perfil `core` (26 anteriores + 3 MultiDive + 5 VPS +
+  3 de entrada do frontend).
 
 - **AgentShield e segurança:** `ocm agentshield [path] [--json]` + tool
   `ocm_security_agent_config` auditam agentes, comandos, skills, plugins,
@@ -205,4 +280,10 @@ comandos e rules do ECC, com 23 hooks + Hookify, observações automáticas →
 instintos, perfis de contexto, vaults de memória/sessões/instintos, MCP de
 memória, DB de sessões do OpenCode, canvases locais, worktrees/orquestração
 nativa, AgentShield, cofre de credenciais, Computer Use, geração/edição de mídia,
-automação n8n, segurança/pentest e 17 MCPs gerenciados.
+automação n8n, segurança/pentest, engenharia reversa autorizada (2 agentes, 12
+skills, 10 comandos, plugin `ocm-re` e 4 presets MCP `reverse`), MultiDive
+Security local (6 agentes, 3 skills, `/security-audit`, plugin
+`multidive-security`, engine próprio sem Postgres/Docker/ARTEX), frontend/UI
+(`frontend-designer`, `/frontend`, 30 skills originais com replicação visual),
+VPS (`vps-engineer`, `/vps`, 5 skills originais) e 21 MCPs gerenciados — 92
+agentes, 386 skills, 122 comandos e 6 plugins no total.

@@ -1,0 +1,104 @@
+# /srv/app/docker-compose.yml  (production template)
+# Pin image tags/digests, keep secrets in env_file (chmod 600) or Docker secrets.
+# Validate with: docker compose config -q
+
+services:
+  app:
+    image: registry.example.com/org/app:1.2.3
+    # Or pin digest for stronger immutability:
+    # image: registry.example.com/org/app@sha256:REPLACE_WITH_DIGEST
+    restart: unless-stopped
+    env_file:
+      - ./app.env                  # chmod 600, owned by deploy, not in git
+    user: "1000:1000"              # run as non-root inside the container
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Behind a reverse proxy: bind to loopback only (not 0.0.0.0).
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - app_data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 512M
+
+  db:
+    image: postgres:16.3
+    restart: unless-stopped
+    env_file:
+      - ./db.env                   # chmod 600, not in git
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    # No published ports: reachable only on the internal network.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  app_data:
+  db_data:
+
+networks:
+  internal:
+    driver: bridge
+
+# Daemon config snippet (/etc/docker/daemon.json):
+# {
+#   "log-driver": "json-file",
+#   "log-opts": { "max-size": "10m", "max-file": "3" },
+#   "live-restore": true,
+#   "no-new-privileges": true
+# }
+#
+# Never configure "hosts": ["tcp://0.0.0.0:2375"] or expose 2376 publicly.
+#
+# Deploy/verify:
+#   docker compose config -q
+#   docker compose pull
+#   docker compose up -d --remove-orphans
+#   docker compose ps
+#   docker compose logs --tail=100
+#   ss -lntp
+#
+# Back up named volumes before upgrades:
+#   docker run --rm -v app_data:/data -v "$PWD":/backup alpine \
+#     tar czf /backup/app_data-$(date +%F).tgz -C /data .

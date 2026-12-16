@@ -1,0 +1,131 @@
+# Traefik v3 production templates (static config, dynamic config, compose labels)
+# Secrets-free: ACME email is a placeholder; dashboard auth uses a file/hash you
+# generate locally with `htpasswd -nB` or `openssl passwd` and keep chmod 600.
+
+# ---------------------------------------------------------------------------
+# 1) /srv/traefik/traefik.yml  (static configuration)
+# ---------------------------------------------------------------------------
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    address: ":443"
+    http:
+      middlewares:
+        - security-headers@file
+
+providers:
+  docker:
+    exposedByDefault: false
+    network: proxy
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: admin@example.com
+      storage: /etc/traefik/acme/acme.json
+      # Use staging during bootstrap, then switch to production:
+      # caServer: https://acme-staging-v02.api.letsencrypt.org/directory
+      httpChallenge:
+        entryPoint: web
+
+api:
+  dashboard: true
+  insecure: false          # dashboard only via authenticated router
+
+log:
+  level: INFO
+accessLog:
+  filePath: /var/log/traefik/access.log
+  bufferingSize: 100
+
+# ---------------------------------------------------------------------------
+# 2) /srv/traefik/dynamic/middlewares.yml  (dynamic configuration)
+# ---------------------------------------------------------------------------
+http:
+  middlewares:
+    security-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        referrerPolicy: strict-origin-when-cross-origin
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        # customResponseHeaders:
+        #   X-Robots-Tag: "noindex"
+    rate-limit:
+      rateLimit:
+        average: 20
+        burst: 40
+        period: 1s
+    dashboard-auth:
+      basicAuth:
+        usersFile: /etc/traefik/dynamic/users.htpasswd   # chmod 600, not in git
+
+# ---------------------------------------------------------------------------
+# 3) /srv/traefik/docker-compose.yml (Traefik + app labels)
+# ---------------------------------------------------------------------------
+# services:
+#   traefik:
+#     image: traefik:v3.3
+#     restart: unless-stopped
+#     ports:
+#       - "80:80"
+#       - "443:443"
+#       - "127.0.0.1:8080:8080"     # dashboard only on loopback
+#     volumes:
+#       - /var/run/docker.sock:/var/run/docker.sock:ro
+#       - ./traefik.yml:/etc/traefik/traefik.yml:ro
+#       - ./dynamic:/etc/traefik/dynamic:ro
+#       - ./acme:/etc/traefik/acme           # acme.json must be chmod 600
+#       - ./logs:/var/log/traefik
+#     networks: [proxy]
+#     labels:
+#       - traefik.enable=true
+#       - traefik.http.routers.dashboard.rule=Host(`traefik.example.com`)
+#       - traefik.http.routers.dashboard.entrypoints=websecure
+#       - traefik.http.routers.dashboard.tls.certresolver=letsencrypt
+#       - traefik.http.routers.dashboard.service=api@internal
+#       - traefik.http.routers.dashboard.middlewares=dashboard-auth@file
+#
+#   app:
+#     image: registry.example.com/org/app@sha256:REPLACE_WITH_DIGEST
+#     restart: unless-stopped
+#     expose:
+#       - "3000"                     # not published to the host
+#     networks: [proxy]
+#     environment:
+#       - NODE_ENV=production
+#     env_file:
+#       - ./app.env                  # chmod 600, not in git
+#     labels:
+#       - traefik.enable=true
+#       - traefik.http.routers.app.rule=Host(`app.example.com`)
+#       - traefik.http.routers.app.entrypoints=websecure
+#       - traefik.http.routers.app.tls.certresolver=letsencrypt
+#       - traefik.http.routers.app.middlewares=security-headers@file,rate-limit@file
+#       - traefik.http.services.app.loadbalancer.server.port=3000
+#
+# networks:
+#   proxy:
+#     name: proxy
+
+# Validation:
+#   docker compose config
+#   docker compose up -d
+#   docker compose logs -f traefik
+#   curl -sSI https://app.example.com
+#   openssl s_client -connect app.example.com:443 -servername app.example.com -verify_return_error </dev/null
+#
+# Permissions for ACME storage:
+#   touch acme/acme.json && chmod 600 acme/acme.json
+# Never print or commit acme.json (contains account and private key material).

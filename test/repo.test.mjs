@@ -31,7 +31,7 @@ test("root opencode.jsonc is valid V2 config", () => {
 test("agents are native V2 markdown files with expected models and permissions (full ECC catalog)", () => {
   const dir = path.join(root, ".opencode", "agents")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 82)
+  assert.equal(files.length, 92)
   const coreAgents = [
     "orchestrator",
     "planner",
@@ -51,6 +51,16 @@ test("agents are native V2 markdown files with expected models and permissions (
     "cross-reviewer",
     "automation-engineer",
     "media-editor",
+    "reverse-engineer",
+    "malware-analyst",
+    "security-planner",
+    "security-recon-worker",
+    "security-code-worker",
+    "security-web-worker",
+    "security-validator",
+    "security-judge",
+    "frontend-designer",
+    "vps-engineer",
   ]
   const ids = new Set(files.map((f) => f.slice(0, -3)))
   for (const id of coreAgents) assert.ok(ids.has(id), `missing core agent ${id}`)
@@ -77,6 +87,9 @@ test("agents are native V2 markdown files with expected models and permissions (
       assert.match(fm, /action: edit\n\s+resource: "\*"\n\s+effect: deny/)
       assert.match(fm, /resource: go-reviewer\n\s+effect: allow/, "orchestrator must allow ported agents")
       assert.match(fm, /resource: planner\n\s+effect: allow/)
+      for (const allowed of ["frontend-designer", "vps-engineer", "security-planner", "security-recon-worker", "security-code-worker", "security-web-worker", "security-validator", "security-judge"]) {
+        assert.match(fm, new RegExp(`resource: ${allowed}\\n\\s+effect: allow`), `orchestrator must allow ${allowed}`)
+      }
     } else {
       assert.match(fm, /^mode: subagent$/m)
     }
@@ -88,7 +101,7 @@ test("agents are native V2 markdown files with expected models and permissions (
     for (const forbidden of ["tools:", "permission:", "prompt:", "temperature:", "maxSteps:"]) {
       assert.ok(!new RegExp(`^${forbidden}`, "m").test(fm), `${file}: legacy V1 field ${forbidden}`)
     }
-    if (["planner", "architect", "explorer", "code-reviewer", "security-reviewer", "test-runner", "pentester", "go-reviewer", "docs-lookup"].includes(id)) {
+    if (["planner", "architect", "explorer", "code-reviewer", "security-reviewer", "test-runner", "pentester", "go-reviewer", "docs-lookup", "reverse-engineer", "malware-analyst", "security-planner", "security-recon-worker", "security-code-worker", "security-web-worker", "security-validator", "security-judge"].includes(id)) {
       assert.match(fm, /action: edit\n\s+resource: "\*"\n\s+effect: deny/, `${id} must be read-only`)
     }
     assert.ok(!/^subtask:/m.test(fm))
@@ -106,8 +119,23 @@ test("agents are native V2 markdown files with expected models and permissions (
   assert.match(e2e, /action: subagent\n\s+resource: "\*"\n\s+effect: deny/)
   // computer-use must stay on the Computer Use checkpoint model (flash)
   assert.match(frontmatter(read(".opencode/agents/computer-use.md")), /^model: opencode-go\/deepseek-v4\.1-flash$/m)
-  // pentester shell commands require approval
-  assert.match(frontmatter(read(".opencode/agents/pentester.md")), /action: shell\n\s+resource: "\*"\n\s+effect: ask/)
+  // pentester, reverse-engineering/malware, VPS and security workers shell commands require approval
+  for (const id of ["pentester", "reverse-engineer", "malware-analyst", "vps-engineer", "security-recon-worker", "security-code-worker", "security-web-worker", "security-validator"]) {
+    assert.match(
+      frontmatter(read(`.opencode/agents/${id}.md`)),
+      /action: shell\n\s+resource: "\*"\n\s+effect: ask/,
+      `${id} shell commands must require approval`,
+    )
+  }
+  // security planner and judge never run shell; frontend-designer denies subagents
+  for (const id of ["security-planner", "security-judge"]) {
+    assert.match(
+      frontmatter(read(`.opencode/agents/${id}.md`)),
+      /action: shell\n\s+resource: "\*"\n\s+effect: deny/,
+      `${id} shell must be denied`,
+    )
+  }
+  assert.match(frontmatter(read(".opencode/agents/frontend-designer.md")), /action: subagent\n\s+resource: "\*"\n\s+effect: deny/)
   // imported agents include OCM execution rules
   assert.match(read(".opencode/agents/go-reviewer.md"), /OCM execution rules/)
   // cross-reviewer is read-only and pointable to another provider
@@ -141,10 +169,23 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
     "image",
     "n8n",
     "media",
+    "reverse",
+    "re-static",
+    "re-dynamic",
+    "re-mobile",
+    "re-managed",
+    "re-firmware",
+    "re-malware",
+    "re-protocol",
+    "re-patch",
+    "re-report",
+    "security-audit",
+    "frontend",
+    "vps",
   ]
   const dir = path.join(root, ".opencode", "commands")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 109)
+  assert.equal(files.length, 122)
   const ids = new Set(files.map((f) => f.slice(0, -3)))
   for (const id of [...coreCommands, "security-scan", "go-review", "evolve", "plan-canvas", "prp-plan", "multi-plan"]) {
     assert.ok(ids.has(id), `missing command ${id}`)
@@ -194,7 +235,7 @@ test("commands use V2 fields and reference real agents (full ECC catalog)", () =
 
 test("skills have frontmatter and description (full ECC catalog)", () => {
   const catalog = buildCatalog()
-  assert.equal(catalog.skills.length, 336)
+  assert.equal(catalog.skills.length, 386)
   const ids = new Set(catalog.skills.map((s) => s.id))
   for (const id of [
     "deepseek-playbook",
@@ -205,6 +246,39 @@ test("skills have frontmatter and description (full ECC catalog)", () => {
     "n8n-automation",
     "media-editing",
     "secrets-vault",
+    "leanrea",
+    "reverse-engineering-workflow",
+    "reverse-engineering-toolchain",
+    "binary-static-analysis",
+    "binary-dynamic-analysis",
+    "binary-format-reconstruction",
+    "binary-patching-reimplementation",
+    "mobile-reverse-engineering",
+    "managed-and-bytecode-re",
+    "firmware-reverse-engineering",
+    "malware-analysis",
+    "protocol-reverse-engineering",
+    "crypto-obfuscation-identification",
+    "frontend-design-engineering",
+    "ui-reference-replication",
+    "responsive-and-adaptive-design",
+    "ui-visual-craft",
+    "web-motion-implementation",
+    "ios-interface-craft",
+    "android-interface-craft",
+    "react-native-expo-ui",
+    "flutter-ui-craft",
+    "shadcn-ui",
+    "tailwind-css",
+    "playwright-visual-qa",
+    "multidive-security-engine",
+    "security-audit-scope-guard",
+    "security-traffic-evidence",
+    "vps-production-hardening",
+    "vps-provisioning",
+    "vps-reverse-proxy-tls",
+    "vps-process-and-containers",
+    "vps-operations-backup-monitoring",
     "accessibility",
     "benchmark-optimization-loop",
     "fal-ai-media",
@@ -244,6 +318,15 @@ test("plugins, package metadata and examples are consistent", () => {
   assert.match(plugin, /Plugin\.define\(\{/)
   assert.match(plugin, /id: "ocm\.opencode-master"/)
   assert.match(plugin, /name: "ocm_git_summary"/)
+  assert.match(plugin, /name: "ocm_command"/)
+  assert.ok(fs.existsSync(path.join(root, ".opencode/plugins/ocm/lib.ts")))
+
+  const rePlugin = read(".opencode/plugins/ocm-re/index.ts")
+  assert.match(rePlugin, /id: "ocm\.re"/)
+  for (const tool of ["ocm_re_triage", "ocm_re_workspace", "ocm_re_tools"]) {
+    assert.ok(rePlugin.includes(`name: "${tool}"`), `missing reverse-engineering tool ${tool}`)
+  }
+  assert.ok(fs.existsSync(path.join(root, ".opencode/plugins/ocm-re/lib.ts")))
 
   const security = read(".opencode/plugins/ocm-security/index.ts")
   assert.match(security, /id: "ocm\.security"/)
@@ -283,9 +366,22 @@ test("plugins, package metadata and examples are consistent", () => {
   assert.match(read(".opencode/plugins/ocm-hooks/lib.ts"), /pre:shell:destructive-guard/)
   assert.ok(fs.existsSync(path.join(root, ".opencode/plugins/ocm-hooks/lib.ts")))
 
+  const multidive = read(".opencode/plugins/multidive-security/index.ts")
+  assert.match(multidive, /id: "multidive\.security"/)
+  assert.ok(multidive.includes('name: "ocm_security_call"'), "missing MultiDive security tool ocm_security_call")
+  assert.match(multidive, /security\.approveAction/)
+  assert.match(multidive, /human-only/i)
+  assert.match(multidive, /AGENT_ALLOWED_OPERATIONS/)
+  assert.ok(!multidive.includes("ocm_security_approve"), "plugin must not expose an approval tool")
+  assert.ok(fs.existsSync(path.join(root, "src", "security-cli.mjs")))
+  assert.ok(fs.existsSync(path.join(root, "security-engine", "index.mjs")))
+  assert.ok(fs.existsSync(path.join(root, "security-engine", "orchestrator", "engine.mjs")))
+  assert.ok(fs.existsSync(path.join(root, "security-engine", "orchestrator", "operations.mjs")))
+  assert.ok(fs.existsSync(path.join(root, "security-engine", "store.mjs")))
+
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.10.0")
+  assert.equal(pkg.version, "0.11.0")
   assert.equal(pkg.bin.ocm, "bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

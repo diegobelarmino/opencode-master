@@ -1,8 +1,6 @@
 ---
 name: "leanrea"
 description: "Reverse engineers shipped software with bounded local CLI inspection. Covers PE headers, Electron archives, custom binary formats, SQLite databases, and JavaScript bundles while separating observed evidence from inference."
-metadata:
-  opencode/autoinvoke: false
 ---
 # LeanREA: Lightweight CLI Reverse Engineering
 

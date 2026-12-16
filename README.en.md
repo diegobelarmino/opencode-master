@@ -2,26 +2,24 @@
 
 [Português](README.md) | **English**
 
-Complete multi-agent system for **OpenCode 2**, inspired by
-[ECC](https://github.com/affaan-m/ECC) and tuned for **DeepSeek V4.1** —
-including **Computer Use** (DeepSeek V4.1-Flash-1214), **project-aware image
-generation** (Gemini 3 / any connected image API), **media editing**
-(ffmpeg/ImageMagick), **n8n automation** (API + MCP), **OS-backed credential
-vault**, **security/pentest kit** and **curated MCPs** — working with any
-OpenCode provider/LLM (DeepSeek official, OpenCode Go, OpenAI-compatible
-gateways, Ollama, Anthropic, OpenAI...).
+Complete multi-agent system for **OpenCode 2**, tuned for **DeepSeek V4.1** —
+including **Computer Use**, **project-aware image generation** (Gemini 3 /
+any connected image API), **media editing** (ffmpeg/ImageMagick), **n8n
+automation** (API + MCP), **OS-backed credential vault**, **security/pentest
+kit** and **curated MCPs** — working with any OpenCode provider/LLM (DeepSeek
+official, OpenCode Go, OpenAI-compatible gateways, Ollama, Anthropic,
+OpenAI...).
 
-> **Full ECC catalog ported and improved:** all **72 agents**, **328 skills**
-> and **99 commands** from the canonical ECC catalog are included in native
-> OpenCode 2 format, plus OCM extras — **82 agents, 336 skills and 109
-> commands** in total. Where an ID already existed (8 agents, 5 skills, 5
-> commands), the improved OCM version is kept. OCM also adds **23 guardrail
-> hooks + hookify** (`ocm-hooks`), **22 optional rules packs**, **skill context
-> profiles**, **memory/session/instinct vaults**, **memory MCP**
-> (`ocm-memory`), **local Plan/UI Canvas**, **automatic observations →
-> instincts**, **OpenCode sessions DB inspection**, **native git
-> worktrees/orchestration** and the **OS credential vault** (`ocm secrets`).
-> See [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) (PT) for details.
+> **Complete, curated catalog:** **82 agents, 336 skills, 109 commands and
+> 4 plugins** in native OpenCode 2 format, covering language review, testing,
+> databases, security, performance, documentation and automation. Includes
+> **23 hook guardrails** with configurable rules (`ocm-hooks`), **22 optional
+> rules packs**, **context profiles** (core/minimal/full), **persistent
+> memory** with session and instinct vaults, a built-in **memory MCP**
+> (`ocm-memory`), **local planning/UI canvases**, **OpenCode session database
+> inspection**, **native Git worktree orchestration** and an **OS credential
+> vault** (`ocm secrets`). The catalog coverage matrix is in
+> [`docs/ECC-PARITY.md`](docs/ECC-PARITY.md) (PT).
 
 > **Orchestrator + specialists:** the primary agent (`orchestrator`) plans,
 > delegates to specialist subagents with clean context, and verifies results
@@ -37,9 +35,9 @@ plan → delegate → implement/test → review + security → verify → report
 
 | Component | Count | Contents |
 | --- | ---: | --- |
-| Agents | 82 | `orchestrator` + 81 specialists: 18 OCM agents (including `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`) + 64 ported ECC agents (language reviewers, `e2e-runner`, `database-reviewer`, `docs-lookup`, `performance-optimizer`, etc.) |
-| Commands | 109 | 15 OCM commands below + 94 ported ECC commands (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
-| Skills | 336 | 13 OCM skills + 323 ported ECC skills with supporting files (the `core` profile hides the 323 ECC skills from auto-advertisement while keeping them loadable via `@skill-id`) |
+| Agents | 82 | `orchestrator` + 81 specialists, including `pentester`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`, language reviewers, `e2e-runner`, `database-reviewer`, `docs-lookup` and `performance-optimizer` |
+| Commands | 109 | Ready-made planning, review, security and delivery flows (`/security-scan`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
+| Skills | 336 | Knowledge library with supporting files; the `core` profile advertises 13 primary skills and keeps the rest loadable on demand via `@skill-id` |
 | Plugins V2 | 4 | `ocm` (git summary/reminder), `ocm-security` (7 tools incl. AgentShield), `ocm-desktop` (12 tools), `ocm-hooks` (23 guards/notices + hookify) |
 | Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm secrets`, `ocm worktree`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm doctor`, `ocm tools` |
 | Canvas/MCP extras | 3 | Local Plan Canvas and UI Canvas (`ocm canvas plan\|ui`); MCP presets `ocm-memory`, `firecrawl`, `exa`, `jira`, `linear`, `notion` |
@@ -351,7 +349,7 @@ ocm install [options]      Install agents, commands, skills, plugins and config
 ocm uninstall [--dry-run]  Remove only what OCM installed (restores config)
 ocm doctor [--json]        Verify installation, config, MCP, env and tools
 ocm mcp <list|add|remove>  Manage curated MCP servers
-ocm rules <list|add|remove> Manage optional ECC rules packs in AGENTS.md
+ocm rules <list|add|remove> Manage optional rules packs in AGENTS.md
 ocm skills <list|profile|enable|disable> Control skill visibility/context profile
 ocm memory <save|search|list|show|remove> Local memory vault
 ocm sessions <save|list|show|resume|remove|inspect> Session checkpoints + DB view
@@ -391,15 +389,15 @@ Useful `install` options: `--scope global|project` (default `global`),
 ```text
 opencode-master/
 ├─ .opencode/
-│  ├─ agents/              # 82 Markdown agents (18 OCM + 64 ECC ported)
-│  ├─ commands/            # 109 commands (15 OCM + 94 ECC ported)
-│  ├─ skills/              # 336 skills (13 OCM + 323 ECC ported with support files)
+│  ├─ agents/              # 82 Markdown agents
+│  ├─ commands/            # 109 commands
+│  ├─ skills/              # 336 skills with support files
 │  └─ plugins/
 │     ├─ ocm/              # base plugin: ocm_git_summary + OCM reminder
 │     ├─ ocm-security/     # 7 security/pentest/AgentShield tools
 │     ├─ ocm-desktop/      # 12 desktop tools (computer-use fallback)
 │     └─ ocm-hooks/        # pre/post-tool guardrails (23 hooks + hookify)
-├─ rules/                  # 22 optional ECC rules packs (common, typescript...)
+├─ rules/                  # 22 optional rules packs (common, typescript...)
 ├─ bin/ocm.mjs             # CLI entry point
 ├─ src/                    # CLI, installer, hosts, doctor, presets, config, MCP, secrets, vault, worktrees
 ├─ examples/               # sample configs (providers, MCPs and image)

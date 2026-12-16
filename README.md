@@ -75,7 +75,7 @@ host): [`docs/HOSTS.md`](docs/HOSTS.md).
 ## Requisitos
 
 - [OpenCode](https://opencode.ai) 2.x (validado com **2.4.4**)
-- Node.js **18.17+**
+- Node.js **22.5+**
 - Git (opcional, para o repositório e para o comando `ocm_git_summary`)
 
 Opcionais (detectados por `ocm tools` e `ocm doctor`):

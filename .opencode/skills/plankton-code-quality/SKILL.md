@@ -6,7 +6,7 @@ metadata:
 ---
 # Plankton Code Quality Skill
 
-Write-time code quality enforcement. Runs formatters and linters on every file edit via hooks, then spawns subprocesses to fix violations the agent did not catch.
+Integration reference for Plankton (credit: @alxfazio), a write-time code quality enforcement system for Claude Code. Plankton runs formatters and linters on every file edit via PostToolUse hooks, then spawns Claude subprocesses to fix violations the agent didn't catch.
 
 ## When to Use
 
@@ -188,8 +188,9 @@ Plankton's `.claude/hooks/config.json` controls all behavior:
 
 ## References
 
-- Inline workflow guidance in this skill.
-- Setup notes are maintained alongside this skill.
+- Plankton (credit: @alxfazio)
+- Plankton REFERENCE.md — Full architecture documentation (credit: @alxfazio)
+- Plankton SETUP.md — Detailed installation guide (credit: @alxfazio)
 
 ## OCM v1.8 Additions
 
@@ -285,15 +286,17 @@ language does not change the model tier.
 
 ### The ratchet-ceiling technique
 
-Enable oxlint's `complexity` rule with an error ceiling set just above the current worst score in `.oxlintrc.json`.
-Measure the current worst score (`App`), next was 76
+Source: [Hunk PR #861](https://github.com/modem-dev/hunk/pull/861) (merged 2026-08-26, verified against
+the PR's own diff and description via the GitHub API, not paraphrased from memory). Hunk
+turned on oxlint's `complexity` rule with `"error", { "max": 80 }` in `.oxlintrc.json`.
+Their own worst score at the time was 78 (`App`), next was 76
 (`validateFileViewLayout`). From the PR body: "This is intentionally an initial
 regression ceiling rather than the long-term target... so 80 adds enforcement without
 grandfathering or suppressions. The ceiling can be ratcheted downward as existing
 hotspots are simplified." And: "A global ceiling does not prevent a function below 80
 from growing toward it."
 
-The technique:
+The technique, as actually run in that PR:
 
 1. Measure the current worst complexity score in the codebase (oxlint reports it when
    the rule fires).

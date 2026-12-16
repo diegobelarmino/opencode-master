@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.4 — 2026-12-16
+
+- **Créditos legais restaurados:** `LICENSE`/`NOTICE` (MIT ECC) e arquivos de
+  licença/fonte internos de skills de terceiros restaurados; atribuições de
+  autoria/adaptação repostas nos skills, agentes e comandos afetados.
+- **`THIRD_PARTY_NOTICES.md`:** inventário de créditos, licenças MIT, CC BY-SA
+  4.0, Apache-2.0 e atribuições de inspiração/adaptação; incluído no pacote npm
+  e vinculado nos READMEs.
+- Política obrigatória de dependências seguras mantida em todos os 92 agentes,
+  `AGENTS.md`, bloco instalado, rules packs, skills e testes.
+
 ## 0.11.3 — 2026-12-16
 
 - **Limpeza total de créditos externos:** removidas referências de autoria,

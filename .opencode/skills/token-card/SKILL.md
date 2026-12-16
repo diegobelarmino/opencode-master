@@ -29,7 +29,7 @@ different sources and produce different things:
 
 ## The tool this runs
 
-The pinned `@tokenchit/cli` npm package (exact version).
+`@tokenchit/cli`, MIT licensed: <https://github.com/iyashjayesh/tokenchit>
 
 **Pinned to an exact version, deliberately.** `@latest` resolves to whatever the registry
 currently serves, and this tool reads local session logs — so a compromised future release

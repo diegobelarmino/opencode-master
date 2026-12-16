@@ -2,6 +2,8 @@
 description: "Execute an implementation plan with rigorous validation loops Arguments: <path/to/plan.md>"
 ---
 
+> Adapted from PRPs-agentic-eng by Wirasm. Part of the PRP workflow series.
+
 # PRP Implement
 
 Execute a plan file step-by-step with continuous validation. Every change is verified immediately — never accumulate broken state.

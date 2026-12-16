@@ -16,9 +16,12 @@ Any component qualifies: a card, a sidebar, a modal, a settings pane, a
 single button state, an animation, a page section. Any harness qualifies:
 the loop is a CLI that prints JSON.
 
-Shares its server, state, and hooks with `plan-canvas`. Editing controls:
-Enter/Shift+Enter walk the tree, Delete removes items, and a mode switch
-toggles edit/interact.
+Shares its server, state, and hooks with `plan-canvas` (inspired by
+[lavish-axi](https://github.com/kunchenguid/lavish-axi) by @kunchenguid).
+Editing conventions follow
+[VisBug](https://github.com/GoogleChromeLabs/ProjectVisBug) and
+[Onlook](https://github.com/onlook-dev/onlook): Enter/Shift+Enter walk the
+tree, Delete removes, an edit/interact mode switch.
 
 ## When to Use
 

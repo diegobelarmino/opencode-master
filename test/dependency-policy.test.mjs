@@ -57,3 +57,20 @@ test("package runtime dependencies stay minimal and audit tooling is pinned", ()
   assert.ok(pkg.devDependencies["@opencode/plugin"])
   assert.ok(pkg.overrides && pkg.overrides.tar && pkg.overrides.minimatch)
 })
+
+test("legal credits and third-party notices are packaged and referenced", () => {
+  const pkg = JSON.parse(read("package.json"))
+  for (const file of ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]) {
+    assert.ok(fs.existsSync(path.join(root, file)), `missing ${file}`)
+    assert.ok(pkg.files.includes(file), `${file} must be in npm package files`)
+  }
+  assert.match(read("NOTICE"), /Affaan Mustafa/)
+  assert.match(read("THIRD_PARTY_NOTICES.md"), /Matt Pocock/)
+  assert.match(read("THIRD_PARTY_NOTICES.md"), /CC BY-SA 4\.0/)
+  assert.match(read(".opencode/skills/context-and-decisions/SKILL.md"), /Matt Pocock/)
+  assert.match(read(".opencode/skills/osint-investigation/SKILL.md"), /THE HUNTER/)
+  assert.match(read(".opencode/skills/context-and-decisions/SKILL.md"), /references\/source\.md/)
+  assert.ok(fs.existsSync(path.join(root, ".opencode/skills/context-and-decisions/LICENSE")))
+  assert.ok(fs.existsSync(path.join(root, ".opencode/skills/osint-investigation/LICENSE.txt")))
+  assert.ok(fs.existsSync(path.join(root, ".opencode/skills/taste-application/SOURCE.md")))
+})

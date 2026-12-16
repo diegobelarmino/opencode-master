@@ -171,3 +171,6 @@ Exact direct dependency pins do not prove full transitive reproducibility, safe 
 - `security-review` — broader application-security checklist.
 - `security-scan` — broader security scanning workflow.
 
+## Further Reading
+
+A public reference implementation and reproducible research methodology for this narrow review class are available in [MCP Drift Check](https://github.com/tomelias10/mcp-drift-check). The external project is optional; this OCM skill does not require it to perform the static review.

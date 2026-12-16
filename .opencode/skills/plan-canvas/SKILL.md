@@ -11,7 +11,8 @@ reviews it in the browser — annotating the exact element they mean, chatting,
 and delivering an **Approve plan / Request changes** verdict — while you block
 on a single CLI call that returns their feedback as JSON.
 
-Built OCM-native around the `/plan` confirmation gate, with zero dependencies.
+Inspired by [lavish-axi](https://github.com/kunchenguid/lavish-axi); rebuilt
+OCM-native around the `/plan` confirmation gate, with zero dependencies.
 
 ## When to Use
 

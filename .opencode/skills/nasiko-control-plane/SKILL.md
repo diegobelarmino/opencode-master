@@ -20,7 +20,8 @@ the qualified Nasiko CLI. This skill does not operate a Nasiko control plane.
 - Remove only a still-qualified OCM-managed binary with
   `ocm nasiko uninstall --version v0.1.0 --yes --json`. Preview removal with
   `--dry-run` first.
-- Artifact and extracted-binary SHA-256 values are pinned by OCM release metadata.
+- The qualified source is `https://github.com/Nasiko-Labs/nasiko`, licensed
+  under Apache-2.0; artifact and extracted-binary SHA-256 values are pinned.
 - Never replace the qualified command with a downloaded shell or PowerShell
   bootstrap script.
 - Never put secrets or credentials in command arguments, logs, skill output,

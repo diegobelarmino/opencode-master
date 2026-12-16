@@ -396,6 +396,9 @@ v2.1 is fully compatible with v2.0 and v1:
 
 ## Related
 
+- [OCM-Tools GitHub App](https://github.com/apps/ocm-tools) - Generate instincts from repo history
+- Homunculus - Community project that inspired the v2 instinct-based architecture (atomic observations, confidence scoring, instinct evolution pipeline)
+- [The Longform Guide](https://x.com/diegobelarmino/status/2014040193557471352) - Continuous learning section
 
 ---
 

@@ -811,8 +811,10 @@ opencode-master/
   SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, IMAGE-GENERATION, MCP,
   REVERSE-ENGINEERING, HOSTS, CREDENTIALS
 
-## License
+## License and credits
 
-MIT — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). OpenCode Master (OCM)
-is an independent project for OpenCode 2; all catalog, engine, skill, agent,
-command and documentation content is original OCM work.
+MIT — see [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) and
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). OpenCode Master (OCM) is an
+independent project for OpenCode 2; third-party inspiration/adaptation credits
+and applicable licenses are documented in those files and in individual skills
+(local `LICENSE`/`SOURCE.md`).

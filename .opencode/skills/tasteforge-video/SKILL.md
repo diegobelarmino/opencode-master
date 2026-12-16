@@ -86,7 +86,8 @@ dry-run/dry_run semantics — say "dry-run spec" or "deterministic plan", never
 - Schemas are the contract: taste profile, pack manifest, grade, cadence,
   spec, timeline events, application reports (`provider` is enum-locked to
   `"none"`; `dry_run` to `true`).
-- Run `python3 -m tasteforge provenance` for the machine-
+- Recovered-source lineage and deliberate exclusions live in the repo's
+  `skills/taste-application/SOURCE.md`. Run `python3 -m tasteforge provenance` for the machine-
   readable version.
 
 Use the installed OCM engine for local deterministic commands and interpret

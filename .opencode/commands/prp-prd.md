@@ -4,6 +4,8 @@ description: "Interactive PRD generator - problem-first, hypothesis-driven produ
 
 # Product Requirements Document Generator
 
+> Adapted from PRPs-agentic-eng by Wirasm. Part of the PRP workflow series.
+
 **Input**: $ARGUMENTS
 
 ---

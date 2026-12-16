@@ -7,7 +7,10 @@ Install with `python3 -m pip install ./skills/taste-application/scripts` from an
 A stdlib-only Python package (no numpy/opencv/network dependencies) that
 canonicalizes the recovered TasteForge flow into maintained, testable
 tooling. Provider integrations (Fal) are optional adapters that **fail
-closed**; every command here runs offline and deterministically. ## Install
+closed**; every command here runs offline and deterministically. See
+the skill's `SOURCE.md` for recovered-source lineage.
+
+## Install
 
 Requires Python 3.9 or newer. Install the `ocm-tasteforge` distribution from
 OCM as shown above, then run the CLI from any directory. Core commands have
@@ -263,7 +266,7 @@ python3 -m compileall -q skills/taste-application/scripts/tasteforge        # sy
 - A local Fal reference never means a provider workflow was saved; see
   `provenance.provider_reference()`.
 - Raw recovered sources (videos, LUTs, stills, meshes) stay out of Git; the
-  fixture is metadata-only and documented with the skill.
+  fixture is metadata-only and documented in the skill's `SOURCE.md`.
 
 ## Reusable media adapters
 

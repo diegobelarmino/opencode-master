@@ -91,3 +91,6 @@ If you are vendoring only this skill outside the full OCM install, copy the revi
 - Claude Code (for `/blueprint` slash command)
 - Git + GitHub CLI (optional — enables full branch/PR/CI workflow; Blueprint detects absence and auto-switches to direct mode)
 
+## Source
+
+Inspired by antbotlab/blueprint — upstream project and reference design.

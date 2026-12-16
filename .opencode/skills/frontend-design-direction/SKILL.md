@@ -9,7 +9,12 @@ metadata:
 Use this skill when the work is not just making UI function, but making it feel
 purposeful, polished, and appropriate to the product domain.
 
-OCM-specific design-direction guidance for product UI work.
+Source: salvaged from stale community PR #1659 by `linus707`.
+
+Note: OCM intentionally does not rebundle the canonical Anthropic
+`frontend-design` skill. Install that from `anthropics/skills` when you want the
+official upstream skill. This skill is the OCM-specific design-direction salvage
+of the useful local guidance from #1659.
 
 ## When to Use
 

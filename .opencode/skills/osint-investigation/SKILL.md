@@ -359,3 +359,12 @@ original inventory → geometric falsifier → independent object/viewpoint chec
 - [exa-search](../exa-search/SKILL.md): optional discovery when configured.
 - [security-review](../security-review/SKILL.md): application security review, separate from passive OSINT.
 
+Adapted from [THE HUNTER by shoyann](https://github.com/shoyann/RZK-The-Hunter/tree/2ef02bcfd7f021b4b5287d0ff52f03aafa79e448)
+(source v1.4.0). Its investigation methods are consolidated here without its
+toolkit. The upstream [field results](https://github.com/shoyann/RZK-The-Hunter/blob/2ef02bcfd7f021b4b5287d0ff52f03aafa79e448/README.md#field-results)
+document use in OSINT Industries and OSINT UK CTF runs; those results concern
+the original host model, Hunter, and tools, not a separate evaluation of this adaptation.
+Private-person location exceptions are not carried over. Upstream credit
+to [Awesome OSINT by jivoi and contributors](https://github.com/jivoi/awesome-osint)
+is retained. This skill and its adaptations remain **CC BY-SA 4.0**, not MIT;
+see [LICENSE.txt](LICENSE.txt). No upstream endorsement is implied.

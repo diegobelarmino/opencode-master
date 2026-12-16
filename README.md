@@ -1112,8 +1112,10 @@ npm run typecheck
 npm run pack:dry    # confere o conteúdo do pacote npm
 ```
 
-## Licença
+## Licença e créditos
 
-MIT — veja [LICENSE](LICENSE) e [NOTICE](NOTICE). OpenCode Master (OCM) é um
-projeto independente para OpenCode 2; todo o conteúdo do catálogo, engine,
-skills, agentes, comandos e documentação é original do OCM.
+MIT — veja [LICENSE](LICENSE), [NOTICE](NOTICE) e
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). OpenCode Master (OCM) é um
+projeto independente para OpenCode 2; créditos de inspiração/adaptação de
+terceiros e licenças aplicáveis estão documentados nesses arquivos e nos
+próprios skills (`LICENSE`/`SOURCE.md` locais).

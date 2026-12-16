@@ -142,7 +142,7 @@ install a scheduler or grant release authority.
 ## Related Skills and Sources
 
 Reuse related skills when available in the host's installed profile; optional
-references below link to OCM's own guides.
+references below link to OCM's canonical sources.
 
 - [benchmark](../benchmark/SKILL.md) collects browser/API/build performance
   baselines; reuse it when those measurements serve the chosen goal.
@@ -152,4 +152,4 @@ references below link to OCM's own guides.
   loops and runaway prevention; this skill conducts the measured search.
 - [benchmark-methodology](https://github.com/diegobelarmino/opencode-master/blob/main/skills/benchmark-methodology/SKILL.md) scores competitors
   for competitive analysis, rather than implementation variants.
-- [Sources and scope](references/sources.md) records this extension's scope.
+- [Sources and scope](references/sources.md) records this extension's provenance.

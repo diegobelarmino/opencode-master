@@ -7,7 +7,7 @@ name = "ocm-tasteforge"
 version = "1.0.0"
 description = "OCM reusable TasteForge media contracts and creative adapters"
 requires-python = ">=3.9"
-license = {text = "MIT"}
+license = {file = "LICENSE"}
 dependencies = []
 
 [project.optional-dependencies]

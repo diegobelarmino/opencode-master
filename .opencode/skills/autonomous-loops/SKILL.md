@@ -147,7 +147,7 @@ See the `/claw` command documentation for full details.
 
 ## 3. Infinite Agentic Loop
 
-**A two-prompt system** that orchestrates parallel sub-agents for specification-driven generation.
+**A two-prompt system** that orchestrates parallel sub-agents for specification-driven generation. Developed by disler (credit: @disler).
 
 ### Architecture: Two-Prompt System
 
@@ -216,7 +216,7 @@ Don't rely on agents to self-differentiate. The orchestrator **assigns** each ag
 
 ## 4. Continuous Claude PR Loop
 
-**A production-grade shell script** that runs Claude Code in a continuous loop, creating PRs, waiting for CI, and merging automatically.
+**A production-grade shell script** that runs Claude Code in a continuous loop, creating PRs, waiting for CI, and merging automatically. Created by AnandChowdhary (credit: @AnandChowdhary).
 
 ### Core Loop
 
@@ -384,7 +384,7 @@ done
 
 ## 6. Ralphinho / RFC-Driven DAG Orchestration
 
-**The most sophisticated pattern.** An RFC-driven, multi-agent pipeline that decomposes a spec into a dependency DAG, runs each unit through a tiered quality pipeline, and lands them via an agent-driven merge queue.
+**The most sophisticated pattern.** An RFC-driven, multi-agent pipeline that decomposes a spec into a dependency DAG, runs each unit through a tiered quality pipeline, and lands them via an agent-driven merge queue. Created by enitrat (credit: @enitrat).
 
 ### Architecture Overview
 
@@ -607,7 +607,10 @@ These patterns compose well:
 
 ## References
 
-| Pattern | Notes |
-|---|---|
-| NanoClaw | `/claw` command in this repo |
-| Verification Loop | `skills/verification-loop/` in this repo |
+| Project | Author | Link |
+|---------|--------|------|
+| Ralphinho | enitrat | credit: @enitrat |
+| Infinite Agentic Loop | disler | credit: @disler |
+| Continuous Claude | AnandChowdhary | credit: @AnandChowdhary |
+| NanoClaw | OCM | `/claw` command in this repo |
+| Verification Loop | OCM | `skills/verification-loop/` in this repo |

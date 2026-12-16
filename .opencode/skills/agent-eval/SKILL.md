@@ -139,3 +139,6 @@ judge:
 - **Track cost alongside pass rate** — a 95% agent at 10x the cost may not be the right choice
 - **Version your task definitions** — they are test fixtures, treat them as code
 
+## Links
+
+- Repository: [github.com/joaquinhuigomez/agent-eval](https://github.com/joaquinhuigomez/agent-eval)

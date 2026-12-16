@@ -31,6 +31,7 @@
     "gemini"
   ],
   "bin": {
+    "opencode-master": "bin/ocm.mjs",
     "ocm": "bin/ocm.mjs",
     "ocm-memory-mcp": "bin/ocm-memory-mcp.mjs",
     "ocm-plan-canvas": "scripts/plan-canvas.js",

@@ -215,7 +215,7 @@ Commands:
   detect        Detect this project's stack and suggest rules packs, MCPs and a first task (--json)
   demo          60-second first win: detection + exact setup command + first task to delegate
   install       Install OCM agents, commands, skills, plugins and config
-  update        Check npm for a newer OCM and re-run the installer (--check, --dry-run)
+  update        Check npm for a newer OCM and re-run the installer (--check, --json, --dry-run)
   uninstall     Remove files/config entries managed by OCM
   doctor        Check the installation, config, MCP and provider environment (--ping tests the provider endpoint)
   mcp           Manage curated MCP servers (list, add, remove)

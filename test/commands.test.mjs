@@ -88,6 +88,8 @@ test("ocm plugin registers ocm_command backed by the session command API", () =>
   assert.ok(fs.existsSync(libFile), "ocm plugin lib.ts must exist")
   const source = fs.readFileSync(indexFile, "utf8")
   assert.ok(source.includes("ocm_command"), "index.ts must register ocm_command")
+  assert.ok(source.includes("updateNote"), "index.ts must inject the OCM update notice when available")
+  assert.ok(source.includes("ocmUpdateCheckSettings"), "index.ts must load update check settings")
   assert.ok(source.includes('delivery: "queue"'), "index.ts must queue rather than steer")
   assert.ok(source.includes("ctx.command.list"), "index.ts must list commands via ctx.command.list")
   assert.ok(source.includes("ctx.session.command"), "index.ts must queue via ctx.session.command")

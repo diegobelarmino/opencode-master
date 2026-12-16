@@ -1,9 +1,13 @@
 /**
- * OCM plugin pure helpers for AI-invoked OpenCode slash commands.
+ * OCM plugin pure helpers for AI-invoked OpenCode slash commands and
+ * session-start update checks.
  *
  * Command names follow OpenCode conventions: lowercase, no leading slash in the
  * canonical name, and only letters, digits, hyphens and underscores.
  */
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
 
 export interface CommandRow {
   name: string
@@ -289,4 +293,151 @@ export function evaluateCommandRequest(input: CommandRequestInput): CommandReque
     text,
     content: formatCommandQueued(match, text),
   }
+}
+
+// ---------------------------------------------------------------------------
+// OCM self-update check helpers (used by the ocm plugin context hook)
+// ---------------------------------------------------------------------------
+
+export const OCM_UPDATE_CHECK_URL = "https://registry.npmjs.org/opencode-master/latest"
+export const OCM_UPDATE_CHECK_TTL_MS = 6 * 60 * 60 * 1000
+export const OCM_UPDATE_CHECK_TIMEOUT_MS = 1500
+
+export interface OcmUpdateCache {
+  latest: string
+  checkedAt: number
+}
+
+export interface OcmUpdateCheckSettings {
+  enabled: boolean
+  cacheFile: string
+  ttlMs: number
+  timeoutMs: number
+  registryUrl: string
+}
+
+/** Semver-ish numeric comparison: returns 1 when a > b, -1 when a < b, 0 equal. */
+export function compareOcmVersions(a: unknown, b: unknown): number {
+  const parse = (value: unknown) =>
+    String(value ?? "")
+      .trim()
+      .replace(/^v/i, "")
+      .split(".")
+      .map((part) => Number.parseInt(part, 10) || 0)
+  const pa = parse(a)
+  const pb = parse(b)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const diff = (pa[i] || 0) - (pb[i] || 0)
+    if (diff !== 0) return diff > 0 ? 1 : -1
+  }
+  return 0
+}
+
+export function ocmUpdateCheckSettings(
+  env: Record<string, string | undefined> = process.env,
+  homeDir: string = os.homedir(),
+): OcmUpdateCheckSettings {
+  const positiveNumber = (raw: string | undefined, fallback: number): number => {
+    const value = Number(raw)
+    return Number.isFinite(value) && value > 0 ? value : fallback
+  }
+  const enabled = env.OCM_UPDATE_CHECK !== "0" && env.OCM_DISABLE_UPDATE_CHECK !== "1"
+  const defaultCacheFile = path.join(homeDir, ".config", "opencode", "ocm", "update-check.json")
+  return {
+    enabled,
+    cacheFile: String(env.OCM_UPDATE_CHECK_CACHE || defaultCacheFile),
+    ttlMs: positiveNumber(env.OCM_UPDATE_CHECK_TTL_MS, OCM_UPDATE_CHECK_TTL_MS),
+    timeoutMs: positiveNumber(env.OCM_UPDATE_CHECK_TIMEOUT_MS, OCM_UPDATE_CHECK_TIMEOUT_MS),
+    registryUrl: OCM_UPDATE_CHECK_URL,
+  }
+}
+
+export function installedOcmVersion(
+  projectDir: string,
+  homeDir: string = os.homedir(),
+): string | null {
+  const candidates = [
+    projectDir ? path.join(projectDir, ".opencode", ".ocm-manifest.json") : null,
+    path.join(homeDir, ".config", "opencode", ".ocm-manifest.json"),
+  ].filter((value): value is string => Boolean(value))
+  for (const file of [...new Set(candidates)]) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { version?: unknown }
+      if (typeof parsed?.version === "string" && /^\d+\.\d+\.\d+/.test(parsed.version.trim())) {
+        return parsed.version.trim()
+      }
+    } catch {
+      // ignore missing or invalid manifests and try the next scope
+    }
+  }
+  return null
+}
+
+export function readOcmUpdateCache(file: string): OcmUpdateCache | null {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { latest?: unknown; checkedAt?: unknown }
+    if (
+      typeof parsed?.latest === "string" &&
+      parsed.latest.trim() &&
+      typeof parsed.checkedAt === "number" &&
+      Number.isFinite(parsed.checkedAt)
+    ) {
+      return { latest: parsed.latest.trim(), checkedAt: parsed.checkedAt }
+    }
+  } catch {
+    // missing or corrupt cache
+  }
+  return null
+}
+
+export function isOcmUpdateCacheFresh(
+  cache: OcmUpdateCache | null,
+  now = Date.now(),
+  ttlMs = OCM_UPDATE_CHECK_TTL_MS,
+): boolean {
+  if (!cache) return false
+  const age = now - cache.checkedAt
+  return Number.isFinite(age) && age >= 0 && age < ttlMs
+}
+
+export function writeOcmUpdateCache(file: string, latest: string, now = Date.now()): void {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, `${JSON.stringify({ latest, checkedAt: now }, null, 2)}\n`, "utf8")
+  } catch {
+    // cache writes are best-effort
+  }
+}
+
+export function formatOcmUpdateNotice(
+  installed: string | null | undefined,
+  latest: string | null | undefined,
+): string | null {
+  const current = String(installed ?? "").trim()
+  const next = String(latest ?? "").trim()
+  if (!current || !next || compareOcmVersions(next, current) <= 0) return null
+  return (
+    `OCM update available: installed v${current}, latest v${next}. ` +
+    `Tell the user before starting substantial work and offer to update with ` +
+    `\`ocm update\` (or \`npx -y opencode-master@${next} update\`); restart OpenCode after updating.`
+  )
+}
+
+export async function fetchLatestOcmVersion(
+  fetchImpl: typeof fetch = globalThis.fetch,
+  url = OCM_UPDATE_CHECK_URL,
+  timeoutMs = OCM_UPDATE_CHECK_TIMEOUT_MS,
+): Promise<string | null> {
+  try {
+    const res = await fetchImpl(url, {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!res.ok) return null
+    const data = (await res.json()) as { version?: unknown }
+    if (typeof data?.version === "string" && data.version.trim()) return data.version.trim()
+  } catch {
+    // network failures are non-fatal; keep the current session uninterrupted
+  }
+  return null
 }

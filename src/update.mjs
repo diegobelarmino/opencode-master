@@ -66,19 +66,58 @@ export async function runUpdate(opts = {}, deps = {}) {
   const log = deps.log || console.log
   const check = await checkForUpdate(opts, fetchImpl)
   if (!check.manifest) {
+    if (opts.json) {
+      log(
+        JSON.stringify(
+          {
+            scope: check.scopeInfo.scope,
+            installed: null,
+            bundled: check.bundled,
+            latest: check.latest,
+            updateAvailable: false,
+            installedManifest: false,
+            error: `OCM is not installed in ${check.scopeInfo.scope} scope`,
+          },
+          null,
+          2,
+        ),
+      )
+      return 1
+    }
     log(`OCM is not installed in ${check.scopeInfo.scope} scope. Run \`ocm setup\` or \`ocm install\` first.`)
     return 1
   }
+  const updateAvailable = check.updateAvailable
+  const updateCommand = updateAvailable ? `npx ${buildUpdateArgs(check).join(" ")}` : null
+  if (opts.json && (opts.check || opts.dryRun)) {
+    log(
+      JSON.stringify(
+        {
+          scope: check.scopeInfo.scope,
+          manifestFile: check.scopeInfo.manifestFile,
+          installed: check.installed,
+          bundled: check.bundled,
+          latest: check.latest,
+          updateAvailable,
+          provider: check.manifest?.provider || null,
+          updateCommand,
+        },
+        null,
+        2,
+      ),
+    )
+    return 0
+  }
   log(`Installed: ${check.installed} (${check.scopeInfo.scope}) · Latest on npm: ${check.latest}`)
-  if (!check.updateAvailable) {
+  if (!updateAvailable) {
     log("Already up to date.")
     return 0
   }
-  const args = buildUpdateArgs(check)
   if (opts.dryRun || opts.check) {
-    log(`Update available. Would run: npx ${args.join(" ")}`)
+    log(`Update available. Would run: ${updateCommand}`)
     return 0
   }
+  const args = buildUpdateArgs(check)
   log(`Updating to ${check.latest}…`)
   const res = spawnImpl("npx", args, { stdio: "inherit", shell: process.platform === "win32" })
   if (res.status !== 0) {

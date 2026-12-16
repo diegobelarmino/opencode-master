@@ -483,6 +483,12 @@ Before spawning any subagent, apply the cheapest-path check:
 6. **Do not over-delegate.** Never spawn multiple agents for the same lookup or
    to "be safe". Each subagent pays its own prompt/tool cost; use
    `ocm sessions stats` to inspect token/cache usage when tuning workflows.
+7. **Keep OCM current.** The `ocm` plugin checks npm at session start (cached
+   for 6 hours) and injects a short notice only when a newer version exists. If
+   that notice is present in context, tell the user before starting substantial
+   work and offer to run `ocm update` (or `npx -y opencode-master@latest
+   update`); restart OpenCode after updating. On demand,
+   `ocm update --check --json` returns a quick machine-readable check.
 
 ## Request triage
 

@@ -262,6 +262,7 @@ ocm uninstall
 
 # Via npx (Opção B)
 npx -y opencode-master@latest update --check   # só compara com o npm
+npx -y opencode-master@latest update --check --json  # saída JSON para automação/agentes
 npx -y opencode-master@latest update           # reinstala preservando escopo e provedor
 npx -y opencode-master@latest uninstall --dry-run
 npx -y opencode-master@latest uninstall
@@ -272,6 +273,13 @@ apenas o que o OCM instalou e restaura o `opencode.jsonc` anterior pelo
 manifesto (arquivos modificados por você são mantidos, a menos que use
 `--force`). O instalador é não destrutivo: teste sempre primeiro com
 `--dry-run` e mantenha o manifesto para rollback.
+
+O plugin `ocm` também verifica no início da sessão se há versão mais nova no npm
+(cache de 6 horas, sem bloquear o startup) e injeta um aviso curto no contexto
+**somente quando a versão instalada está desatualizada**; o agente então avisa
+você e pode executar `ocm update`. Use `ocm update --check --json` para uma
+checagem rápida sob demanda; desative a verificação automática com
+`OCM_UPDATE_CHECK=0`.
 
 ### Solução de problemas
 
@@ -1042,6 +1050,8 @@ ocm secrets exec --all -- opencode               # injeta tudo para MCPs {env:..
 | `OCM_CONTEXT_GATE_MODE` | `enforce` transforma o aviso em ordem de checkpoint/parada limpa |
 | `OCM_GOVERNANCE_CAPTURE` | `1` registra bloqueios dos hooks em `.ocm/governance.jsonl` |
 | `OPENCODE_DB` | Caminho alternativo do SQLite do OpenCode para `ocm sessions inspect` |
+| `OCM_UPDATE_CHECK=0` | Desliga a checagem automática de nova versão do OCM no plugin `ocm` |
+| `OCM_UPDATE_CHECK_TTL_MS` | Validade do cache da checagem de atualização (padrão 6 horas) |
 | `OCM_POWERSHELL` | Executável PowerShell alternativo no Windows |
 | `NO_COLOR` | Desliga cores na CLI |
 

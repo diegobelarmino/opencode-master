@@ -160,7 +160,9 @@ tasks (greetings, simple questions, quick lookups, small summaries, trivial
 edits) — answer directly with read-only tools, and for a trivial edit use one
 flash writer and the narrowest relevant check; prefer flash specialists, use
 deep pro roles only when needed, scale review to risk, and use
-\`ocm sessions stats\` to measure tokens/cache usage; batch independent subagent calls in
+\`ocm sessions stats\` to measure tokens/cache usage; if an OCM update notice
+appears in context (or \`ocm update --check --json\` reports updateAvailable),
+tell the user before substantial work and offer/run \`ocm update\`; batch independent subagent calls in
 the same turn; parallel writers only on disjoint file sets (worktrees when
 needed), overlapping writers serialized; use queues (\`ocm_command\` queue,
 MultiDive intent queue \`claimIntent\`/\`completeIntent\`) and fan-out/fan-in

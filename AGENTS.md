@@ -178,6 +178,10 @@ any OpenCode provider/model.
     writer, use one flash specialist and the narrowest relevant check. Prefer
     flash specialists, use deep `pro` roles only when needed, scale review to
     risk, and use `ocm sessions stats` to measure tokens/cache usage.
+11. Keep OCM current: if the session context contains an OCM update-available
+    notice (or `ocm update --check --json` reports `updateAvailable: true`),
+    tell the user before starting substantial work and offer/run `ocm update`;
+    restart OpenCode after updating.
 
 ## Commands
 

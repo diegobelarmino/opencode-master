@@ -15,7 +15,18 @@ import os from "node:os"
 import path from "node:path"
 import { promisify } from "node:util"
 import { Plugin } from "@opencode/plugin"
-import { deniesEditFromFrontmatter, evaluateCommandRequest, parseCommandAgent } from "./lib.ts"
+import {
+  deniesEditFromFrontmatter,
+  evaluateCommandRequest,
+  fetchLatestOcmVersion,
+  formatOcmUpdateNotice,
+  installedOcmVersion,
+  isOcmUpdateCacheFresh,
+  ocmUpdateCheckSettings,
+  parseCommandAgent,
+  readOcmUpdateCache,
+  writeOcmUpdateCache,
+} from "./lib.ts"
 
 const run = promisify(execFile)
 
@@ -191,9 +202,28 @@ export default Plugin.define({
       })
     })
 
-    if (ctx.options?.injectGuidance !== false) {
+    const injectGuidance = ctx.options?.injectGuidance !== false
+    const updateSettings = ocmUpdateCheckSettings()
+    const installedVersion = updateSettings.enabled ? installedOcmVersion(ctx.location.directory) : null
+    let updateNote: string | null = null
+    if (updateSettings.enabled && installedVersion) {
+      const cached = readOcmUpdateCache(updateSettings.cacheFile)
+      if (isOcmUpdateCacheFresh(cached, Date.now(), updateSettings.ttlMs)) {
+        updateNote = formatOcmUpdateNotice(installedVersion, cached?.latest)
+      } else {
+        void fetchLatestOcmVersion(undefined, updateSettings.registryUrl, updateSettings.timeoutMs)
+          .then((latest) => {
+            if (!latest) return
+            writeOcmUpdateCache(updateSettings.cacheFile, latest)
+            updateNote = formatOcmUpdateNotice(installedVersion, latest)
+          })
+          .catch(() => {})
+      }
+    }
+    if (injectGuidance || updateSettings.enabled) {
       await ctx.session.hook("context", (event) => {
-        event.system.push({ type: "text", text: GUIDANCE })
+        if (injectGuidance) event.system.push({ type: "text", text: GUIDANCE })
+        if (updateNote) event.system.push({ type: "text", text: updateNote })
       })
     }
   },

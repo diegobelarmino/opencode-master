@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.9 — 2026-12-16
+
+- **Checagem automática de atualização do OCM:** o plugin `ocm` consulta a
+  versão `latest` no npm no início da sessão (cache em
+  `~/.config/opencode/ocm/update-check.json`, TTL padrão de 6h, timeout curto e
+  sem bloquear o startup) e injeta um aviso curto no contexto **somente quando a
+  versão instalada está desatualizada**; o aviso orienta o agente a informar o
+  usuário e oferecer `ocm update`, reiniciando o OpenCode depois. Configurável
+  por `OCM_UPDATE_CHECK=0`, `OCM_UPDATE_CHECK_TTL_MS` e
+  `OCM_UPDATE_CHECK_TIMEOUT_MS`; opção de plugin `updateCheck: false`.
+- **`ocm update --check --json`:** checagem rápida sob demanda com
+  `scope`, `installed`, `bundled`, `latest`, `updateAvailable`, `provider`,
+  `manifestFile` e `updateCommand`; ideal para agentes/automação.
+- **Instruções de auto-atualização:** orquestrador, `AGENTS.md`, bloco
+  instalado e READMEs (PT/EN) documentam o aviso automático e o comando JSON;
+  testes em `test/update-check.test.mjs` e `test/commands.test.mjs`.
+
 ## 0.11.8 — 2026-12-16
 
 - **Suporte nativo ao OpenRouter:** novo preset `--provider openrouter` usando o

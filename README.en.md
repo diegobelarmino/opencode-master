@@ -271,6 +271,7 @@ ocm uninstall
 
 # Via npx (Option B)
 npx -y opencode-master@latest update --check   # compare with npm only
+npx -y opencode-master@latest update --check --json  # machine-readable check for agents/automation
 npx -y opencode-master@latest update           # reinstall preserving scope and provider
 npx -y opencode-master@latest uninstall --dry-run
 npx -y opencode-master@latest uninstall
@@ -281,6 +282,12 @@ removes only what OCM installed and restores the previous `opencode.jsonc`
 from the manifest (files you modified locally are kept unless you pass
 `--force`). The installer is non-destructive: always preview with `--dry-run`
 first and keep the manifest for rollback.
+
+The `ocm` plugin also checks npm at session start (6-hour cache, without
+blocking startup) and injects a short context notice **only when the installed
+version is outdated**; the agent then tells you and can run `ocm update`. Use
+`ocm update --check --json` for a quick on-demand check; disable the automatic
+check with `OCM_UPDATE_CHECK=0`.
 
 ### Troubleshooting
 
@@ -741,6 +748,8 @@ never contain literal keys; launch the host through
 | `OCM_DISABLED_HOOKS` | Hook IDs to disable, comma-separated |
 | `OCM_CONTEXT_WARN_CHARS` / `OCM_CONTEXT_WARN_INTERVAL` | Context monitor warning thresholds (defaults 250000 / 100000) |
 | `OCM_CONTEXT_GATE_MODE` | `enforce` turns the warning into a checkpoint/stop instruction |
+| `OCM_UPDATE_CHECK=0` | Disable the automatic OCM update check in the `ocm` plugin |
+| `OCM_UPDATE_CHECK_TTL_MS` | Update-check cache TTL (default 6 hours) |
 | `OCM_POWERSHELL` | Alternative PowerShell executable on Windows |
 | `NO_COLOR` | Disable colors in CLI output |
 

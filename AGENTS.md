@@ -175,7 +175,7 @@ any OpenCode provider/model.
 
 ## Commands
 
-`/orchestrate` · `/plan` · `/implement` · `/tdd` · `/code-review` · `/security`
+`/orchestrate` · `/ocm` (alias de `/orchestrate`) · `/plan` · `/implement` · `/tdd` · `/code-review` · `/security`
 · `/verify` · `/build-fix` · `/refactor-clean` · `/update-docs` · `/pentest`
 · `/security-audit` · `/reverse` · `/re-static` · `/re-dynamic` · `/re-mobile`
 · `/re-managed` · `/re-firmware` · `/re-malware` · `/re-protocol` · `/re-patch`
@@ -263,7 +263,7 @@ any OpenCode provider/model.
 
 O catálogo OCM para OpenCode 2 reúne **92 agentes** (orquestrador + 91
 especialistas), **386 skills** (37 visíveis no perfil `core` + 349
-ocultas/carregáveis via `@skill-id` ou perfil `full`) e **122 comandos**, além
+ocultas/carregáveis via `@skill-id` ou perfil `full`) e **123 comandos**, além
 de **6 plugins OpenCode V2** (`ocm`, `ocm-security`, `ocm-desktop`, `ocm-hooks`,
 `ocm-re`, `multidive-security`) e **21 presets MCP**.
 

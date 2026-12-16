@@ -13,7 +13,7 @@ responsive, iOS, Android, React Native/Expo, Flutter), **production VPS**,
 working with any OpenCode provider/LLM (DeepSeek official, OpenCode Go,
 OpenAI-compatible gateways, Ollama, Anthropic, OpenAI...).
 
-> **Complete, curated catalog:** **92 agents, 386 skills, 122 commands and
+> **Complete, curated catalog:** **92 agents, 386 skills, 123 commands and
 > 6 plugins** in native OpenCode 2 format, covering language review, testing,
 > databases, security, reverse engineering, frontend/UI, VPS, performance,
 > documentation and automation. The `core` profile advertises **37 skills**
@@ -46,7 +46,7 @@ plan → delegate → implement/test → review + security → verify → report
 | Component | Count | Contents |
 | --- | ---: | --- |
 | Agents | 92 | `orchestrator` + 91 specialists, including the MultiDive Security team (`security-planner`, `security-recon-worker`, `security-code-worker`, `security-web-worker`, `security-validator`, `security-judge`), `frontend-designer`, `vps-engineer`, `pentester`, `reverse-engineer`, `malware-analyst`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`, language reviewers, `e2e-runner`, `database-reviewer`, `docs-lookup` and `performance-optimizer` |
-| Commands | 122 | Ready-made planning, review, security, reverse-engineering, frontend, VPS and delivery flows (`/security-audit`, `/frontend`, `/vps`, `/security-scan`, `/reverse`, `/re-static`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
+| Commands | 123 | Ready-made planning, review, security, reverse-engineering, frontend, VPS and delivery flows (`/security-audit`, `/frontend`, `/vps`, `/security-scan`, `/reverse`, `/re-static`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
 | Skills | 386 | Knowledge library with supporting files; the `core` profile advertises 37 primary skills and keeps the other 349 loadable on demand via `@skill-id`; includes 30 original frontend/UI skills |
 | Plugins V2 | 6 | `ocm` (git summary + `ocm_command` + reminder), `ocm-security` (7 tools incl. AgentShield), `ocm-desktop` (12 tools), `ocm-re` (3 reverse-engineering tools), `ocm-hooks` (23 guards/notices + hookify), `multidive-security` (`ocm_security_call` over the local engine) |
 | Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm secrets`, `ocm worktree`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm security`, `ocm doctor`, `ocm tools` |
@@ -65,7 +65,7 @@ and V2 plugins (`Plugin.define`).
 plugins/hooks including the `multidive-security` plugin and `security-engine/`,
 security/reverse-engineering/desktop tools, models and `generate_image`).
 Claude Code, Cursor, Codex and Antigravity get native adapter installs with
-rules, agents (92), visible profile skills, commands (122) and MCPs converted
+rules, agents (92), visible profile skills, commands (123) and MCPs converted
 to each host's format:
 
 ```bash
@@ -371,6 +371,7 @@ never runs shell; shell commands require approval via the shell tool.
 | Command | Agent | What it does |
 | --- | --- | --- |
 | `/orchestrate` | `orchestrator` | Full multi-agent workflow for a task |
+| `/ocm` | `orchestrator` | Short alias for `/orchestrate` (same multi-agent workflow) |
 | `/plan` | `planner` | Detailed plan (waits for confirmation before implementing) |
 | `/implement` | `implementer` | Bounded, verified implementation |
 | `/tdd` | `tdd-guide` | Tests first with evidence report |
@@ -788,7 +789,7 @@ Useful `install` options: `--scope global|project` (default `global`),
 opencode-master/
 ├─ .opencode/
 │  ├─ agents/              # 92 Markdown agents
-│  ├─ commands/            # 122 commands
+│  ├─ commands/            # 123 commands
 │  ├─ skills/              # 386 skills with support files
 │  └─ plugins/
 │     ├─ ocm/              # base plugin: ocm_git_summary + ocm_command + OCM reminder

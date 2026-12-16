@@ -14,7 +14,7 @@ Native/Expo, Flutter), **VPS de produção**, **kit de segurança/pentest** e
 (DeepSeek oficial, OpenCode Go, gateways OpenAI-compatíveis, Ollama, Anthropic,
 OpenAI...).
 
-> **Catálogo completo e curado:** **92 agentes, 386 skills, 122 comandos e
+> **Catálogo completo e curado:** **92 agentes, 386 skills, 123 comandos e
 > 6 plugins** em formato nativo do OpenCode 2, cobrindo revisão por linguagem,
 > testes, banco de dados, segurança, engenharia reversa, frontend/UI, VPS,
 > performance, documentação e automação. O perfil `core` anuncia **37 skills**
@@ -49,7 +49,7 @@ plan → delegate → implement/test → review + security → verify → report
 | Componente | Quantidade | Conteúdo |
 | --- | ---: | --- |
 | Agentes | 92 | `orchestrator` + 91 especialistas, incluindo a equipe MultiDive Security (`security-planner`, `security-recon-worker`, `security-code-worker`, `security-web-worker`, `security-validator`, `security-judge`), `frontend-designer`, `vps-engineer`, `pentester`, `reverse-engineer`, `malware-analyst`, `computer-use`, `image-designer`, `cross-reviewer`, `automation-engineer`, `media-editor`, revisores por linguagem, `e2e-runner`, `database-reviewer`, `docs-lookup` e `performance-optimizer` |
-| Comandos | 122 | Fluxos prontos de planejamento, revisão, segurança, engenharia reversa, frontend, VPS e entrega (`/security-audit`, `/frontend`, `/vps`, `/security-scan`, `/reverse`, `/re-static`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
+| Comandos | 123 | Fluxos prontos de planejamento, revisão, segurança, engenharia reversa, frontend, VPS e entrega (`/security-audit`, `/frontend`, `/vps`, `/security-scan`, `/reverse`, `/re-static`, `/go-review`, `/evolve`, `/prp-plan`, `/plan-canvas`, `/multi-plan`...) |
 | Skills | 386 | Biblioteca de conhecimento com arquivos de apoio; o perfil `core` anuncia 37 skills principais e mantém as outras 349 carregáveis sob demanda via `@skill-id`; inclui 30 skills originais de frontend/UI |
 | Plugins V2 | 6 | `ocm` (git summary + `ocm_command` + lembrete), `ocm-security` (7 ferramentas incl. AgentShield), `ocm-desktop` (12 ferramentas), `ocm-re` (3 ferramentas de engenharia reversa), `ocm-hooks` (23 guardas/avisos + hookify), `multidive-security` (`ocm_security_call` sobre o engine local) |
 | Vaults/CLI | — | `ocm memory`, `ocm sessions`, `ocm instincts`, `ocm secrets`, `ocm worktree`, `ocm agentshield`, `ocm canvas`, `ocm rules`, `ocm skills`, `ocm mcp`, `ocm security`, `ocm doctor`, `ocm tools` |
@@ -69,7 +69,7 @@ comandos, plugins/hooks, incluindo o plugin `multidive-security` e o engine
 `security-engine/`, ferramentas de segurança/engenharia reversa/desktop,
 modelos e `generate_image`). Claude Code, Cursor, Codex e Antigravity recebem
 instalação nativa por adaptador, com regras, agentes (92), skills visíveis do
-perfil, comandos (122) e MCPs convertidos para o formato de cada um:
+perfil, comandos (123) e MCPs convertidos para o formato de cada um:
 
 ```bash
 ocm install --scope project --host claude       # .claude/ + CLAUDE.md + .mcp.json (agents, skills, commands, rules)
@@ -323,7 +323,7 @@ registrados — nunca executa shell; comandos shell exigem aprovação via shell
 tool.
 
 > As tabelas abaixo destacam o **núcleo OCM** e os fluxos de produto. O
-> catálogo completo (92 agentes, 122 comandos, 386 skills) fica disponível via
+> catálogo completo (92 agentes, 123 comandos, 386 skills) fica disponível via
 > `ocm list` e em `.opencode/agents/`, `.opencode/commands/` e
 > `.opencode/skills/`.
 
@@ -365,6 +365,7 @@ tool.
 | Comando | Agente | O que faz |
 | --- | --- | --- |
 | `/orchestrate` | `orchestrator` | Fluxo completo multiagente para uma tarefa |
+| `/ocm` | `orchestrator` | Alias curto de `/orchestrate` (mesmo fluxo multiagente) |
 | `/plan` | `planner` | Plano detalhado (aguarda confirmação antes de implementar) |
 | `/implement` | `implementer` | Implementação delimitada e verificada |
 | `/tdd` | `tdd-guide` | Testes primeiro com relatório de evidência |
@@ -1085,7 +1086,7 @@ Opções úteis do `install`: `--scope global|project` (padrão `global`),
 opencode-master/
 ├─ .opencode/
 │  ├─ agents/              # 92 agentes em Markdown
-│  ├─ commands/            # 122 comandos
+│  ├─ commands/            # 123 comandos
 │  ├─ skills/              # 386 skills com arquivos de apoio
 │  └─ plugins/
 │     ├─ ocm/              # plugin base: ocm_git_summary + ocm_command + lembrete OCM

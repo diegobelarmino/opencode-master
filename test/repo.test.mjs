@@ -155,6 +155,7 @@ test("commands use V2 fields and reference real agents (full OCM catalog)", () =
   const builtinAgents = new Set(["build", "plan", "general", "explore"])
   const coreCommands = [
     "orchestrate",
+    "ocm",
     "plan",
     "implement",
     "tdd",
@@ -185,7 +186,7 @@ test("commands use V2 fields and reference real agents (full OCM catalog)", () =
   ]
   const dir = path.join(root, ".opencode", "commands")
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()
-  assert.equal(files.length, 122)
+  assert.equal(files.length, 123)
   const ids = new Set(files.map((f) => f.slice(0, -3)))
   for (const id of [...coreCommands, "security-scan", "go-review", "evolve", "plan-canvas", "prp-plan", "multi-plan"]) {
     assert.ok(ids.has(id), `missing command ${id}`)
@@ -230,6 +231,10 @@ test("commands use V2 fields and reference real agents (full OCM catalog)", () =
   assert.match(astra, /cross-reviewer/)
   assert.ok(!/codex login/i.test(astra), "astra-review must not depend on Codex CLI login")
   assert.match(astra, /^agent: orchestrator$/m)
+  const ocmAlias = frontmatter(read(".opencode/commands/ocm.md"))
+  assert.match(ocmAlias, /^agent: orchestrator$/m)
+  assert.match(ocmAlias, /^subagent: false$/m)
+  assert.match(ocmAlias, /alias for \/orchestrate/i)
 })
 
 test("skills have frontmatter and description (full OCM catalog)", () => {
@@ -380,7 +385,7 @@ test("plugins, package metadata and examples are consistent", () => {
 
   const pkg = JSON.parse(read("package.json"))
   assert.equal(pkg.name, "opencode-master")
-  assert.equal(pkg.version, "0.11.5")
+  assert.equal(pkg.version, "0.11.6")
   assert.equal(pkg.bin.ocm, "bin/ocm.mjs")
   assert.equal(pkg.exports["."], "./.opencode/plugins/ocm/index.ts")
   assert.ok(fs.existsSync(path.join(root, "bin", "ocm.mjs")))

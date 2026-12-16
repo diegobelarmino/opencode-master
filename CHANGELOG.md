@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.6 — 2026-12-16
+
+- **Alias `/ocm` para o orquestrador:** novo comando `.opencode/commands/ocm.md`
+  com o mesmo contrato de `/orchestrate` (`agent: orchestrator`,
+  `subagent: false`, `$ARGUMENTS` e fluxo de delegação/verificação). Criação/
+  instalação global passa a distribuir 123 comandos; contagens e documentação
+  atualizadas (`README.md`, `README.en.md`, `AGENTS.md`, `src/constants.mjs`,
+  `docs/HOSTS.md`, `docs/en/HOSTS.md`) e cobertura em `test/repo.test.mjs` /
+  `test/install.test.mjs`.
+
 ## 0.11.5 — 2026-12-16
 
 - **Orquestrador como especialista em Git:** quando o projeto usa Git ou o

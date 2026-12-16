@@ -2,6 +2,9 @@ import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { doctor } from "./doctor.mjs"
+import { pingProvider, resolvePingTarget } from "./ping.mjs"
+import { runSetup } from "./setup.mjs"
+import { runUpdate } from "./update.mjs"
 import { install, loadManifest, packageVersion, saveManifest, uninstall } from "./install.mjs"
 import { buildCatalog } from "./catalog.mjs"
 import { DEFAULT_IMAGE_MODEL, IMAGE_MODEL_EXAMPLES, PROVIDER_PRESETS } from "./presets.mjs"
@@ -85,6 +88,9 @@ const BOOLEAN_FLAGS = new Set([
   "json",
   "help",
   "version",
+  "ping",
+  "yes",
+  "check",
 ])
 
 const VALUE_FLAGS = new Set([
@@ -194,9 +200,11 @@ Usage:
   ocm <command> [options]
 
 Commands:
+  setup         Guided first-run wizard (scope, provider, image model, MCPs) + install
   install       Install OCM agents, commands, skills, plugins and config
+  update        Check npm for a newer OCM and re-run the installer (--check, --dry-run)
   uninstall     Remove files/config entries managed by OCM
-  doctor        Check the installation, config, MCP and provider environment
+  doctor        Check the installation, config, MCP and provider environment (--ping tests the provider endpoint)
   mcp           Manage curated MCP servers (list, add, remove)
   rules         Manage optional ECC rules packs (list, add, remove)
   skills        Control skill visibility/context profile (list, profile, enable, disable)
@@ -1455,6 +1463,28 @@ export async function runCli(argv) {
         console.log(HELP)
         return 0
       }
+      case "setup": {
+        if (opts.help) {
+          console.log(HELP)
+          return 0
+        }
+        const setupOpts = await runSetup(opts)
+        if (!setupOpts) {
+          console.log("Setup cancelled — nothing was installed.")
+          return 0
+        }
+        const result = install(setupOpts)
+        printInstall(result)
+        return 0
+      }
+      case "update":
+      case "upgrade": {
+        if (opts.help) {
+          console.log(HELP)
+          return 0
+        }
+        return runUpdate(opts)
+      }
       case "install":
       case "init": {
         if (opts.help) {
@@ -1481,6 +1511,17 @@ export async function runCli(argv) {
           return 0
         }
         const result = doctor(opts)
+        if (opts.ping && result.manifest) {
+          let config = null
+          try {
+            config = readConfig(result.scopeInfo.configFile)?.data || null
+          } catch {
+            config = null
+          }
+          const check = await pingProvider(resolvePingTarget(result.manifest, config))
+          result.checks.push(check)
+          result.ok = !result.checks.some((c) => c.status === "fail")
+        }
         if (opts.json) console.log(JSON.stringify(result, null, 2))
         else printDoctor(result)
         return result.ok ? 0 : 1

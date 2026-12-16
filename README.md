@@ -86,7 +86,20 @@ Opcionais (detectados por `ocm tools` e `ocm doctor`):
 
 ## Instalação
 
-Escolha **um** caminho:
+### 0. Setup guiado (recomendado para a primeira vez)
+
+```bash
+npx opencode-master setup
+```
+
+O wizard pergunta escopo (global/projeto), provedor, modelo de imagem, MCPs
+curados e perfil de skills — Enter aceita o padrão em cada passo — e instala
+em seguida. Em scripts/CI, `ocm setup --yes` usa os padrões sem prompts.
+Depois, `ocm doctor --ping` verifica a instalação **e** testa se o endpoint
+do provedor responde com a sua chave; `ocm update` compara com o npm e
+reinstala preservando escopo e provedor (`--check` só reporta).
+
+Escolha **um** caminho manual:
 
 ### 1. Via npx (pacote publicado)
 

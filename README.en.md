@@ -86,7 +86,21 @@ Optional tools (detected by `ocm tools` and `ocm doctor`):
 
 ## Installation
 
-Choose **one** approach:
+### 0. Guided setup (recommended first run)
+
+```bash
+npx opencode-master setup
+```
+
+The wizard asks for scope (global/project), provider, image model, curated
+MCPs and skills profile — Enter accepts the default at each step — then
+installs. In scripts/CI, `ocm setup --yes` takes the defaults without
+prompts. Afterwards, `ocm doctor --ping` verifies the installation **and**
+tests whether the provider endpoint answers with your key; `ocm update`
+compares against npm and reinstalls preserving scope and provider
+(`--check` only reports).
+
+Choose **one** manual approach:
 
 ### 1. Via npx (published npm package)
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.10 — 2026-12-16
+
+- **Plugin `ocm`:** a checagem automática de atualização agora também aceita a
+  opção de plugin `updateCheck: false` (além de `OCM_UPDATE_CHECK=0`), mantendo o
+  aviso de atualização somente quando a versão instalada estiver desatualizada.
+
 ## 0.11.9 — 2026-12-16
 
 - **Checagem automática de atualização do OCM:** o plugin `ocm` consulta a

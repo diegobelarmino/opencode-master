@@ -115,7 +115,7 @@ test("reinstall is idempotent and uninstall restores previous state", (t) => {
   assert.equal(second.actions.filter((a) => a.type === "create" || a.type === "update").length, 0)
 
   const un = uninstall({ scope: "project", dir: project })
-  assert.equal(un.manifest.version, "0.11.9")
+  assert.equal(un.manifest.version, "0.11.10")
   assert.ok(!fs.existsSync(path.join(project, ".opencode", "agents", "orchestrator.md")))
   assert.ok(!fs.existsSync(path.join(project, ".opencode", ".ocm-manifest.json")))
   assert.ok(!fs.existsSync(path.join(project, ".opencode", "plugins", "ocm", "index.ts")))
@@ -297,7 +297,7 @@ test("CLI works end-to-end in global scope with isolated home", (t) => {
 
   const version = cli(["version"], { env })
   assert.equal(version.status, 0)
-  assert.match(version.stdout, /opencode-master 0\.11\.9/)
+  assert.match(version.stdout, /opencode-master 0\.11\.10/)
 
   const list = cli(["list", "--json"], { env })
   assert.equal(list.status, 0)

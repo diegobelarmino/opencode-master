@@ -203,10 +203,12 @@ export default Plugin.define({
     })
 
     const injectGuidance = ctx.options?.injectGuidance !== false
+    const updateCheckEnabled = ctx.options?.updateCheck !== false
     const updateSettings = ocmUpdateCheckSettings()
-    const installedVersion = updateSettings.enabled ? installedOcmVersion(ctx.location.directory) : null
+    const installedVersion =
+      updateCheckEnabled && updateSettings.enabled ? installedOcmVersion(ctx.location.directory) : null
     let updateNote: string | null = null
-    if (updateSettings.enabled && installedVersion) {
+    if (installedVersion) {
       const cached = readOcmUpdateCache(updateSettings.cacheFile)
       if (isOcmUpdateCacheFresh(cached, Date.now(), updateSettings.ttlMs)) {
         updateNote = formatOcmUpdateNotice(installedVersion, cached?.latest)
@@ -220,7 +222,7 @@ export default Plugin.define({
           .catch(() => {})
       }
     }
-    if (injectGuidance || updateSettings.enabled) {
+    if (injectGuidance || updateCheckEnabled) {
       await ctx.session.hook("context", (event) => {
         if (injectGuidance) event.system.push({ type: "text", text: GUIDANCE })
         if (updateNote) event.system.push({ type: "text", text: updateNote })

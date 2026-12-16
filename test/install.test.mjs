@@ -115,7 +115,7 @@ test("reinstall is idempotent and uninstall restores previous state", (t) => {
   assert.equal(second.actions.filter((a) => a.type === "create" || a.type === "update").length, 0)
 
   const un = uninstall({ scope: "project", dir: project })
-  assert.equal(un.manifest.version, "0.11.7")
+  assert.equal(un.manifest.version, "0.11.8")
   assert.ok(!fs.existsSync(path.join(project, ".opencode", "agents", "orchestrator.md")))
   assert.ok(!fs.existsSync(path.join(project, ".opencode", ".ocm-manifest.json")))
   assert.ok(!fs.existsSync(path.join(project, ".opencode", "plugins", "ocm", "index.ts")))
@@ -240,6 +240,44 @@ test("openai-compatible provider writes providers config and doctor validates it
   assert.ok(!fs.existsSync(path.join(project, "opencode.jsonc")))
 })
 
+test("openrouter provider pins agent models, image model and manifest env", (t) => {
+  const project = tempDir(t)
+  const result = install({ scope: "project", dir: project, provider: "openrouter" })
+  assert.equal(result.preset.name, "openrouter")
+  assert.equal(result.preset.standard, "openrouter/deepseek/deepseek-v4.1-flash")
+  assert.deepEqual(result.manifest.env, ["OPENROUTER_API_KEY"])
+  const config = readJsonc(path.join(project, "opencode.jsonc"))
+  assert.equal(config.model, "openrouter/deepseek/deepseek-v4.1-flash")
+  assert.equal(config.default_agent, "orchestrator")
+  assert.equal(config.experimental.image_generate.model, "openrouter/google/gemini-3-pro-image")
+  assert.equal(config.providers, undefined)
+  const agentsDir = path.join(project, ".opencode", "agents")
+  assert.equal(
+    parseFrontmatter(fs.readFileSync(path.join(agentsDir, "explorer.md"), "utf8")).data.model,
+    "openrouter/deepseek/deepseek-v4.1-flash",
+  )
+  assert.equal(
+    parseFrontmatter(fs.readFileSync(path.join(agentsDir, "planner.md"), "utf8")).data.model,
+    "openrouter/deepseek/deepseek-v4-pro",
+  )
+
+  const saved = process.env.OPENROUTER_API_KEY
+  delete process.env.OPENROUTER_API_KEY
+  try {
+    const before = doctor({ scope: "project", dir: project })
+    assert.ok(before.checks.some((c) => c.name === "Env OPENROUTER_API_KEY" && c.status === "warn"))
+    assert.ok(before.checks.some((c) => c.name === "Image model" && c.status === "warn"))
+    process.env.OPENROUTER_API_KEY = "dummy"
+    const after = doctor({ scope: "project", dir: project })
+    assert.equal(after.ok, true)
+    assert.ok(after.checks.some((c) => c.name === "Env OPENROUTER_API_KEY" && c.status === "ok"))
+    assert.ok(after.checks.some((c) => c.name === "Image model" && c.status === "ok"))
+  } finally {
+    if (saved === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = saved
+  }
+})
+
 test("uninstall keeps user-modified managed files unless --force", (t) => {
   const project = tempDir(t)
   install({ scope: "project", dir: project })
@@ -259,7 +297,7 @@ test("CLI works end-to-end in global scope with isolated home", (t) => {
 
   const version = cli(["version"], { env })
   assert.equal(version.status, 0)
-  assert.match(version.stdout, /opencode-master 0\.11\.7/)
+  assert.match(version.stdout, /opencode-master 0\.11\.8/)
 
   const list = cli(["list", "--json"], { env })
   assert.equal(list.status, 0)

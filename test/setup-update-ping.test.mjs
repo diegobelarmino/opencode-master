@@ -27,12 +27,20 @@ test("setup wizard: project scope + deepseek + MCPs + full profile", async () =>
 })
 
 test("setup wizard: ollama asks for the model name", async () => {
-  // scope=1, provider=5(ollama), model=qwen3-coder, image=6(none), mcps=empty, skills=1, confirm=Y
-  const opts = await collectSetupOptions(scriptedAsk(["1", "5", "qwen3-coder", "6", "", "1", ""]))
+  // scope=1, provider=5(ollama), model=qwen3-coder, image=7(none), mcps=empty, skills=1, confirm=Y
+  const opts = await collectSetupOptions(scriptedAsk(["1", "5", "qwen3-coder", "7", "", "1", ""]))
   assert.equal(opts.provider, "ollama")
   assert.equal(opts.model, "ollama/qwen3-coder")
   assert.equal(opts.noImageModel, true)
   assert.equal(opts.mcp, undefined)
+})
+
+test("setup wizard: openrouter defaults to OpenRouter model refs and image model", async () => {
+  // scope=1, provider=8(openrouter), image=default(enter), mcps=empty, skills=1, confirm=Y
+  const opts = await collectSetupOptions(scriptedAsk(["1", "8", "", "", "1", ""]))
+  assert.equal(opts.provider, "openrouter")
+  assert.equal(opts.imageModel, "openrouter/google/gemini-3-pro-image")
+  assert.equal(opts.noImageModel, false)
 })
 
 test("setup wizard: answering n cancels", async () => {
@@ -93,6 +101,27 @@ test("ping target: deepseek without key is skipped, with key pings models", asyn
 test("ping target: ollama defaults to localhost tags endpoint", () => {
   const target = resolvePingTarget({ provider: "ollama" }, null)
   assert.equal(target.url, "http://localhost:11434/api/tags")
+})
+
+test("ping target: openrouter uses OPENROUTER_API_KEY and config baseURL override", () => {
+  const saved = process.env.OPENROUTER_API_KEY
+  delete process.env.OPENROUTER_API_KEY
+  try {
+    assert.equal(resolvePingTarget({ provider: "openrouter" }, null).kind, "skip")
+    process.env.OPENROUTER_API_KEY = "or-test-key"
+    const target = resolvePingTarget({ provider: "openrouter" }, null)
+    assert.equal(target.kind, "http")
+    assert.equal(target.url, "https://openrouter.ai/api/v1/models")
+    assert.equal(target.headers.authorization, "Bearer or-test-key")
+    const custom = resolvePingTarget(
+      { provider: "openrouter" },
+      { providers: { openrouter: { settings: { baseURL: "https://gw.example.com/api/v1" } } } },
+    )
+    assert.equal(custom.url, "https://gw.example.com/api/v1/models")
+  } finally {
+    if (saved === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = saved
+  }
 })
 
 test("ping target: custom provider uses config baseURL", () => {

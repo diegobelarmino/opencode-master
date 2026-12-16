@@ -99,13 +99,16 @@ export async function collectSetupOptions(ask, opts = {}) {
     out.apiKeyEnv = (await ask("API key env var [OCM_API_KEY]: ")).trim() || "OCM_API_KEY"
   }
 
+  const preset = PROVIDER_PRESETS[out.provider]
+  const presetImageIndex = preset ? IMAGE_MODEL_EXAMPLES.findIndex((m) => m.id === preset.image) : 0
+  const defaultImageIndex = Math.max(0, presetImageIndex)
   say("\nImage model (generate_image):")
   IMAGE_MODEL_EXAMPLES.forEach((m, i) => say(`  ${i + 1}) ${m.label}`))
   say(`  ${IMAGE_MODEL_EXAMPLES.length + 1}) none — do not configure image generation`)
   const imageChoice = parseChoice(
-    await ask("Image model [1]: "),
+    await ask(`Image model [${defaultImageIndex + 1}]: `),
     IMAGE_MODEL_EXAMPLES.length + 1,
-    0,
+    defaultImageIndex,
   )
   if (imageChoice === IMAGE_MODEL_EXAMPLES.length) out.noImageModel = true
   else out.imageModel = IMAGE_MODEL_EXAMPLES[imageChoice].id

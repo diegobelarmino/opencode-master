@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.11.8 — 2026-12-16
+
+- **Suporte nativo ao OpenRouter:** novo preset `--provider openrouter` usando o
+  runtime nativo `@opencode/ai/providers/openrouter` do OpenCode 2, com defaults
+  `openrouter/deepseek/deepseek-v4.1-flash` (standard),
+  `openrouter/deepseek/deepseek-v4-pro` (deep) e
+  `openrouter/google/gemini-3-pro-image` (imagem), credencial
+  `OPENROUTER_API_KEY` ou `/connect`, opções `--model`/`--deep-model`/
+  `--image-model`, `ocm doctor --ping` contra `https://openrouter.ai/api/v1/models`,
+  suporte no wizard `ocm setup`, exemplo `examples/opencode.openrouter.jsonc` e
+  documentação em `docs/PROVIDERS.md`/READMEs. Gateway OpenAI-compatível
+  continua disponível para endpoints próprios.
+- **Testes:** preset, install/doctor, wizard e ping do OpenRouter cobertos em
+  `test/presets.test.mjs`, `test/install.test.mjs` e
+  `test/setup-update-ping.test.mjs`.
+
 ## 0.11.7 — 2026-12-16
 
 - **`ocm sessions stats`:** novo subcomando somente leitura que resume eficiência

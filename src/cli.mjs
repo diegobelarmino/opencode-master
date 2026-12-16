@@ -243,7 +243,7 @@ Common options:
 
 install options:
   --provider <preset>        opencode-go (default), deepseek, opencode-free,
-                             openai-compatible, ollama, anthropic, openai
+                             openrouter, openai-compatible, ollama, anthropic, openai
   --model <provider/model>   Standard model for most agents
   --deep-model <ref>         Model for planner, architect, pentester and reverse-engineering/malware analysts
   --image-model <ref>        Default image model (default: google/gemini-3-pro-image)
@@ -269,6 +269,7 @@ image models (generate_image):
   google/gemini-3.1-flash-image      Gemini 3.1 Flash Image (Nano Banana 2)
   openai/gpt-image-2                 OpenAI GPT Image 2
   xai/grok-imagine-image-2.0         xAI Grok Imagine 2.0
+  openrouter/google/gemini-3-pro-image  OpenRouter Nano Banana Pro (uses OPENROUTER_API_KEY)
 
 mcp options:
   ocm mcp list [--json] [--scope global|project] [--dir <path>]
@@ -362,6 +363,7 @@ Examples:
   ocm install
   ocm install --scope project
   ocm install --provider deepseek --model deepseek/deepseek-flash --deep-model deepseek/deepseek-v4-pro
+  ocm install --provider openrouter
   ocm install --provider openai-compatible --provider-id gateway \\
     --base-url https://gateway.example.com/v1 --api-key-env GATEWAY_API_KEY \\
     --model gateway/deepseek-v4.1 --model-id deepseek-v4.1

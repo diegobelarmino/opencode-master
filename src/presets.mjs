@@ -4,6 +4,7 @@ export const IMAGE_MODEL_HINTS = {
   google: ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
   openai: ["OPENAI_API_KEY"],
   xai: ["XAI_API_KEY"],
+  openrouter: ["OPENROUTER_API_KEY"],
 }
 
 export const IMAGE_MODEL_EXAMPLES = [
@@ -12,6 +13,7 @@ export const IMAGE_MODEL_EXAMPLES = [
   { id: "google/gemini-3.1-flash-lite-image", label: "Gemini 3.1 Flash Lite Image — cheapest Gemini image option" },
   { id: "openai/gpt-image-2", label: "OpenAI GPT Image 2 — OpenAI/ChatGPT image models" },
   { id: "xai/grok-imagine-image-2.0", label: "xAI Grok Imagine 2.0 — xAI/SuperGrok" },
+  { id: "openrouter/google/gemini-3-pro-image", label: "OpenRouter Gemini 3 Pro Image (Nano Banana Pro) — uses OPENROUTER_API_KEY" },
 ]
 
 export const PROVIDER_PRESETS = {
@@ -74,6 +76,16 @@ export const PROVIDER_PRESETS = {
     image: "openai/gpt-image-2",
     env: ["OPENAI_API_KEY"],
     notes: "Example OpenAI routing; image generation defaults to openai/gpt-image-2.",
+  },
+  openrouter: {
+    label: "OpenRouter (native)",
+    standard: "openrouter/deepseek/deepseek-v4.1-flash",
+    deep: "openrouter/deepseek/deepseek-v4-pro",
+    image: "openrouter/google/gemini-3-pro-image",
+    env: ["OPENROUTER_API_KEY"],
+    notes:
+      "Uses OpenCode's built-in native OpenRouter runtime. Set OPENROUTER_API_KEY or connect via /connect; " +
+      "model refs use openrouter/<openrouter-slug> (override with --model/--deep-model/--image-model).",
   },
 }
 

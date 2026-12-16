@@ -54,6 +54,13 @@ export function resolvePingTarget(manifest, config) {
     const base = String(configured || "http://localhost:11434").replace(/\/v1\/?$/, "").replace(/\/+$/, "")
     return { kind: "http", label: provider, url: `${base}/api/tags`, headers: {} }
   }
+  if (provider === "openrouter") {
+    const headers = bearerHeaders("OPENROUTER_API_KEY")
+    if (!headers) return { kind: "skip", label: provider, reason: "OPENROUTER_API_KEY is not set in this shell" }
+    const configured = config?.providers?.openrouter?.settings?.baseURL
+    const base = String(configured || "https://openrouter.ai/api/v1").replace(/\/+$/, "")
+    return { kind: "http", label: provider, url: modelsUrl(base), headers }
+  }
   // openai-compatible and any custom provider entry written by install.
   const providerId = manifest?.providerId
   const entry = providerId ? config?.providers?.[providerId] : null

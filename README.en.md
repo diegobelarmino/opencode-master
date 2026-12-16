@@ -231,7 +231,10 @@ npx -y opencode-master@latest install
 # Official DeepSeek API (DEEPSEEK_API_KEY)
 npx -y opencode-master@latest install --provider deepseek
 
-# OpenAI-compatible gateway (OpenRouter, LiteLLM, vLLM...)
+# Native OpenRouter (OPENROUTER_API_KEY)
+npx -y opencode-master@latest install --provider openrouter
+
+# OpenAI-compatible gateway (LiteLLM, vLLM, custom proxies)
 npx -y opencode-master@latest install --provider openai-compatible \
   --provider-id gateway --base-url https://gateway.example.com/v1 \
   --api-key-env GATEWAY_API_KEY \
@@ -253,6 +256,7 @@ npx -y opencode-master@latest install --inherit-model
 | `ollama` | `--model ollama/<model>` | same | — |
 | `anthropic` | `anthropic/claude-sonnet-5-5` | `anthropic/claude-opus-5-5` | `ANTHROPIC_API_KEY` |
 | `openai` | `openai/gpt-6.1-sol` | `openai/gpt-6.1-terra` | `OPENAI_API_KEY` |
+| `openrouter` | `openrouter/deepseek/deepseek-v4.1-flash` | `openrouter/deepseek/deepseek-v4-pro` | `OPENROUTER_API_KEY` |
 
 See [`docs/PROVIDERS.md`](docs/PROVIDERS.md) (PT) and [`examples/`](examples/).
 

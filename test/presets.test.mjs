@@ -71,6 +71,23 @@ test("openai-compatible builds provider entry", () => {
   assert.equal(preset.providerEntry.models["deepseek-v4.1"].limit.context, 128000)
 })
 
+test("openrouter preset uses native OpenCode provider defaults", () => {
+  const preset = resolvePreset({ provider: "openrouter" })
+  assert.equal(preset.standard, "openrouter/deepseek/deepseek-v4.1-flash")
+  assert.equal(preset.deep, "openrouter/deepseek/deepseek-v4-pro")
+  assert.equal(preset.imageModel, "openrouter/google/gemini-3-pro-image")
+  assert.deepEqual(preset.env, ["OPENROUTER_API_KEY"])
+  assert.equal(preset.providerEntry, null)
+  const overridden = resolvePreset({
+    provider: "openrouter",
+    model: "openrouter/deepseek/deepseek-v4.1-flash-1214",
+    deepModel: "openrouter/deepseek/deepseek-v4-pro",
+  })
+  assert.equal(overridden.standard, "openrouter/deepseek/deepseek-v4.1-flash-1214")
+  assert.equal(overridden.deep, "openrouter/deepseek/deepseek-v4-pro")
+  assert.deepEqual(overridden.env, ["OPENROUTER_API_KEY"])
+})
+
 test("unknown provider throws helpful error", () => {
   assert.throws(() => resolvePreset({ provider: "nope" }), /Valid presets/)
 })

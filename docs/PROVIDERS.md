@@ -15,6 +15,7 @@ agentes e na configuração.
 | `ollama` | `--model ollama/<modelo>` | igual ao standard | `model`, `default_agent` e, se `--base-url`, `providers.ollama.settings.baseURL` |
 | `anthropic` | `anthropic/claude-sonnet-5-5` | `anthropic/claude-opus-5-5` | `model` + `default_agent` |
 | `openai` | `openai/gpt-6.1-sol` | `openai/gpt-6.1-terra` | `model` + `default_agent` |
+| `openrouter` | `openrouter/deepseek/deepseek-v4.1-flash` | `openrouter/deepseek/deepseek-v4-pro` | `model` + `default_agent` (provedor nativo; conecte com `/connect` ou `OPENROUTER_API_KEY`) |
 
 Sobrescritas:
 
@@ -23,7 +24,41 @@ Sobrescritas:
 - `--inherit-model` remove a linha `model:` do frontmatter de todos os agentes;
   eles passam a herdar o modelo selecionado na sessão do OpenCode.
 
+## OpenRouter (nativo)
+
+O OpenCode 2 já tem o provider OpenRouter nativo
+(`@opencode/ai/providers/openrouter`); o OCM configura os modelos dos agentes
+para `openrouter/<openrouter-slug>`, grava `model`, `default_agent` e o modelo
+de imagem no `opencode.jsonc` e orienta a credencial:
+
+```bash
+# Defaults do preset: DeepSeek V4.1 Flash / V4 Pro + Gemini 3 Pro Image via OpenRouter
+ocm install --provider openrouter
+
+# Escolhendo modelos/snapshots específicos do catálogo OpenRouter
+ocm install --provider openrouter \
+  --model openrouter/deepseek/deepseek-v4.1-flash-1214 \
+  --deep-model openrouter/deepseek/deepseek-v4-pro \
+  --image-model openrouter/google/gemini-3-pro-image
+```
+
+- **Credencial:** defina `OPENROUTER_API_KEY` no processo/servidor OpenCode ou
+  use `/connect` → OpenRouter. O instalador nunca escreve a chave no config.
+- **Config gerada:** como o provider é nativo, não é necessário criar
+  `providers.openrouter`; o `model` fica `openrouter/deepseek/deepseek-v4.1-flash`
+  e o modelo de imagem `openrouter/google/gemini-3-pro-image`.
+- **Override de endpoint:** se precisar de um gateway compatível com OpenRouter,
+  configure `providers.openrouter.settings.baseURL` no `opencode.jsonc` mantendo
+  o runtime nativo.
+- **Diagnóstico:** `ocm doctor --ping` consulta `https://openrouter.ai/api/v1/models`
+  quando `OPENROUTER_API_KEY` está definido; `ocm sessions stats` mostra tokens,
+  custo e taxa de cache por agente/modelo.
+- **Exemplo completo:** [`examples/opencode.openrouter.jsonc`](../examples/opencode.openrouter.jsonc).
+
 ## Gateway OpenAI-compatível
+
+Para gateways OpenAI-compatíveis próprios (LiteLLM, vLLM, proxies internos ou
+um endpoint OpenRouter customizado que não use o runtime nativo):
 
 ```bash
 ocm install --provider openai-compatible \

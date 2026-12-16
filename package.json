@@ -60,7 +60,7 @@
     "NOTICE"
   ],
   "engines": {
-    "node": ">=18.17"
+    "node": ">=22.5"
   },
   "scripts": {
     "test": "node --import tsx --test test/*.test.mjs",

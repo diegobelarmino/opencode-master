@@ -4,6 +4,7 @@
 // without prompts (also used automatically when stdin is not a TTY).
 import readline from "node:readline/promises"
 import { IMAGE_MODEL_EXAMPLES, PROVIDER_PRESETS } from "./presets.mjs"
+import { detectProject } from "./detect.mjs"
 
 export const SETUP_MCP_CHOICES = [
   { id: "context7", label: "Context7 — up-to-date library docs for agents" },
@@ -60,11 +61,22 @@ export async function collectSetupOptions(ask, opts = {}) {
   const say = opts.say || (() => {})
 
   say("OCM setup — a few quick choices, Enter accepts the default.\n")
+  // Project-aware defaults (--detect): read the project's manifests and let
+  // the detected stack pre-fill scope and MCP suggestions. Without the flag
+  // the wizard behaves exactly as before.
+  const detection = opts.detect ? detectProject(opts.dir || process.cwd()) : null
+  if (detection?.detected) {
+    const stack = [...detection.languages, ...detection.frameworks].join(", ")
+    say(`Detected project stack: ${stack}`)
+    say(`Suggested rules packs: ${detection.suggestions.rulesPacks.join(", ") || "none"} (apply later with "ocm rules add")`)
+    say(`First task worth delegating: ${detection.suggestions.firstTask}\n`)
+  }
 
   say("Install scope:")
   say("  1) global — ~/.config/opencode, applies to every project (default)")
   say("  2) project — .opencode/ in the current project")
-  out.scope = parseChoice(await ask("Scope [1]: "), 2, 0) === 1 ? "project" : "global"
+  const scopeDefault = detection?.suggestions.scope === "project" ? 1 : 0
+  out.scope = parseChoice(await ask(`Scope [${scopeDefault + 1}]: `), 2, scopeDefault) === 1 ? "project" : "global"
 
   const presetNames = Object.keys(PROVIDER_PRESETS)
   say("\nProvider preset:")
@@ -98,9 +110,20 @@ export async function collectSetupOptions(ask, opts = {}) {
   if (imageChoice === IMAGE_MODEL_EXAMPLES.length) out.noImageModel = true
   else out.imageModel = IMAGE_MODEL_EXAMPLES[imageChoice].id
 
+  const suggestedMcpIds = (detection?.suggestions.mcps || []).map((m) => m.id)
+  const suggestedMcpNumbers = suggestedMcpIds
+    .map((id) => SETUP_MCP_CHOICES.findIndex((m) => m.id === id) + 1)
+    .filter((n) => n > 0)
   say("\nMCP presets to add now (comma-separated numbers, empty = none):")
   SETUP_MCP_CHOICES.forEach((m, i) => say(`  ${i + 1}) ${m.label}`))
-  const mcpPicked = parseMultiChoice(await ask("MCPs []: "), SETUP_MCP_CHOICES.length)
+  if (suggestedMcpNumbers.length > 0) {
+    say(`Suggested for this project: ${suggestedMcpNumbers.join(",")} (${suggestedMcpIds.join(", ")}) — Enter accepts the suggestion, "none" skips it.`)
+  }
+  const mcpAnswer = await ask(suggestedMcpNumbers.length > 0 ? `MCPs [${suggestedMcpNumbers.join(",")}]: ` : "MCPs []: ")
+  const mcpPicked =
+    suggestedMcpNumbers.length > 0 && String(mcpAnswer).trim() === ""
+      ? suggestedMcpNumbers.map((n) => n - 1)
+      : parseMultiChoice(mcpAnswer, SETUP_MCP_CHOICES.length)
   if (mcpPicked.length > 0) out.mcp = mcpPicked.map((i) => SETUP_MCP_CHOICES[i].id).join(",")
 
   say("\nSkills profile:")
@@ -125,7 +148,19 @@ export async function runSetup(opts = {}, deps = {}) {
   const interactive = deps.interactive ?? Boolean(process.stdin.isTTY && process.stdout.isTTY)
   if (opts.yes || !interactive) {
     if (!opts.yes && !interactive) log("Non-interactive shell — using setup defaults (pass flags to customize).")
-    return defaultSetupOptions(opts)
+    const out = defaultSetupOptions(opts)
+    if (opts.detect) {
+      const detection = detectProject(opts.dir || process.cwd())
+      if (detection.detected) {
+        if (!opts.scope) out.scope = detection.suggestions.scope
+        if (!opts.mcp && detection.suggestions.mcps.length > 0) {
+          out.mcp = detection.suggestions.mcps.map((m) => m.id).join(",")
+        }
+        log(`Detected project stack: ${[...detection.languages, ...detection.frameworks].join(", ")}`)
+        log(`Suggested rules packs (apply with "ocm rules add"): ${detection.suggestions.rulesPacks.join(", ") || "none"}`)
+      }
+    }
+    return out
   }
   const rl = deps.readline || readline.createInterface({ input: process.stdin, output: process.stdout })
   try {

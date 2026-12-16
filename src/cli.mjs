@@ -4,6 +4,7 @@ import path from "node:path"
 import { doctor } from "./doctor.mjs"
 import { pingProvider, resolvePingTarget } from "./ping.mjs"
 import { runSetup } from "./setup.mjs"
+import { demoPlan, detectProject, formatDetection } from "./detect.mjs"
 import { runUpdate } from "./update.mjs"
 import { install, loadManifest, packageVersion, saveManifest, uninstall } from "./install.mjs"
 import { buildCatalog } from "./catalog.mjs"
@@ -89,6 +90,7 @@ const BOOLEAN_FLAGS = new Set([
   "help",
   "version",
   "ping",
+  "detect",
   "yes",
   "check",
 ])
@@ -201,6 +203,8 @@ Usage:
 
 Commands:
   setup         Guided first-run wizard (scope, provider, image model, MCPs) + install
+  detect        Detect this project's stack and suggest rules packs, MCPs and a first task (--json)
+  demo          60-second first win: detection + exact setup command + first task to delegate
   install       Install OCM agents, commands, skills, plugins and config
   update        Check npm for a newer OCM and re-run the installer (--check, --dry-run)
   uninstall     Remove files/config entries managed by OCM
@@ -1602,6 +1606,18 @@ export async function runCli(argv) {
       }
       case "models": {
         printModels(Boolean(opts.json))
+        return 0
+      }
+      case "detect": {
+        const result = detectProject(opts.dir || process.cwd())
+        if (opts.json) console.log(JSON.stringify(result, null, 2))
+        else console.log(formatDetection(result))
+        return 0
+      }
+      case "demo": {
+        const plan = demoPlan(opts.dir || process.cwd())
+        if (opts.json) console.log(JSON.stringify(plan.result, null, 2))
+        else console.log(plan.text)
         return 0
       }
       default: {

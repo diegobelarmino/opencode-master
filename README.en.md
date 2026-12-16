@@ -92,8 +92,12 @@ npx opencode-master setup
 
 The wizard asks for scope (global/project), provider, image model, curated
 MCPs and skills profile — Enter accepts the default at each step — then
-installs. In scripts/CI, `ocm setup --yes` takes the defaults without
-prompts. Afterwards, `ocm doctor --ping` verifies the installation **and**
+installs. With `ocm setup --detect`, it reads the project manifests
+(package.json, pyproject, go.mod, Dockerfile…) and suggests rules packs and
+MCPs that match your stack; `ocm detect` shows that analysis without
+installing anything, and `ocm demo` delivers the 60-second first win:
+detection, the exact setup command and the first task to delegate. In
+scripts/CI, `ocm setup --yes` takes the defaults without prompts. Afterwards, `ocm doctor --ping` verifies the installation **and**
 tests whether the provider endpoint answers with your key; `ocm update`
 compares against npm and reinstalls preserving scope and provider
 (`--check` only reports).

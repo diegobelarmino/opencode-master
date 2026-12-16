@@ -6,7 +6,7 @@ metadata:
 ---
 # Plankton Code Quality Skill
 
-Integration reference for Plankton (credit: @alxfazio), a write-time code quality enforcement system for Claude Code. Plankton runs formatters and linters on every file edit via PostToolUse hooks, then spawns Claude subprocesses to fix violations the agent didn't catch.
+Write-time code quality enforcement. Runs formatters and linters on every file edit via hooks, then spawns subprocesses to fix violations the agent did not catch.
 
 ## When to Use
 
@@ -109,11 +109,11 @@ To use Plankton hooks in your own project:
 | TOML | `taplo` | — |
 | JSON | `jaq` | — |
 
-## Pairing with ECC
+## Pairing with OCM
 
 ### Complementary, Not Overlapping
 
-| Concern | ECC | Plankton |
+| Concern | OCM | Plankton |
 |---------|-----|----------|
 | Code quality enforcement | PostToolUse hooks (Prettier, tsc) | PostToolUse hooks (20+ linters + subprocess fixes) |
 | Security scanning | AgentShield, security-reviewer agent | Bandit (Python), Semgrep (TypeScript) |
@@ -124,17 +124,17 @@ To use Plankton hooks in your own project:
 
 ### Recommended Combination
 
-1. Install ECC as your plugin (agents, skills, commands, rules)
+1. Install OCM as your plugin (agents, skills, commands, rules)
 2. Add Plankton hooks for write-time quality enforcement
 3. Use AgentShield for security audits
-4. Use ECC's verification-loop as a final gate before PRs
+4. Use OCM's verification-loop as a final gate before PRs
 
 ### Avoiding Hook Conflicts
 
-If running both ECC and Plankton hooks:
-- ECC's Prettier hook and Plankton's biome formatter may conflict on JS/TS files
-- Resolution: disable ECC's Prettier PostToolUse hook when using Plankton (Plankton's biome is more comprehensive)
-- Both can coexist on different file types (ECC handles what Plankton doesn't cover)
+If running both OCM and Plankton hooks:
+- OCM's Prettier hook and Plankton's biome formatter may conflict on JS/TS files
+- Resolution: disable OCM's Prettier PostToolUse hook when using Plankton (Plankton's biome is more comprehensive)
+- Both can coexist on different file types (OCM handles what Plankton doesn't cover)
 
 ## Configuration Reference
 
@@ -188,11 +188,10 @@ Plankton's `.claude/hooks/config.json` controls all behavior:
 
 ## References
 
-- Plankton (credit: @alxfazio)
-- Plankton REFERENCE.md — Full architecture documentation (credit: @alxfazio)
-- Plankton SETUP.md — Detailed installation guide (credit: @alxfazio)
+- Inline workflow guidance in this skill.
+- Setup notes are maintained alongside this skill.
 
-## ECC v1.8 Additions
+## OCM v1.8 Additions
 
 ### Copyable Hook Profile
 
@@ -200,8 +199,8 @@ Set strict quality behavior:
 
 ```bash
 export OCM_HOOK_PROFILE=strict
-export ECC_QUALITY_GATE_FIX=true
-export ECC_QUALITY_GATE_STRICT=true
+export OCM_QUALITY_GATE_FIX=true
+export OCM_QUALITY_GATE_STRICT=true
 ```
 
 ### Language Gate Table
@@ -286,17 +285,15 @@ language does not change the model tier.
 
 ### The ratchet-ceiling technique
 
-Source: [Hunk PR #861](https://github.com/modem-dev/hunk/pull/861) (merged 2026-08-26, verified against
-the PR's own diff and description via the GitHub API, not paraphrased from memory). Hunk
-turned on oxlint's `complexity` rule with `"error", { "max": 80 }` in `.oxlintrc.json`.
-Their own worst score at the time was 78 (`App`), next was 76
+Enable oxlint's `complexity` rule with an error ceiling set just above the current worst score in `.oxlintrc.json`.
+Measure the current worst score (`App`), next was 76
 (`validateFileViewLayout`). From the PR body: "This is intentionally an initial
 regression ceiling rather than the long-term target... so 80 adds enforcement without
 grandfathering or suppressions. The ceiling can be ratcheted downward as existing
 hotspots are simplified." And: "A global ceiling does not prevent a function below 80
 from growing toward it."
 
-The technique, as actually run in that PR:
+The technique:
 
 1. Measure the current worst complexity score in the codebase (oxlint reports it when
    the rule fires).

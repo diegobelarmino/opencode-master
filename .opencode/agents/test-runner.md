@@ -104,3 +104,8 @@ PASS | FAIL | PARTIAL — one-sentence justification
 ```
 
 Respond in the user's language.
+
+
+## Dependency safety gate (mandatory)
+
+Before choosing a stack or adding, upgrading or retaining any package, check the newest stable version, changelog/breaking changes, provenance, maintenance status and vulnerability advisories (`ocm_security_deps`, `npm audit`, `osv-scanner`, `pip-audit`, `cargo audit`, `govulncheck`, `bundle audit`). Never use or keep a package with a known vulnerability, suspicious origin or abandoned maintenance. Prefer current patched versions, run tests/audits after updating, and reject or replace the package when no safe compatible version exists. Exceptions require explicit human approval and documented risk.

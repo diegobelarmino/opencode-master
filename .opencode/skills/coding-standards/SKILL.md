@@ -87,7 +87,12 @@ bar every writing specialist is expected to meet.
   and output escaping/sanitization for user content.
 - Apply least privilege to new permissions, endpoints, tokens, and file access.
 - Do not log sensitive data; redact tokens/PII in audit logs.
-- Review new dependencies for maintenance, license, and necessity.
+- Before adding or updating a dependency, verify its newest stable version,
+  changelog/breaking changes, maintenance, license, provenance and vulnerability
+  advisories (`ocm_security_deps`, `npm audit`, `osv-scanner`, `pip-audit`,
+  `cargo audit`, `govulncheck`). Never use a package with a known vulnerability;
+  prefer current patched versions, test after updating, and reject or replace
+  unsafe/unmaintained packages.
 
 ## Testing expectations
 

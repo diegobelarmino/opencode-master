@@ -135,7 +135,7 @@ per-record checks remain intact, and unverified outcomes stay unresolved. On a
 connector change, confirm completed exclusions survive, failed/unattempted work
 requires current authorization, and ambiguous effects are reconciled first. Report
 what was actually executed separately from this proposed evaluation. Do not infer
-latency improvements or ECC/connector fault attribution from this example.
+latency improvements or OCM/connector fault attribution from this example.
 
 For an already-ready group, retain readiness, handoff, and first-action times
 in the existing journal. Separate required checks and approval waits from

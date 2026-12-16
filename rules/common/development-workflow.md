@@ -18,6 +18,7 @@ The Feature Implementation Workflow describes the development pipeline: research
    - Use **planner** agent to create implementation plan
    - Generate planning docs before coding: PRD, architecture, system_design, tech_doc, task_list
    - Identify dependencies and risks
+   - **Dependency safety gate:** before choosing the stack or adding/updating any package, check the newest stable version, changelog/breaking changes, maintenance and vulnerability advisories (`npm audit`, `osv-scanner`, `pip-audit`, `cargo audit`, `govulncheck`, `ocm_security_deps`). Never use or keep a package with a known vulnerability or abandoned maintenance; prefer a current patched version, test after updating, and replace the dependency if no safe version exists. Any exception needs explicit human approval and documented risk.
    - Break down into phases
 
 2. **TDD Approach**

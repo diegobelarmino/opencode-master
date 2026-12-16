@@ -4,7 +4,7 @@ description: "Preview a UI component mockup in the browser UI Canvas where the u
 
 # UI Canvas Command
 
-Opens a self-contained HTML mockup in the UI Canvas, ECC's browser preview
+Opens a self-contained HTML mockup in the UI Canvas, OCM's browser preview
 surface, where the user adjusts the component directly, switches between
 desktop, mobile, and exact dimensions, chats with you, and finishes with the
 edited design exported for you to implement.

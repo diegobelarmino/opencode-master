@@ -65,7 +65,7 @@ For web search, use at most three targeted queries such as:
 ```text
 "claude code skill" keyword
 "SKILL.md" keyword
-"affaan-m/ECC" keyword
+"diegobelarmino/opencode-master" keyword
 ```
 
 ### Step 4 - Vet External Matches
@@ -111,8 +111,8 @@ finds no close match.
 ```markdown
 | # | Skill | Source | Why it matches | Gap |
 | --- | --- | --- | --- | --- |
-| 1 | article-writing | Local ECC | Drafts articles and guides | Not focused on release notes |
-| 2 | content-engine | Local ECC | Multi-format content workflow | Heavier than needed |
+| 1 | article-writing | Local OCM | Drafts articles and guides | Not focused on release notes |
+| 2 | content-engine | Local OCM | Multi-format content workflow | Heavier than needed |
 | 3 | blog-writer | GitHub | Blog writing skill with recent commits | Needs security review |
 ```
 

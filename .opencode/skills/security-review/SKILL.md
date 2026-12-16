@@ -101,11 +101,19 @@ defaults, and deployment configuration.
 
 ### 9. Dependencies and supply chain
 
-- Run the project's audit tool (`npm audit --audit-level=high`, `pip-audit`,
-  `cargo audit`, `govulncheck`, `ocm_security_deps`).
+- **Mandatory before choosing a stack or adding/updating any package:** check
+  the newest stable version, read changelog/breaking changes, and screen for
+  known vulnerabilities, suspicious provenance and abandoned maintenance
+  (`npm audit`, `osv-scanner`, `pip-audit`, `cargo audit`, `govulncheck`,
+  `bundle audit`, `ocm_security_deps`).
+- Never use or retain a package with a known vulnerability. Prefer the current
+  patched release, update dependencies whenever safely possible (including
+  transitive ones), run tests/audits after updating, and reject or replace the
+  dependency when no safe compatible version exists. Any exception requires
+  explicit human approval and documented risk.
 - Lockfiles committed; avoid unpinned CI actions and unknown packages.
-- Review new dependencies for maintenance, license, scripts, and typosquatting
-  before adding.
+- Review new dependencies for maintenance, license, install scripts, and
+  typosquatting before adding.
 
 ### 10. Logging, errors, and integrity
 

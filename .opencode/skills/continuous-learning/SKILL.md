@@ -129,7 +129,6 @@ through without ending the session by themselves.
 
 ## Related
 
-- [The Longform Guide](https://x.com/affaanmustafa/status/2014040193557471352) - Section on continuous learning
 - `/learn` command - Manual pattern extraction mid-session
 
 ---

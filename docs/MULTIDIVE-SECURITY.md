@@ -11,10 +11,8 @@ Tudo roda em Node ESM sem dependências externas e persiste em JSON/JSONL.
 > ou movimento lateral.
 
 > **Implementação original do OCM.** O engine foi escrito do zero neste
-> repositório (`security-engine/`), inspirado em conceitos de arquitetura de
-> agentes de auditoria (como a arquitetura do ARTEX). **Nenhum código do ARTEX
-> foi copiado ou incorporado; a licença AGPL-3.0 do ARTEX não se aplica a este
-> código.** Não há PostgreSQL, Docker ou backend separado: o estado é local e o
+> repositório (`security-engine/`), com código e documentação originais OCM.
+> Não há PostgreSQL, Docker ou backend separado: o estado é local e o
 > MultiDive desktop consome as operações pela superfície local do OpenCode
 > Master.
 

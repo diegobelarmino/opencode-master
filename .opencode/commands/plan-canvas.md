@@ -4,7 +4,7 @@ description: "Open a plan or HTML artifact in the browser Plan Canvas for annota
 
 # Plan Canvas Command
 
-Opens a local artifact in the Plan Canvas — ECC's browser review surface —
+Opens a local artifact in the Plan Canvas — OCM's browser review surface —
 where the user annotates elements, chats with you, and approves the plan or
 requests changes without leaving the page.
 

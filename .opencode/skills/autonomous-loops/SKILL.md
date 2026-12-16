@@ -108,20 +108,20 @@ claude -p --allowedTools "Read,Write,Edit,Bash" "Implement the fixes from securi
 
 ## 2. NanoClaw REPL
 
-**ECC's built-in persistent loop.** A session-aware REPL that calls `claude -p` synchronously with full conversation history.
+**OCM's built-in persistent loop.** A session-aware REPL that calls `claude -p` synchronously with full conversation history.
 
 ```bash
 # Use the configured plugin root or standalone install (~/.claude or
-# $CLAUDE_CONFIG_DIR). For a reviewed and explicitly authorized ECC checkout:
-# export CLAUDE_PLUGIN_ROOT="/absolute/path/to/reviewed/ECC"
-ECC_ROOT="${CLAUDE_PLUGIN_ROOT:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}}"
-[ -f "$ECC_ROOT/scripts/claw.js" ] || { echo "ECC scripts not found in the selected root (set CLAUDE_PLUGIN_ROOT to an authorized ECC checkout)" >&2; exit 1; }
+# $CLAUDE_CONFIG_DIR). For a reviewed and explicitly authorized OCM checkout:
+# export CLAUDE_PLUGIN_ROOT="/absolute/path/to/reviewed/OCM"
+OCM_ROOT="${CLAUDE_PLUGIN_ROOT:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}}"
+[ -f "$OCM_ROOT/scripts/claw.js" ] || { echo "OCM scripts not found in the selected root (set CLAUDE_PLUGIN_ROOT to an authorized OCM checkout)" >&2; exit 1; }
 
 # Start the default session
-node "$ECC_ROOT/scripts/claw.js"
+node "$OCM_ROOT/scripts/claw.js"
 
 # Named session with skill context
-CLAW_SESSION=my-project CLAW_SKILLS=tdd-workflow,security-review node "$ECC_ROOT/scripts/claw.js"
+CLAW_SESSION=my-project CLAW_SKILLS=tdd-workflow,security-review node "$OCM_ROOT/scripts/claw.js"
 ```
 
 ### How It Works
@@ -147,7 +147,7 @@ See the `/claw` command documentation for full details.
 
 ## 3. Infinite Agentic Loop
 
-**A two-prompt system** that orchestrates parallel sub-agents for specification-driven generation. Developed by disler (credit: @disler).
+**A two-prompt system** that orchestrates parallel sub-agents for specification-driven generation.
 
 ### Architecture: Two-Prompt System
 
@@ -216,7 +216,7 @@ Don't rely on agents to self-differentiate. The orchestrator **assigns** each ag
 
 ## 4. Continuous Claude PR Loop
 
-**A production-grade shell script** that runs Claude Code in a continuous loop, creating PRs, waiting for CI, and merging automatically. Created by AnandChowdhary (credit: @AnandChowdhary).
+**A production-grade shell script** that runs Claude Code in a continuous loop, creating PRs, waiting for CI, and merging automatically.
 
 ### Core Loop
 
@@ -384,7 +384,7 @@ done
 
 ## 6. Ralphinho / RFC-Driven DAG Orchestration
 
-**The most sophisticated pattern.** An RFC-driven, multi-agent pipeline that decomposes a spec into a dependency DAG, runs each unit through a tiered quality pipeline, and lands them via an agent-driven merge queue. Created by enitrat (credit: @enitrat).
+**The most sophisticated pattern.** An RFC-driven, multi-agent pipeline that decomposes a spec into a dependency DAG, runs each unit through a tiered quality pipeline, and lands them via an agent-driven merge queue.
 
 ### Architecture Overview
 
@@ -574,7 +574,7 @@ These patterns compose well:
 
 2. **Continuous Claude + De-Sloppify** — Add `--review-prompt` with a de-sloppify directive to each iteration.
 
-3. **Any loop + Verification** — Use ECC's `/verify` command or `verification-loop` skill as a gate before commits.
+3. **Any loop + Verification** — Use OCM's `/verify` command or `verification-loop` skill as a gate before commits.
 
 4. **Ralphinho's tiered approach in simpler loops** — Even in a sequential pipeline, you can route simple tasks to Haiku and complex tasks to Opus:
    ```bash
@@ -607,10 +607,7 @@ These patterns compose well:
 
 ## References
 
-| Project | Author | Link |
-|---------|--------|------|
-| Ralphinho | enitrat | credit: @enitrat |
-| Infinite Agentic Loop | disler | credit: @disler |
-| Continuous Claude | AnandChowdhary | credit: @AnandChowdhary |
-| NanoClaw | ECC | `/claw` command in this repo |
-| Verification Loop | ECC | `skills/verification-loop/` in this repo |
+| Pattern | Notes |
+|---|---|
+| NanoClaw | `/claw` command in this repo |
+| Verification Loop | `skills/verification-loop/` in this repo |

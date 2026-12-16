@@ -1,15 +1,13 @@
 ---
 name: "gan-style-harness"
-description: "GAN-inspired Generator-Evaluator agent harness for building high-quality applications autonomously. Based on Anthropic's March 2026 harness design paper. Use when a feature should be built autonomously through generator and evaluator iteration until it clears a quality bar."
+description: "GAN-inspired Generator-Evaluator agent harness for building high-quality applications autonomously. Use when a feature should be built autonomously through generator and evaluator iteration until it clears a quality bar."
 metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** OCM ships the ECC `gan-planner`, `gan-generator`, and `gan-evaluator` agents plus this skill. In OpenCode, drive the generator/evaluator loop through the orchestrator and `subagent` tool; keep an explicit rubric and iteration cap, and isolate experimental branches with `ocm worktree create <name>`; review changes with `code-reviewer`/`test-runner` before merging.
+> **OCM / OpenCode note:** OCM ships the OCM `gan-planner`, `gan-generator`, and `gan-evaluator` agents plus this skill. In OpenCode, drive the generator/evaluator loop through the orchestrator and `subagent` tool; keep an explicit rubric and iteration cap, and isolate experimental branches with `ocm worktree create <name>`; review changes with `code-reviewer`/`test-runner` before merging.
 
 # GAN-Style Harness Skill
-
-> Inspired by [Anthropic's Harness Design for Long-Running Application Development](https://www.anthropic.com/engineering/harness-design-long-running-apps) (March 24, 2026)
 
 A multi-agent harness that separates **generation** from **evaluation**, creating an adversarial feedback loop that drives quality far beyond what a single agent can achieve.
 
@@ -196,7 +194,7 @@ claude -p --model sonnet "You are a Generator. Read spec.md and feedback-001.md.
 
 ## Evolution Across Model Capabilities
 
-The harness should simplify as models improve. Following Anthropic's evolution:
+The harness should simplify as models improve. As models improve:
 
 ### Stage 1 — Weaker Models (Sonnet-class)
 - Full sprint decomposition required
@@ -260,7 +258,7 @@ The harness should simplify as models improve. Following Anthropic's evolution:
 
 ## Results: What to Expect
 
-Based on Anthropic's published results:
+Expected outcomes:
 
 | Metric | Solo Agent | GAN Harness | Improvement |
 |--------|-----------|-------------|-------------|
@@ -274,7 +272,4 @@ Based on Anthropic's published results:
 
 ## References
 
-- [Anthropic: Harness Design for Long-Running Apps](https://www.anthropic.com/engineering/harness-design-long-running-apps) — Original paper by Prithvi Rajasekaran
-- [Epsilla: The GAN-Style Agent Loop](https://www.epsilla.com/blogs/anthropic-harness-engineering-multi-agent-gan-architecture) — Architecture deconstruction
-- [Martin Fowler: Harness Engineering](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html) — Broader industry context
-- [OpenAI: Harness Engineering](https://openai.com/index/harness-engineering/) — OpenAI's parallel work
+- Use this skill with the OCM `gan-planner`, `gan-generator`, and `gan-evaluator` agents.

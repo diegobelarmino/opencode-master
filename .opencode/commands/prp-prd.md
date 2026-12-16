@@ -4,8 +4,6 @@ description: "Interactive PRD generator - problem-first, hypothesis-driven produ
 
 # Product Requirements Document Generator
 
-> Adapted from PRPs-agentic-eng by Wirasm. Part of the PRP workflow series.
-
 **Input**: $ARGUMENTS
 
 ---
@@ -429,7 +427,7 @@ This will automatically select the next pending phase and create an implementati
 
 ---
 
-## Integration with ECC
+## Integration with OCM
 
 After PRD generation:
 - Use `/prp-plan` to create implementation plans from PRD phases

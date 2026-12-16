@@ -2,8 +2,6 @@
 description: "Create comprehensive feature implementation plan with codebase analysis and pattern extraction Arguments: <feature description | path/to/prd.md>"
 ---
 
-> Adapted from PRPs-agentic-eng by Wirasm. Part of the PRP workflow series.
-
 # PRP Plan
 
 Create a detailed, self-contained implementation plan that captures all codebase patterns, conventions, and context needed to implement a feature in a single pass.

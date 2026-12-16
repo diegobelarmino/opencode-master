@@ -10,7 +10,7 @@ Security practices for Ruby on Rails applications (Rails 7.1+ and 8.x). Rails is
 default in most places; the vulnerabilities that reach production usually come from opting
 out of a default rather than failing to add protection. This skill is the "how." For the
 decisions about which control to reach for, see the Ruby security rules —
-`rules/ruby/security.md` in this repository, installed as `rules/ecc/ruby/security.md`.
+`rules/ruby/security.md` in this repository, installed as `rules/ocm/ruby/security.md`.
 
 ## When to Activate
 
@@ -433,5 +433,5 @@ confidence threshold.
 
 - `rails-patterns` — the architectural patterns these controls sit inside
 - `security-review` — secure-by-default review patterns across languages
-- Ruby security rules (`rules/ruby/security.md`, installed as `rules/ecc/ruby/security.md`)
+- Ruby security rules (`rules/ruby/security.md`, installed as `rules/ocm/ruby/security.md`)
   — the decisions and when-to-use guidance this skill implements

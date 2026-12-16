@@ -1,5 +1,5 @@
 /**
- * OCM hooks plugin — ECC-inspired pre/post tool guardrails for OpenCode 2.
+ * OCM hooks plugin — OCM-inspired pre/post tool guardrails for OpenCode 2.
  *
  * Profiles (OCM_HOOK_PROFILE or plugin option `profile`):
  * - minimal: catastrophic shell guard, git force-push/reset/clean guard,

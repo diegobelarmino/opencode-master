@@ -33,4 +33,4 @@ Run the OCM AgentShield-style audit and turn findings into a prioritized remedia
    and concrete fix. Do not edit files; route fixes to the orchestrator/implementer.
    End with a verdict: BLOCK (critical/high unresolved) or APPROVE WITH NOTES.
    Note that this is the OCM native AgentShield-style audit; the external
-   `npx ecc-agentshield scan` targets Claude Code configs only.
+   `npx ocm-agentshield scan` targets Claude Code configs only.

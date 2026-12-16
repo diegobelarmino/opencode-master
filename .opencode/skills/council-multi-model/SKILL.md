@@ -116,7 +116,7 @@ places an outside-directory sentinel beside the review sandbox and proves a
 real Codex invocation cannot read it:
 
 ```bash
-ECC_CODEX_ISOLATION_INTEGRATION=1 \
+OCM_CODEX_ISOLATION_INTEGRATION=1 \
   node tests/scripts/council-multi-model.test.js
 ```
 

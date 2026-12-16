@@ -1,168 +1,34 @@
 ---
 name: "security-scan"
-description: "Scan your Claude Code configuration (.claude/ directory) for security vulnerabilities, misconfigurations, and injection risks using AgentShield. Checks CLAUDE.md, settings.json, MCP servers, hooks, and agent definitions. Use when auditing a .claude/ directory — CLAUDE.md, settings.json, MCP servers, hooks, or agent definitions."
+description: "Audit OCM/OpenCode agent configuration surfaces for secrets, risky permissions, prompt injection, unsafe MCP servers and hook issues using the built-in OCM AgentShield audit. Use when inspecting .opencode/, AGENTS.md, opencode.jsonc or MCP definitions."
 metadata:
   opencode/autoinvoke: false
 ---
 
-> **OCM / OpenCode note:** For OpenCode projects use `ocm agentshield` (CLI) or the `ocm_security_agent_config` plugin tool instead of the Claude-only external scanner. It audits `.opencode/agents`, `.opencode/commands`, `.opencode/skills`, `.opencode/plugins`, `AGENTS.md`, `opencode.jsonc`/`.mcp.json` and MCP servers.
+# Security Scan
 
-# Security Scan Skill
-
-Audit your Claude Code configuration for security issues using [AgentShield](https://github.com/affaan-m/agentshield).
-
-## When to Activate
-
-- Setting up a new Claude Code project
-- After modifying `.claude/settings.json`, `CLAUDE.md`, or MCP configs
-- Before committing configuration changes
-- When onboarding to a new repository with existing Claude Code configs
-- Periodic security hygiene checks
-
-## What It Scans
-
-| File | Checks |
-|------|--------|
-| `CLAUDE.md` | Hardcoded secrets, auto-run instructions, prompt injection patterns |
-| `settings.json` | Overly permissive allow lists, missing deny lists, dangerous bypass flags |
-| `mcp.json` | Risky MCP servers, hardcoded env secrets, npx supply chain risks |
-| `hooks/` | Command injection via interpolation, data exfiltration, silent error suppression |
-| `agents/*.md` | Unrestricted tool access, prompt injection surface, missing model specs |
-
-## Prerequisites
-
-AgentShield must be installed. Check and install if needed:
+Use OCM's built-in AgentShield audit for configuration security. For OpenCode projects, run the CLI or the plugin tool:
 
 ```bash
-# Check if installed
-npx ecc-agentshield --version
-
-# Install globally (recommended)
-npm install -g ecc-agentshield
-
-# Or run directly via npx (no install needed)
-npx ecc-agentshield scan .
+ocm agentshield --json
 ```
 
-## Usage
+Inside OpenCode you can call `ocm_security_agent_config` directly. It audits `.opencode/agents`, `.opencode/commands`, `.opencode/skills`, `.opencode/plugins`, `AGENTS.md`, `opencode.jsonc` / `.mcp.json` and MCP server definitions.
 
-### Basic Scan
+## What It Checks
 
-Run against the current project's `.claude/` directory:
+- Hardcoded secrets and tokens in configuration or instructions (values redacted; report file and line only)
+- Hidden Unicode, homoglyphs and prompt-injection phrases in instructions, agents and commands
+- Agents without explicit permissions or read-only agents with edit access
+- Legacy frontmatter fields
+- MCP servers with unpinned `npx` packages, plain `http://` URLs or literal credentials
+- Overly broad `external_directory` permissions
+- Plugin code using dynamic evaluation such as `eval` or `new Function`
 
-```bash
-# Scan current project
-npx ecc-agentshield scan
+## Workflow
 
-# Scan a specific path
-npx ecc-agentshield scan --path /path/to/.claude
-
-# Scan with minimum severity filter
-npx ecc-agentshield scan --min-severity medium
-```
-
-### Output Formats
-
-```bash
-# Terminal output (default) — colored report with grade
-npx ecc-agentshield scan
-
-# JSON — for CI/CD integration
-npx ecc-agentshield scan --format json
-
-# Markdown — for documentation
-npx ecc-agentshield scan --format markdown
-
-# HTML — self-contained dark-theme report
-npx ecc-agentshield scan --format html > security-report.html
-```
-
-### Auto-Fix
-
-Apply safe fixes automatically (only fixes marked as auto-fixable):
-
-```bash
-npx ecc-agentshield scan --fix
-```
-
-This will:
-- Replace hardcoded secrets with environment variable references
-- Tighten wildcard permissions to scoped alternatives
-- Never modify manual-only suggestions
-
-### Opus 4.6 Deep Analysis
-
-Run the adversarial three-agent pipeline for deeper analysis:
-
-```bash
-# Requires ANTHROPIC_API_KEY
-export ANTHROPIC_API_KEY=your-key
-npx ecc-agentshield scan --opus --stream
-```
-
-This runs:
-1. **Attacker (Red Team)** — finds attack vectors
-2. **Defender (Blue Team)** — recommends hardening
-3. **Auditor (Final Verdict)** — synthesizes both perspectives
-
-### Initialize Secure Config
-
-Scaffold a new secure `.claude/` configuration from scratch:
-
-```bash
-npx ecc-agentshield init
-```
-
-Creates:
-- `settings.json` with scoped permissions and deny list
-- `CLAUDE.md` with security best practices
-- `mcp.json` placeholder
-
-### GitHub Action
-
-Add to your CI pipeline:
-
-```yaml
-- uses: affaan-m/agentshield@v1
-  with:
-    path: '.'
-    min-severity: 'medium'
-    fail-on-findings: true
-```
-
-## Severity Levels
-
-| Grade | Score | Meaning |
-|-------|-------|---------|
-| A | 90-100 | Secure configuration |
-| B | 75-89 | Minor issues |
-| C | 60-74 | Needs attention |
-| D | 40-59 | Significant risks |
-| F | 0-39 | Critical vulnerabilities |
-
-## Interpreting Results
-
-### Critical Findings (fix immediately)
-- Hardcoded API keys or tokens in config files
-- `Bash(*)` in the allow list (unrestricted shell access)
-- Command injection in hooks via `${file}` interpolation
-- Shell-running MCP servers
-
-### High Findings (fix before production)
-- Auto-run instructions in CLAUDE.md (prompt injection vector)
-- Missing deny lists in permissions
-- Agents with unnecessary Bash access
-
-### Medium Findings (recommended)
-- Silent error suppression in hooks (`2>/dev/null`, `|| true`)
-- Missing PreToolUse security hooks
-- `npx -y` auto-install in MCP server configs
-
-### Info Findings (awareness)
-- Missing descriptions on MCP servers
-- Prohibitive instructions correctly flagged as good practice
-
-## Links
-
-- **GitHub**: [github.com/affaan-m/agentshield](https://github.com/affaan-m/agentshield)
-- **npm**: [npmjs.com/package/ecc-agentshield](https://www.npmjs.com/package/ecc-agentshield)
+1. Run `ocm agentshield --json` or call `ocm_security_agent_config`.
+2. Review findings grouped by severity (CRITICAL/HIGH/MEDIUM/LOW).
+3. Report exact `file:line` evidence and concrete fixes without printing secrets.
+4. Route code changes to the orchestrator or implementer; this audit is read-only.
+5. End with a verdict: BLOCK when critical/high findings remain unresolved, otherwise APPROVE WITH NOTES.

@@ -45,7 +45,7 @@ pf diff                   # compare builds
 
 ## Companion Claude Code Hook: freeze guard
 
-The project ships a Claude Code plugin, [`platform-factory-guard`](https://github.com/CYPT71/platform-factory/tree/main/integrations/claude-code), that runs next to ECC's own hooks:
+The project ships a Claude Code plugin, [`platform-factory-guard`](https://github.com/CYPT71/platform-factory/tree/main/integrations/claude-code), that runs next to OCM's own hooks:
 
 | Event | Trigger | Behavior |
 |-------|---------|----------|
@@ -79,7 +79,7 @@ npm install left-pad && pf project freeze && pf build && pf verify .platform-fac
 ## Best Practices
 
 - Build the executable statically when possible (`CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w'`) so the image is small and reproducible.
-- Select a container or microVM from the workload's isolation requirements and available host support. This external CLI guide does not certify an ECC sandbox tier or replace ECC capability/evidence policy.
+- Select a container or microVM from the workload's isolation requirements and available host support. This external CLI guide does not certify an OCM sandbox tier or replace OCM capability/evidence policy.
 - Use `pf extensions list` / `pf extensions analyze` for offline policy checks (AI, data, gateway, Kubernetes, supply-chain analyzers).
 - In CI, run `pf verify` as a required step and archive the SBOM and provenance.
 

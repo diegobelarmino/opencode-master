@@ -624,7 +624,7 @@ Launch: `WindowsSandbox.exe e2e-sandbox.wsb`
 |------|-----------|-----------|-------------|----------|
 | 1 — `tmp_path` env redirect | Filesystem | Zero | Always | Default for all tests |
 | 2 — Job Object | Process tree | Low | Always | Prevent child-process escape |
-| 3 — Windows Sandbox | Full OS | Medium | Needs Pro/Enterprise image | Nightly clean-room runs |
+| 3 — Windows Sandbox | Full OS | Medium | Needs Pro/Enterprise image | Nightly isolated runs |
 
 ### Prevent hanging tests
 

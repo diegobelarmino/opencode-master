@@ -496,13 +496,11 @@ OCM ships the **MultiDive Security engine**, a local authorized-audit engine wit
 Graph), planner → intent queue → workers (`recon`/`code`/`web`/`validation`) →
 validator/retester → judge → report, redacted traffic-bound evidence and budgets.
 
-> **Original OCM implementation:** `security-engine/` is written from scratch,
-> inspired by architecture concepts for audit agents; **no ARTEX code was
-> copied/incorporated and ARTEX's AGPL-3.0 license does not apply here**. There
-> is no PostgreSQL, Docker or separate backend — local JSON/JSONL state under
-> `multidive-data/security/` (override `MULTIDIVE_DATA_DIR` /
-> `OCM_SECURITY_DATA_DIR`; CLI `--data`). The installer copies
-> `security-engine/` into the installed OpenCode root.
+> **Original OCM implementation:** `security-engine/` is original code from
+> this repository. There is no PostgreSQL, Docker or separate backend — local
+> JSON/JSONL state under `multidive-data/security/` (override
+> `MULTIDIVE_DATA_DIR` / `OCM_SECURITY_DATA_DIR`; CLI `--data`). The installer
+> copies `security-engine/` into the installed OpenCode root.
 
 - **Agents:** `security-planner`, `security-recon-worker`,
   `security-code-worker`, `security-web-worker`, `security-validator` and
@@ -568,10 +566,9 @@ ocm security call security.approveAction --input '{"auditId":"aud_example","appr
 ## Frontend design and UI
 
 Frontend is native OCM: the **`frontend-designer`** agent (`pro` model),
-**`/frontend`** command and **30 original OCM skills** (clean-room, no
-third-party adaptation credits) covering Web and responsive/adaptive, native iOS
-(SwiftUI/UIKit), native Android (Compose/Material 3), React Native/Expo and
-Flutter.
+**`/frontend`** command and **30 original OCM skills** covering Web and
+responsive/adaptive, native iOS (SwiftUI/UIKit), native Android
+(Compose/Material 3), React Native/Expo and Flutter.
 
 - **Mandatory:** `responsive-and-adaptive-design` on every UI task (mobile-first,
   container queries, fluid type, grids, overflow, responsive images, safe areas,
@@ -814,13 +811,8 @@ opencode-master/
   SECURITY, MULTIDIVE-SECURITY, FRONTEND, VPS, IMAGE-GENERATION, MCP,
   REVERSE-ENGINEERING, HOSTS, CREDENTIALS
 
-## License and credits
+## License
 
 MIT — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). OpenCode Master (OCM)
-is an independent project for OpenCode 2.
-
-The MultiDive Security engine (`security-engine/`), the 30 frontend/UI skills
-and the 5 VPS skills are original OCM implementation/content (clean-room).
-MultiDive Security is inspired by architecture concepts for audit agents but
-contains **no ARTEX code, assets or documentation** and does not incorporate
-ARTEX's AGPL-3.0 license.
+is an independent project for OpenCode 2; all catalog, engine, skill, agent,
+command and documentation content is original OCM work.

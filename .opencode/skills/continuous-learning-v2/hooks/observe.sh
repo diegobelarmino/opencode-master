@@ -96,24 +96,24 @@ if [ -n "${CLV2_CONFIG:-}" ]; then
 fi
 
 # Prevent observe.sh from firing on non-human sessions to avoid:
-#   - ECC observing its own Haiku observer sessions (self-loop)
-#   - ECC observing other tools' automated sessions
+#   - OCM observing its own Haiku observer sessions (self-loop)
+#   - OCM observing other tools' automated sessions
 #   - automated sessions creating project-scoped homunculus metadata
 
 # Layer 1: entrypoint. Only interactive terminal sessions should continue.
 # sdk-ts: Agent SDK sessions can be human-interactive (e.g. via Happy).
 # Non-interactive SDK automation is still filtered by Layers 2-5 below
-# (ECC_HOOK_PROFILE=minimal, ECC_SKIP_OBSERVE=1, agent_id, path exclusions).
+# (OCM_HOOK_PROFILE=minimal, OCM_SKIP_OBSERVE=1, agent_id, path exclusions).
 case "${CLAUDE_CODE_ENTRYPOINT:-cli}" in
   cli|sdk-ts|sdk-cli|claude-desktop|claude-vscode) ;;
   *) exit 0 ;;
 esac
 
 # Layer 2: minimal hook profile suppresses non-essential hooks.
-[ "${ECC_HOOK_PROFILE:-standard}" = "minimal" ] && exit 0
+[ "${OCM_HOOK_PROFILE:-standard}" = "minimal" ] && exit 0
 
 # Layer 3: cooperative skip env var for automated sessions.
-[ "${ECC_SKIP_OBSERVE:-0}" = "1" ] && exit 0
+[ "${OCM_SKIP_OBSERVE:-0}" = "1" ] && exit 0
 
 # ─────────────────────────────────────────────
 # Python interpreter
@@ -341,32 +341,32 @@ out.write(agent_id + "\n" + enabled + "\n" + cwd + ".")
 ' 2>/dev/null <<< "$INPUT_JSON" || true)
 
 STDIN_CWD=""
-_ECC_AGENT_ID=""
+_OCM_AGENT_ID=""
 _CLV2_OBSERVER_ENABLED="false"
 # Accept the output only in its complete shape: two lines, then cwd closed by
 # ".". Anything else (Python failed part-way) leaves all three at their safe
 # defaults.
 case "$_CLV2_STDIN_FIELDS" in
   *$'\n'*$'\n'*.)
-    _ECC_AGENT_ID="${_CLV2_STDIN_FIELDS%%$'\n'*}"
+    _OCM_AGENT_ID="${_CLV2_STDIN_FIELDS%%$'\n'*}"
     _CLV2_STDIN_REST="${_CLV2_STDIN_FIELDS#*$'\n'}"
     _CLV2_OBSERVER_ENABLED="${_CLV2_STDIN_REST%%$'\n'*}"
     STDIN_CWD="${_CLV2_STDIN_REST#*$'\n'}"
     STDIN_CWD="${STDIN_CWD%.}"
     # A Python that could not switch off newline translation writes CRLF.
-    _ECC_AGENT_ID="${_ECC_AGENT_ID%$'\r'}"
+    _OCM_AGENT_ID="${_OCM_AGENT_ID%$'\r'}"
     _CLV2_OBSERVER_ENABLED="${_CLV2_OBSERVER_ENABLED%$'\r'}"
     ;;
 esac
 
 # Layer 4: subagent sessions are automated by definition.
-[ -n "$_ECC_AGENT_ID" ] && exit 0
+[ -n "$_OCM_AGENT_ID" ] && exit 0
 
 # Layer 5: known observer-session path exclusions.
-_ECC_SKIP_PATHS="${ECC_OBSERVE_SKIP_PATHS:-observer-sessions,.claude-mem}"
+_OCM_SKIP_PATHS="${OCM_OBSERVE_SKIP_PATHS:-observer-sessions,.claude-mem}"
 if [ -n "$STDIN_CWD" ]; then
-  IFS=',' read -ra _ECC_SKIP_ARRAY <<< "$_ECC_SKIP_PATHS"
-  for _pattern in "${_ECC_SKIP_ARRAY[@]}"; do
+  IFS=',' read -ra _OCM_SKIP_ARRAY <<< "$_OCM_SKIP_PATHS"
+  for _pattern in "${_OCM_SKIP_ARRAY[@]}"; do
     _pattern="${_pattern#"${_pattern%%[![:space:]]*}"}"
     _pattern="${_pattern%"${_pattern##*[![:space:]]}"}"
     [ -z "$_pattern" ] && continue
@@ -721,7 +721,7 @@ _CHECK_OBSERVER_RUNNING() {
 _NOTE_OBSERVER_NOSURVIVE() {
   local streak_file="${PROJECT_DIR}/.observer-nosurvive-count"
   local log_file="${PROJECT_DIR}/observer-start.log"
-  local warn_after="${ECC_OBSERVER_NOSURVIVE_WARN_AFTER:-3}"
+  local warn_after="${OCM_OBSERVER_NOSURVIVE_WARN_AFTER:-3}"
   local streak
   streak=$(cat "$streak_file" 2>/dev/null || echo 0)
   # Force base 10 after the digit check: a stray leading zero would otherwise
@@ -763,7 +763,7 @@ _NOTE_OBSERVER_NOSURVIVE() {
       "[observe] Observer did not survive to the next hook invocation ${streak} times in a row." \
       "[observe] Startup reports success, but the process is gone by the following tool call, so no analysis ever runs." \
       "$platform_hint" \
-      "[observe] Set ECC_OBSERVER_NOSURVIVE_WARN_AFTER to change this threshold (currently ${warn_after})."
+      "[observe] Set OCM_OBSERVER_NOSURVIVE_WARN_AFTER to change this threshold (currently ${warn_after})."
     # An unwritable log must not silently swallow the diagnostic, so fall back
     # to stderr. Safe from spam: this block runs once per streak, not per call.
     if ! printf '%s\n' "$message" >> "$log_file" 2>/dev/null; then
@@ -853,7 +853,7 @@ fi
 # Throttle SIGUSR1: only signal observer every N observations (#521)
 # This prevents rapid signaling when tool calls fire every second,
 # which caused runaway parallel Claude analysis processes.
-SIGNAL_EVERY_N="${ECC_OBSERVER_SIGNAL_EVERY_N:-20}"
+SIGNAL_EVERY_N="${OCM_OBSERVER_SIGNAL_EVERY_N:-20}"
 SIGNAL_COUNTER_FILE="${PROJECT_DIR}/.observer-signal-counter"
 # Use a regular-file OS lock. Keep legacy mkdir locks untouched: a killed
 # Windows process cannot run shell traps, and reclaiming those directories can

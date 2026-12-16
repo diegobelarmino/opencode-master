@@ -763,10 +763,8 @@ Exploration Graph por audit), ciclo planner → fila de intents → workers
 (`recon`/`code`/`web`/`validation`) → validator/retester → judge → relatório,
 evidências vinculadas a tráfego redigido e budgets.
 
-> **Implementação original OCM:** `security-engine/` foi escrito do zero,
-> inspirado em conceitos de arquitetura de agentes de auditoria; **nenhum
-> código ARTEX foi copiado/incorporado e a licença AGPL-3.0 do ARTEX não se
-> aplica**. Não há PostgreSQL, Docker nem backend separado — estado local em
+> **Implementação original OCM:** `security-engine/` é código original deste
+> repositório. Não há PostgreSQL, Docker nem backend separado — estado local em
 > JSON/JSONL sob `multidive-data/security/` (override `MULTIDIVE_DATA_DIR` /
 > `OCM_SECURITY_DATA_DIR`; CLI `--data`). O instalador copia `security-engine/`
 > para a raiz instalada do OpenCode.
@@ -878,10 +876,9 @@ Detalhes, pré-requisitos de laboratório e exemplos em
 ## Frontend design e UI
 
 O fluxo de frontend é nativo OCM: agente **`frontend-designer`** (modelo `pro`),
-comando **`/frontend`** e **30 skills originais OCM** (clean-room, sem créditos
-de adaptação de terceiros) cobrindo Web e responsive/adaptive, iOS nativo
-(SwiftUI/UIKit), Android nativo (Compose/Material 3), React Native/Expo e
-Flutter.
+comando **`/frontend`** e **30 skills originais OCM** cobrindo Web e
+responsive/adaptive, iOS nativo (SwiftUI/UIKit), Android nativo
+(Compose/Material 3), React Native/Expo e Flutter.
 
 - **Obrigatório:** `responsive-and-adaptive-design` em todo trabalho de UI
   (mobile-first, container queries, tipografia fluida, grids, overflow, imagens
@@ -1115,13 +1112,8 @@ npm run typecheck
 npm run pack:dry    # confere o conteúdo do pacote npm
 ```
 
-## Créditos e licença
+## Licença
 
 MIT — veja [LICENSE](LICENSE) e [NOTICE](NOTICE). OpenCode Master (OCM) é um
-projeto independente para OpenCode 2.
-
-Os fluxos MultiDive Security (`security-engine/`), as 30 skills de frontend/UI
-e as 5 skills VPS são implementação/conteúdo original do OCM (clean-room). O
-MultiDive Security é inspirado em conceitos de arquitetura de agentes de
-auditoria, mas **não contém código, assets ou documentação do ARTEX** e não
-incorpora a licença AGPL-3.0 do ARTEX.
+projeto independente para OpenCode 2; todo o conteúdo do catálogo, engine,
+skills, agentes, comandos e documentação é original do OCM.

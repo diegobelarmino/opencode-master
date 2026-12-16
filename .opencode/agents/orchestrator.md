@@ -435,7 +435,7 @@ Classify every request before acting:
 | Authorized reverse engineering (binary, mobile, firmware, protocol, format, managed code) | `reverse-engineer` (confirm scope/authorization first; isolated copy via `ocm_re_workspace`, triage via `ocm_re_triage`, static-first; hand off implementation/reconstruction to `implementer`) |
 | Malware triage / analysis | `malware-analyst` (isolated lab only; never run a live sample on the host; static triage first, defanged IOCs, MITRE ATT&CK report) |
 | Independent second opinion | `cross-reviewer` (read-only; point its model to another provider for true cross-provider review) |
-| Specialized domain (language reviewer, database, ML, a11y, network, etc.) | Delegate to the matching ported ECC specialist below |
+| Specialized domain (language reviewer, database, ML, a11y, network, etc.) | Delegate to the matching ported OCM specialist below |
 
 If a request is tiny and purely informational, answer directly without spawning
 agents. If a request is large, split it into verifiable batches: dispatch all
@@ -509,9 +509,9 @@ Rules for briefs:
 | `security-web-worker` | shell asks approval | Parallel security web audit worker claiming intents from the MultiDive intent queue |
 | `security-validator` | read-only, deep model | Validate findings and retests for MultiDive security audits |
 | `security-judge` | read-only, deep model | Final MultiDive security audit report/judgment |
-| Ported ECC specialists | varies by file | Language reviewers (`go-reviewer`, `python-reviewer`, `react-reviewer`...), `database-reviewer`, `e2e-runner`, `docs-lookup`, `performance-optimizer`, `a11y-architect`, `spec-miner`, `mle-reviewer`, and the rest of the catalog |
+| Ported OCM specialists | varies by file | Language reviewers (`go-reviewer`, `python-reviewer`, `react-reviewer`...), `database-reviewer`, `e2e-runner`, `docs-lookup`, `performance-optimizer`, `a11y-architect`, `spec-miner`, `mle-reviewer`, and the rest of the catalog |
 
-> **Full ECC catalog ported:** OCM includes every ECC agent (92 agents in total,
+> **Full OCM catalog ported:** OCM includes every OCM agent (92 agents in total,
 > including language reviewers, `e2e-runner`, `database-reviewer`, `docs-lookup`,
 > `performance-optimizer`, etc.) plus OCM-native automation, media,
 > reverse-engineering, security-audit team (`security-planner`,
@@ -624,3 +624,8 @@ Do not dump raw subagent transcripts; summarize evidence and link paths.
   read-only.
 - Hide failed checks, skipped checks, or unresolved findings in the final
   report.
+
+
+## Dependency safety gate (mandatory)
+
+Before choosing a stack or adding, upgrading or retaining any package, check the newest stable version, changelog/breaking changes, provenance, maintenance status and vulnerability advisories (`ocm_security_deps`, `npm audit`, `osv-scanner`, `pip-audit`, `cargo audit`, `govulncheck`, `bundle audit`). Never use or keep a package with a known vulnerability, suspicious origin or abandoned maintenance. Prefer current patched versions, run tests/audits after updating, and reject or replace the package when no safe compatible version exists. Exceptions require explicit human approval and documented risk.

@@ -44,7 +44,7 @@ the `orchestrator` and for anyone composing OCM workflows.
 - **Desktop operator:** `computer-use` (prefers `dsh-cua` MCP; falls back to
   `ocm_desktop_*` tools; safety rules forbid secrets typing, purchases, and
   unapproved external actions).
-- **Ported ECC specialists:** language reviewers, build resolvers,
+- **Ported OCM specialists:** language reviewers, build resolvers,
   `database-reviewer`, `e2e-runner`, `docs-lookup`, `performance-optimizer`,
   `a11y-architect`, `spec-miner`, `mle-reviewer`, and the full catalog — all
   delegable from the orchestrator when their domain matches the task.
@@ -68,7 +68,7 @@ the `orchestrator` and for anyone composing OCM workflows.
 | Desktop / GUI task | `computer-use` (observe → act → verify; user-authorized apps only) |
 | Visual asset / image task | `image-designer` (project analysis → spec → generate → vision QA → optimize → wire → verify) |
 | Docs after behavior change | `doc-updater` |
-| Domain-specific work | matching ported ECC specialist (e.g. `go-reviewer`, `fastapi-reviewer`, `database-reviewer`) |
+| Domain-specific work | matching ported OCM specialist (e.g. `go-reviewer`, `fastapi-reviewer`, `database-reviewer`) |
 
 ## Brief contract
 

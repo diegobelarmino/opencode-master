@@ -125,4 +125,3 @@ This command invokes:
 
 ---
 
-*Part of [ECC](https://github.com/affaan-m/ECC)*

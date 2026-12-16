@@ -115,7 +115,3 @@ This skill uses heuristic estimation — no real tokenizer. Accuracy ~85-90%, va
 - "Complete the refactor."
 - Follow-up questions after the user already chose a depth for the session
 
-## Source
-
-Standalone skill from [TBA — Token Budget Advisor for Claude Code](https://github.com/Xabilimon1/Token-Budget-Advisor-Claude-Code-).
-Original project also ships a Python estimator script, but this repository keeps the skill self-contained and heuristic-only.

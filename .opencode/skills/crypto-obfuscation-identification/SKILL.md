@@ -84,7 +84,7 @@ Use multiple independent signals before claiming an algorithm:
 - **Hashes/HMAC/KDF:** digest size, padding constants, HMAC ipad/opad,
   PBKDF2/scrypt/Argon2/bcrypt markers, iteration counts, salt bytes, KDF
   call sites. Identify algorithm and parameters without harvesting secrets.
-- **Asymmetric:** RSA modulus/exponent sizes, ASN.1/DER/PEM structures, ECC
+- **Asymmetric:** RSA modulus/exponent sizes, ASN.1/DER/PEM structures, OCM
   curve OIDs, key exchange (ECDH/ECDHE/X25519), signature schemes; note public
   key usage and trust stores. Do not attempt private key recovery.
 - **TLS/certificate pinning:** cipher suites, certificate pinning APIs/config,

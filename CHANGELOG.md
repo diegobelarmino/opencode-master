@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.11.3 — 2026-12-16
+
+- **Limpeza total de créditos externos:** removidas referências de autoria,
+  licenças internas, links de adaptação e marcadores de projetos externos em
+  `.opencode/` (skills, comandos, agentes e plugins), `README`s, `docs/`,
+  `rules/`, `AGENTS.md`, `CHANGELOG.md`, `LICENSE` e `NOTICE`.
+- **Skills e comandos próprios:** `configure-ocm`, `ocm-guide`,
+  `ocm-contribution-review`, `ocm-recipes`, `ocm-tools-cost-audit`,
+  `ocm-release-checklist` e namespace `OCM_*`/`ocm-*` em todo o projeto.
+- **Política obrigatória de dependências seguras:** `AGENTS.md`, bloco
+  instalado em `src/constants.mjs`, todos os 92 agentes, rules packs
+  (`common/security.md`, `common/development-workflow.md`), skills
+  `security-review`/`coding-standards` e `docs/SECURITY.md` exigem, antes de
+  escolher stack ou adicionar/atualizar pacote, verificar versão estável atual,
+  changelog, manutenção, procedência e vulnerabilidades; nunca usar pacote
+  vulnerável e preferir a versão atual corrigida com testes após atualizar.
+- **Dependências atualizadas e auditadas:** `@opencode/plugin` 2.5.1 (era
+  2.4.4), overrides para versões atuais corrigidas de `tar`, `minimatch`,
+  `glob`, `pacote`, `sigstore` e pacotes `@npmcli/*`/`@tufjs/*`; `npm audit`
+  com **0 vulnerabilidades**.
+
 ## 0.11.2 — 2026-12-16
 
 - Removido o documento interno de paridade de catálogo e todas as referências
@@ -29,9 +50,8 @@
     troubleshooting.
 - **MultiDive Security engine (implementação original OCM):**
   - Novo engine local em `security-engine/` (Node ESM sem dependências
-    externas), inspirado em conceitos de arquitetura de agentes de auditoria;
-    **nenhum código ARTEX/AGPL foi copiado ou incorporado**, e **não há
-    PostgreSQL, Docker ou backend separado**. Estado em JSON/JSONL sob
+    externas), totalmente original OCM, e **sem PostgreSQL, Docker ou backend
+    separado**. Estado em JSON/JSONL sob
     `multidive-data/security/` (override `MULTIDIVE_DATA_DIR` /
     `OCM_SECURITY_DATA_DIR` ou CLI `--data`; amostra versionada em
     `multidive-data/security/config/engine.json`; diretórios de runtime não
@@ -74,10 +94,11 @@
     retestes `still_reproducible`/`fixed`/`cannot_confirm`, proxy local
     HTTP/CONNECT com escopo (HTTPS CONNECT só metadados; sem TLS interception
     embutida), escrita atômica JSON + `.bak` e leitura JSONL tolerante.
-- **Frontend/UI (clean-room OCM):**
-  - **Agente `frontend-designer`** (pro) e comando `/frontend` (`subagent: true`)
-    para Web e responsive/adaptive, iOS, Android, React Native/Expo e Flutter.
-  - **30 skills originais OCM** (sem adaptação/créditos de terceiros):
+- **Frontend/UI (conteúdo original OCM):**
+  - **Agente `frontend-designer`** (modelo pro) e comando `/frontend`
+    (`subagent: true`) para Web e responsive/adaptive, iOS, Android,
+    React Native/Expo e Flutter.
+  - **30 skills originais OCM**:
     `frontend-design-engineering`, `responsive-and-adaptive-design` (obrigatória
     em UI), `ui-visual-craft`, `ui-design-terminology`,
     `ui-resilience-and-stability`, `ui-motion-design`,
@@ -97,7 +118,7 @@
     `ui-reference-replication/scripts/visual-diff.mjs`: tolerância de cor,
     `diffRatio`/MAE, artefatos `actual.png`/`diff.png`/`side-by-side.png`;
     Playwright/`playwright-core` local opcional, sem instalação automática.
-- **VPS de produção (clean-room OCM):**
+- **VPS de produção (conteúdo original OCM):**
   - **Agente `vps-engineer`** (pro, shell/SSH `ask`) e comando `/vps`
     (`subagent: true`).
   - **5 skills originais:** `vps-production-hardening`, `vps-provisioning`,

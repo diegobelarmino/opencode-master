@@ -50,7 +50,7 @@ A web component can use `<span lang="yo">Ẹ káàbọ̀</span>` to identify the
 
 ### Run Regression Tests
 
-From the ECC repository root:
+From the OCM repository root:
 
 ```sh
 node skills/yoruba-localization-testing/examples/localization.test.mjs

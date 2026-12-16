@@ -160,9 +160,8 @@ copiados pelo instalador para `<root>/plugins/<id>/index.ts` (+ `lib.ts`).
 ### `multidive-security` (`multidive.security`)
 
 - Implementação **original do OCM** em `security-engine/` (Node ESM sem
-  dependências externas), inspirada em conceitos de arquitetura de auditoria;
-  nenhum código ARTEX/AGPL foi copiado ou incorporado. Sem PostgreSQL, Docker ou
-  backend separado; persistência local em JSON/JSONL.
+  dependências externas), com código e documentação próprios. Sem PostgreSQL,
+  Docker ou backend separado; persistência local em JSON/JSONL.
 - Registra o tool `ocm_security_call` `{ operation?, input? }`: omitir
   `operation` lista operações e o subconjunto permitido a agentes. Chamadas de
   agente rodam como principal de agente; `security.approveAction` e

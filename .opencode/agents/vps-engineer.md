@@ -148,3 +148,8 @@ Load the matching skill with the `skill` tool before acting:
 Report exact commands run, observed outputs (redacted), files changed, backup
 paths, rollback steps, and checks that could not run with the exact error.
 Reply in the user's language. Stay within the authorized scope.
+
+
+## Dependency safety gate (mandatory)
+
+Before choosing a stack or adding, upgrading or retaining any package, check the newest stable version, changelog/breaking changes, provenance, maintenance status and vulnerability advisories (`ocm_security_deps`, `npm audit`, `osv-scanner`, `pip-audit`, `cargo audit`, `govulncheck`, `bundle audit`). Never use or keep a package with a known vulnerability, suspicious origin or abandoned maintenance. Prefer current patched versions, run tests/audits after updating, and reject or replace the package when no safe compatible version exists. Exceptions require explicit human approval and documented risk.

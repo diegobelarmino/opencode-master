@@ -16,12 +16,9 @@ Any component qualifies: a card, a sidebar, a modal, a settings pane, a
 single button state, an animation, a page section. Any harness qualifies:
 the loop is a CLI that prints JSON.
 
-Shares its server, state, and hooks with `plan-canvas` (inspired by
-[lavish-axi](https://github.com/kunchenguid/lavish-axi) by @kunchenguid).
-Editing conventions follow
-[VisBug](https://github.com/GoogleChromeLabs/ProjectVisBug) and
-[Onlook](https://github.com/onlook-dev/onlook): Enter/Shift+Enter walk the
-tree, Delete removes, an edit/interact mode switch.
+Shares its server, state, and hooks with `plan-canvas`. Editing controls:
+Enter/Shift+Enter walk the tree, Delete removes items, and a mode switch
+toggles edit/interact.
 
 ## When to Use
 
@@ -39,7 +36,7 @@ file. The canvas serves local files only.
 
 ## How It Works
 
-Invoke the CLI as `ocm-ui-canvas` (bin from the `ecc-universal` package, on
+Invoke the CLI as `ocm-ui-canvas` (bin from the `ocm-universal` package, on
 PATH after a global or plugin install; `node "$CLAUDE_PLUGIN_ROOT/scripts/ui-canvas.js"`
 also works). It runs the same detached loopback server as `plan-canvas`
 (`127.0.0.1:4517`), keyed by artifact path; there are no session ids.

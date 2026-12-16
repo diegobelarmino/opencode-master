@@ -698,7 +698,7 @@ An alternative to Pattern 5 when you'd rather not install Chromium in the Action
 import os
 from firecrawl import Firecrawl
 
-app = Firecrawl(api_key=os.environ["FIRECRAWL_API_KEY"], origin="ecc")
+app = Firecrawl(api_key=os.environ["FIRECRAWL_API_KEY"], origin="ocm")
 doc = app.scrape(url, formats=["html"])
 soup = BeautifulSoup(doc.html, "lxml")
 ```

@@ -185,4 +185,4 @@ test("pricing card handles worst-case content", async ({ page }) => {
   screenshots, or reports.
 - Keep QA read-only on source code. Route fixes to `frontend-designer` or an
   OCM implementer with exact findings and evidence.
-- Playwright is Apache-2.0 licensed (Microsoft). Reply in the user's language.
+- Reply in the user's language.

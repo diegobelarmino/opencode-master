@@ -1,14 +1,12 @@
 ---
 name: "recsys-pipeline-architect"
-description: "Design composable recommendation, ranking, and feed pipelines using the six-stage Source→Hydrator→Filter→Scorer→Selector→SideEffect framework popularized by xAI's open-sourced For You algorithm. Use this skill whenever the user is building any system that picks \"the top K items for a (user, context)\" — social feeds, content CMSs, RAG rerankers, task prioritizers, notification triage, search reranking, ad ranking."
+description: "Design composable recommendation, ranking, and feed pipelines using the six-stage Source→Hydrator→Filter→Scorer→Selector→SideEffect framework. Use this skill whenever the user is building any system that picks \"the top K items for a (user, context)\" — social feeds, content CMSs, RAG rerankers, task prioritizers, notification triage, search reranking, ad ranking."
 metadata:
   opencode/autoinvoke: false
 ---
 # recsys-pipeline-architect
 
-A spec-and-scaffold skill for building composable recommendation, ranking, and feed pipelines. It encodes the **six-stage pattern** — Source → Hydrator → Filter → Scorer → Selector → SideEffect — popularized by xAI's open-sourced [For You algorithm](https://github.com/xai-org/x-algorithm) (Apache 2.0). This skill is an independent reimplementation of the pattern (MIT) — no code copied from the original.
-
-Upstream: <https://github.com/mturac/recsys-pipeline-architect>
+A spec-and-scaffold skill for building composable recommendation, ranking, and feed pipelines using the six-stage Source → Hydrator → Filter → Scorer → Selector → SideEffect framework.
 
 ## When to Use
 
@@ -65,7 +63,7 @@ Walk the user through these eight steps:
 - **Single score**: train one model to predict relevance. To change behavior → retrain.
 - **Multi-action**: predict `P(action)` for many actions (read, like, share, skip, report), combine with weights at serving time. To change behavior → change weights. No retraining.
 
-The X For You system uses multi-action with both positive and negative weights. Recommend multi-action when the user expects to tune frequently.
+Production recommendation systems use multi-action with both positive and negative weights. Recommend multi-action when the user expects to tune frequently.
 
 ### 2. Candidate isolation in scoring
 
@@ -83,7 +81,6 @@ Default to isolation. Joint only when there's a specific reason (e.g., explicit 
 ## Hard rules
 
 1. **Do not invent benchmark numbers.** "How much faster?" → "depends on workload, run it yourself."
-2. **Attribution discipline.** When the pattern is referenced, attribute as "popularized by xAI's open-sourced For You algorithm" / `github.com/xai-org/x-algorithm` (Apache 2.0).
 3. **No trademark use.** Do not name the user's artifact "X-like" or use "For You" branding. Pattern is free; brand is not. Suggested naming: "candidate pipeline", "feed pipeline", "ranking pipeline", "recsys pipeline".
 4. **Surface trade-offs.** Multi-action vs single, isolation vs joint, online vs offline — never default silently.
 5. **The generated scaffold must run.** No pseudocode passing as code.
@@ -98,17 +95,6 @@ Default to isolation. Joint only when there's a specific reason (e.g., explicit 
 - Joint scoring as default (non-deterministic, harder to cache, doesn't compose with reranking stages)
 - Generating pseudocode "for illustration" — the scaffold must actually run
 
-## Upstream contents
+## Included guidance
 
-The upstream repository at <https://github.com/mturac/recsys-pipeline-architect> ships:
-
-- Full `SKILL.md` with the complete 8-step workflow
-- 5 load-on-demand reference docs: interfaces in 4 languages (TS/Go/Python/Rust), multi-action scoring pattern, candidate isolation, filter cookbook (12 patterns), scorer cookbook (weighted sum, MMR, diversity penalty, position debiasing)
-- 3 runnable example scaffolds, every one green on its test suite:
-  - Strapi v5 plugin (TypeScript / Jest — 3/3 pass)
-  - Zentra-compatible pipeline (Go with generics — 3/3 pass)
-  - PMAI task prioritizer (Python / FastAPI / pytest — 3/3 pass)
-- v0.1.0 release tagged
-- MIT license; pattern attributed to xAI X For You algorithm (Apache 2.0)
-
-Install via skills.sh: `npx skills add mturac/recsys-pipeline-architect`
+The skill ships the complete 8-step workflow, on-demand reference guidance for interfaces in TypeScript/Go/Python/Rust, multi-action scoring, candidate isolation, filters and scorers, and runnable scaffolds in TypeScript, Go and Python.

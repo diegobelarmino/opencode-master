@@ -187,6 +187,15 @@ Skills: \`deepseek-playbook\`, \`multi-agent-orchestration\`, \`tdd-workflow\`,
 run \`ocm list\`; the OCM core commands and skills above remain the primary
 workflow surface). All bundled subagents are available to the orchestrator.
 
+Dependency safety (mandatory): before choosing a stack or adding/updating any
+package, check the newest stable version, changelog/breaking changes, maintenance
+and known vulnerabilities/advisories (e.g. \`ocm_security_deps\`, \`npm audit\`,
+\`osv-scanner\`, \`pip-audit\`, \`cargo audit\`, \`govulncheck\`, \`bundle audit\`).
+Never choose or keep a package with a known vulnerability, suspicious provenance
+or abandoned maintenance. Prefer the current patched version, run tests after
+updating, and reject or replace the dependency if no safe version exists; any
+exception requires explicit human approval and documented risk.
+
 Security tools only touch hosts in \`OCM_SECURITY_ALLOWLIST\` (localhost is the
 default). Desktop control tools require \`OCM_DESKTOP_CONTROL=1\`. Authorized
 security testing and user-approved desktop tasks only.

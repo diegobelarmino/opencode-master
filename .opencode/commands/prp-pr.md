@@ -4,8 +4,6 @@ description: "Alias of /pr for the PRP workflow series. Use when creating a pull
 
 # Create Pull Request
 
-> Adapted from PRPs-agentic-eng by Wirasm. Part of the PRP workflow series.
-
 **Input**: `$ARGUMENTS` — optional, may contain a base branch name and/or flags (e.g., `--draft`).
 
 **Parse `$ARGUMENTS`**:

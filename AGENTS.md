@@ -63,6 +63,16 @@ any OpenCode provider/model.
 - **Verify with evidence:** after code changes run `test-runner` and
   `code-reviewer`; add `security-reviewer` for auth, input handling, secrets,
   payments, uploads, or API endpoints.
+- **Dependências seguras e atuais (obrigatório):** antes de escolher stack ou
+  adicionar/atualizar qualquer pacote, o agente deve verificar a versão estável
+  atual, ler changelog/release notes (breaking changes) e analisar
+  vulnerabilidades, manutenção e procedência (`ocm_security_deps` e ferramentas
+  nativas como `npm audit`, `osv-scanner`, `pip-audit`, `cargo audit`,
+  `govulncheck`, `bundle audit`). Nunca introduzir ou manter pacote com
+  vulnerabilidade conhecida, abandono, origem suspeita ou sem atualização
+  compatível. Preferir a versão atual corrigida, rodar os testes após atualizar
+  e rejeitar a dependência (ou buscar alternativa) quando não houver versão
+  segura. Exceção só com aprovação humana explícita e risco documentado.
 
 ## Tools, MCP and security hooks
 
@@ -104,8 +114,8 @@ any OpenCode provider/model.
   the intended project path, verify with `read`, optimize and update references.
 - MultiDive Security: plugin `multidive-security` (id `multidive.security`)
   registers `ocm_security_call` `{ operation?, input? }` over the local
-  `security-engine/` (own OCM implementation inspired by architecture concepts,
-  no ARTEX code/AGPL, no Postgres/Docker/separate backend). State defaults to
+  `security-engine/` (own OCM implementation, no Postgres/Docker/separate
+  backend). State defaults to
   `<project>/multidive-data/security/` (override `MULTIDIVE_DATA_DIR` /
   `OCM_SECURITY_DATA_DIR`; CLI `--data`); installer copies `security-engine/`
   into the installed OpenCode root. Omit `operation` to list operations and the

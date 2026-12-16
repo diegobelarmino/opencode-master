@@ -1,5 +1,5 @@
 /**
- * OCM hooks — pure guardrail logic adapted from ECC's highest-value hooks for
+ * OCM hooks — pure guardrail logic for
  * OpenCode 2's tool.execute.before hook. No shell execution here: fast, local,
  * deterministic checks only.
  */

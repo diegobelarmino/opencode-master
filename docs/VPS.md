@@ -15,7 +15,7 @@ implantar VPS Linux autorizados**: o agente `vps-engineer`, o comando `/vps` e
 | --- | --- |
 | `vps-engineer` | Subagente (modelo `pro`/deep) para operações de produção em VPS Linux: inventário, hardening, provisionamento, reverse proxy/TLS, processos/containers, backups e monitoramento. Shell/SSH com aprovação (`shell: ask`); não chama subagentes. |
 | `/vps <pedido>` | Comando com `subagent: true`, agente `vps-engineer`. Modos: `audit` (somente relatório), `harden`, `provision` ou `deploy`. |
-| Skills | `vps-production-hardening`, `vps-provisioning`, `vps-reverse-proxy-tls`, `vps-process-and-containers`, `vps-operations-backup-monitoring` — conteúdo original OCM (clean-room), sem créditos de adaptação de terceiros. |
+| Skills | `vps-production-hardening`, `vps-provisioning`, `vps-reverse-proxy-tls`, `vps-process-and-containers`, `vps-operations-backup-monitoring` — conteúdo original OCM. |
 
 O agente pode gerar artefatos de deploy locais quando o usuário pedir (ex.:
 `docker-compose.yml`, configs Nginx/Traefik/Caddy, unidades systemd) e mantém

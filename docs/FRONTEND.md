@@ -5,11 +5,10 @@ Web e responsive/adaptive, iOS nativo, Android nativo, React Native/Expo e
 Flutter: um agente (`frontend-designer`), o comando `/frontend` e **30 skills
 OCM-origem** de UI, design e motion.
 
-> **Conteúdo original OCM.** As 30 skills de UI/frontend deste repositório foram
-> escritas do zero para o OCM (clean-room): não são adaptações de skills de
-> terceiros e não exigem créditos de adaptação. Bibliotecas de terceiros citadas
-> (shadcn/ui, Tailwind CSS, Playwright, etc.) seguem suas próprias licenças e
-> documentação; o OCM não reproduz documentação nem assets de terceiros.
+> **Conteúdo original OCM.** As 30 skills de UI/frontend deste repositório são
+> conteúdo próprio do OCM. Bibliotecas e ferramentas citadas (shadcn/ui,
+> Tailwind CSS, Playwright, etc.) são dependências técnicas externas; o OCM não
+> reproduz documentação nem assets de terceiros.
 
 ## Agente e comando
 

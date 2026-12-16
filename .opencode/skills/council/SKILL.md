@@ -191,7 +191,7 @@ If the user wants another round:
 Question:
 
 ```text
-Should we ship ECC 2.0 as alpha now, or hold until the control-plane UI is more complete?
+Should we ship OCM 2.0 as alpha now, or hold until the control-plane UI is more complete?
 ```
 
 Likely council shape:

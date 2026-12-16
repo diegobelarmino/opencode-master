@@ -53,7 +53,7 @@ checked, so a normal plugin install does not report every hook as missing:
   under the project dir, the user home **and** the plugin root, because a hook
   command does not say which of those it runs from. It is reported only when it
   is missing from all three.
-- A quoted word is one argument, so `python3 "C:\Program Files\ecc\guard.py"`
+- A quoted word is one argument, so `python3 "C:\Program Files\ocm\guard.py"`
   is not cut at the space, and `;` `|` `&` inside quotes are part of the name
   rather than separators. One deliberate exception to shell quoting: a
   backslash escapes only whitespace, quotes and shell metacharacters — never
@@ -87,7 +87,7 @@ is not a health check:
 | `N relative hook path(s) were satisfied by the user home or plugin root` | the multi-root trade: a project-scoped hook that is genuinely broken looks exactly like a healthy plugin one here |
 | `$CLAUDE_PLUGIN_ROOT resolved to …` | the root it judged against |
 
-On a healthy ECC install the last two lines are the interesting ones: a real
+On a healthy OCM install the last two lines are the interesting ones: a real
 one reports 0 findings with 23 program bodies skipped and 17 relative paths
 satisfied by the plugin root.
 
@@ -122,7 +122,7 @@ both are worth acting on rather than ignoring:
 - `${CLAUDE_PLUGIN_ROOT}/…` lines become unresolvable, so they are skipped —
   silence, not verification;
 - the plugin root is no longer one of the directories a relative path is checked
-  against, so **ECC's own `scripts/hooks/x.js` references get judged against
+  against, so **OCM's own `scripts/hooks/x.js` references get judged against
   your project and your home, and this repo's 23 hooks produce 17 findings.**
   Those findings are not noise; they are the monitor correctly reporting that
   it cannot see the plugin.
@@ -201,12 +201,12 @@ references, and it does not count how many places a script is wired.
 
 ## Install
 
-**ECC users:** install the `config-health` module with an explicit hook decision — `npx ecc-universal install --modules config-health --enable-hooks` for the default SessionStart wiring, or the `full` profile with hook consent. The installer refuses to apply a hook-shipping module without `--enable-hooks` or `--no-hooks`. It is a **Claude-only** module; PreToolUse is opt-in. It does not target other harnesses, so it stays isolated from shared 13-harness modules.
+**OCM users:** install the `config-health` module with an explicit hook decision — `npx ocm-universal install --modules config-health --enable-hooks` for the default SessionStart wiring, or the `full` profile with hook consent. The installer refuses to apply a hook-shipping module without `--enable-hooks` or `--no-hooks`. It is a **Claude-only** module; PreToolUse is opt-in. It does not target other harnesses, so it stays isolated from shared 13-harness modules.
 
 The module ships its own hook config (`manifests/install-assets/config-health-hooks.json`), merged into `settings.json` at install time with the install root substituted for `${CLAUDE_PLUGIN_ROOT}` — so a home install points at `~/.claude/scripts/config-health.py` and a project install at `<project>/.claude/scripts/config-health.py`. Because that merge is a settings write, it is gated by hook consent:
 
-- `npx ecc-universal install --modules config-health --enable-hooks` wires the SessionStart hook.
-- `npx ecc-universal install --modules config-health --no-hooks` installs the script and skill only; nothing is written to `settings.json`, and you wire it yourself from the JSON below.
+- `npx ocm-universal install --modules config-health --enable-hooks` wires the SessionStart hook.
+- `npx ocm-universal install --modules config-health --no-hooks` installs the script and skill only; nothing is written to `settings.json`, and you wire it yourself from the JSON below.
 
 Uninstall removes the hook entry along with the files.
 

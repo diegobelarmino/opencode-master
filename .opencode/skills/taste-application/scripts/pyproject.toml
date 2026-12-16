@@ -3,11 +3,11 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ecc-tasteforge"
+name = "ocm-tasteforge"
 version = "1.0.0"
-description = "ECC reusable TasteForge media contracts and creative adapters"
+description = "OCM reusable TasteForge media contracts and creative adapters"
 requires-python = ">=3.9"
-license = {file = "LICENSE"}
+license = {text = "MIT"}
 dependencies = []
 
 [project.optional-dependencies]

@@ -11,8 +11,7 @@ reviews it in the browser — annotating the exact element they mean, chatting,
 and delivering an **Approve plan / Request changes** verdict — while you block
 on a single CLI call that returns their feedback as JSON.
 
-Inspired by [lavish-axi](https://github.com/kunchenguid/lavish-axi); rebuilt
-ECC-native around the `/plan` confirmation gate, with zero dependencies.
+Built OCM-native around the `/plan` confirmation gate, with zero dependencies.
 
 ## When to Use
 
@@ -28,7 +27,7 @@ remote URLs. The canvas serves local artifact files only.
 
 ## How It Works
 
-Invoke the CLI as `ocm-plan-canvas` — the bin shipped by the `ecc-universal`
+Invoke the CLI as `ocm-plan-canvas` — the bin shipped by the `ocm-universal`
 package (on PATH after a global/plugin install; `node "$CLAUDE_PLUGIN_ROOT/scripts/plan-canvas.js"`
 also works for plugin installs). Run it from the project you are reviewing in;
 it works from any working directory. It manages a detached loopback server
@@ -134,14 +133,14 @@ flowchart LR
 ```
 ````
 
-Diagrams render in the ECC dark theme with the accent palette. Mermaid loads in
+Diagrams render in the OCM dark theme with the accent palette. Mermaid loads in
 the browser from a pinned CDN; if that is unavailable (offline), the block
 degrades to showing its source, so the review is never blocked. Point a local
 mirror at `OCM_PLAN_CANVAS_MERMAID_URL` for air-gapped use.
 
 ## Rules
 
-- Markdown artifacts render in ECC's plan template (including Mermaid blocks);
+- Markdown artifacts render in OCM's plan template (including Mermaid blocks);
   `.html` artifacts render as-is with the annotation layer injected. For HTML
   authoring guidance use the `frontend-design-direction` and `artifact-design`
   skills.

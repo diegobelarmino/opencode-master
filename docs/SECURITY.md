@@ -7,6 +7,18 @@ externas) e integrações opcionais com scanners/MCPs de segurança.
 > autorização escrita explícita para avaliar. Nunca use em sistemas de terceiros
 > ou fora do escopo confirmado.
 
+## Política de dependências (obrigatória para agentes)
+
+Antes de escolher stack ou adicionar/atualizar qualquer pacote, todo agente OCM
+deve verificar a versão estável mais atual, ler changelog/release notes
+(breaking changes) e analisar vulnerabilidades, manutenção e procedência
+(`ocm_security_deps`, `npm audit`, `osv-scanner`, `pip-audit`, `cargo audit`,
+`govulncheck`, `bundle audit`). É proibido usar ou manter pacote com
+vulnerabilidade conhecida, abandonado ou de origem suspeita: prefira a versão
+atual corrigida, rode testes/auditoria após atualizar e rejeite ou substitua a
+dependência se não houver versão segura compatível. Qualquer exceção exige
+aprovação humana explícita e risco documentado.
+
 ## Ferramentas embutidas (`ocm_security_*` / `ocm_pentest_*`)
 
 | Ferramenta | O que faz | Rede? |
@@ -38,10 +50,9 @@ $env:OCM_SECURITY_ALLOWLIST = "localhost,127.0.0.1,staging.example.com,*.lab.exa
 ## MultiDive Security engine (auditoria autorizada)
 
 O OCM inclui um motor local de auditoria autorizada em `security-engine/`
-(implementação original OCM, sem código ARTEX/AGPL, sem PostgreSQL, Docker ou
-backend separado), acessível pelo plugin `multidive-security`
-(`ocm_security_call`) e pelo CLI `ocm security`. Guia completo em
-[`MULTIDIVE-SECURITY.md`](MULTIDIVE-SECURITY.md).
+(implementação original OCM, sem PostgreSQL, Docker ou backend separado),
+acessível pelo plugin `multidive-security` (`ocm_security_call`) e pelo CLI
+`ocm security`. Guia completo em [`MULTIDIVE-SECURITY.md`](MULTIDIVE-SECURITY.md).
 
 - **Operações human-only:** `security.createProject`, `security.createAudit`,
   `security.startAudit`, `security.resumeAudit`, `security.approveAction` e

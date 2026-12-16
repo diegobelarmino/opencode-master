@@ -56,9 +56,9 @@ Tell the agent to stop applying the rules.
 
 ## Enforcement
 
-This skill is advisory. ECC ships no `/safety-guard` command and no hook for it, so nothing blocks a tool call that breaks these rules. For blocking that does not depend on the agent, use Claude Code [permission deny rules](https://code.claude.com/docs/en/permissions) (for example `Bash(rm -rf *)`) or a [PreToolUse hook](https://code.claude.com/docs/en/hooks).
+This skill is advisory. OCM ships no `/safety-guard` command and no hook for it, so nothing blocks a tool call that breaks these rules. For blocking that does not depend on the agent, use Claude Code [permission deny rules](https://code.claude.com/docs/en/permissions) (for example `Bash(rm -rf *)`) or a [PreToolUse hook](https://code.claude.com/docs/en/hooks).
 
 ## Integration
 
 - Enable by default for `codex -a never` sessions
-- Pair with observability risk scoring in ECC 2.0
+- Pair with observability risk scoring in OCM 2.0

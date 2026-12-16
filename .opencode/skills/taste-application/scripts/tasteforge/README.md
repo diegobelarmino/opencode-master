@@ -1,19 +1,16 @@
-# ECC reusable TasteForge engine
+# OCM reusable TasteForge engine
 
-Install with `python3 -m pip install ./skills/taste-application/scripts` from an ECC checkout or extracted npm package. The Python distribution is `ecc-tasteforge`; the CLI remains `python3 -m tasteforge`. Ito-video consumes this package as an example project.
+Install with `python3 -m pip install ./skills/taste-application/scripts` from an OCM checkout or extracted npm package. The Python distribution is `ocm-tasteforge`; the CLI remains `python3 -m tasteforge`. Ito-video consumes this package as an example project.
 
 ## Repeatable taste-driven video workflow
 
 A stdlib-only Python package (no numpy/opencv/network dependencies) that
 canonicalizes the recovered TasteForge flow into maintained, testable
 tooling. Provider integrations (Fal) are optional adapters that **fail
-closed**; every command here runs offline and deterministically. See
-the skill's `SOURCE.md` for recovered-source lineage.
+closed**; every command here runs offline and deterministically. ## Install
 
-## Install
-
-Requires Python 3.9 or newer. Install the `ecc-tasteforge` distribution from
-ECC as shown above, then run the CLI from any directory. Core commands have
+Requires Python 3.9 or newer. Install the `ocm-tasteforge` distribution from
+OCM as shown above, then run the CLI from any directory. Core commands have
 no third-party runtime dependencies. Optional media helpers use FFmpeg and
 the libraries listed in the skill instructions.
 
@@ -266,7 +263,7 @@ python3 -m compileall -q skills/taste-application/scripts/tasteforge        # sy
 - A local Fal reference never means a provider workflow was saved; see
   `provenance.provider_reference()`.
 - Raw recovered sources (videos, LUTs, stills, meshes) stay out of Git; the
-  fixture is metadata-only and documented in the skill's `SOURCE.md`.
+  fixture is metadata-only and documented with the skill.
 
 ## Reusable media adapters
 

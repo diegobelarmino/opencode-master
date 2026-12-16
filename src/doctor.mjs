@@ -46,8 +46,8 @@ function doctorHost(host, options) {
   const checks = []
   const add = (status, name, detail) => checks.push({ status, name, detail })
   const [major, minor] = process.versions.node.split(".").map(Number)
-  if (major > 18 || (major === 18 && minor >= 17)) add("ok", "Node.js", `v${process.versions.node}`)
-  else add("fail", "Node.js", `v${process.versions.node} (need >=18.17)`)
+  if (major > 22 || (major === 22 && minor >= 5)) add("ok", "Node.js", `v${process.versions.node}`)
+  else add("fail", "Node.js", `v${process.versions.node} (need >=22.5)`)
   add("info", "Host", `${host} (${scopeInfo.scope})`)
   add("info", "Scope", `${scopeInfo.scope} - ${scopeInfo.root}`)
   const manifestFile = scopeInfo.manifestFile
@@ -99,10 +99,10 @@ export function doctor(options = {}) {
   const add = (status, name, detail) => checks.push({ status, name, detail })
 
   const [major, minor] = process.versions.node.split(".").map(Number)
-  if (major > 18 || (major === 18 && minor >= 17)) {
+  if (major > 22 || (major === 22 && minor >= 5)) {
     add("ok", "Node.js", `v${process.versions.node}`)
   } else {
-    add("fail", "Node.js", `v${process.versions.node} (need >=18.17)`)
+    add("fail", "Node.js", `v${process.versions.node} (need >=22.5)`)
   }
 
   const cli = findOpencodeCli()
